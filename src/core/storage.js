@@ -29,7 +29,7 @@ const DEFAULT_SETTINGS = {
 const DEFAULT_PROFILE = {
   name: 'Guest Player',
   ratingBand: '800-1200',
-  avatar: '⚔️',
+  avatar: '♞',
   chessComUser: '',
   lichessUser: '',
   onboarded: false,

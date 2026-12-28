@@ -1,0 +1,65 @@
+# OpenReps design brief
+
+## 1. Product purpose
+Teaches chess openings by making the player play their repertoire lines against
+spaced repetition (FSRS), with coverage-gap finding, engine analysis, endgames,
+guides, and game review — free and open source, no paywalls.
+
+## 2. Primary user
+A club-level improver (roughly 800–2200) studying their own opening repertoire
+in short sessions, on phone and PC, often one-handed on mobile between other
+things. They return daily for due reviews; the first 10 seconds decide whether
+they train or bounce.
+
+## 3. Principles (conflict order)
+1. **The board is the product.** Chrome, cards, and stats exist to get the
+   player to the next move; nothing out-shouts the board in trainer/analysis.
+2. **One obvious next step.** Every screen has one primary action with a plain
+   verb label; everything else is visibly quieter.
+3. **Navigation is never a puzzle.** Main destinations are always visible and
+   labelled in words — top bar on PC, bottom bar on mobile, one tap/click.
+4. **Notation is the graphic system.** Coordinates, ECO codes, move numbers,
+   and chess glyphs carry the identity; decoration that could belong to any
+   SaaS app is cut.
+5. **Honest states.** Empty, loading, error, and success are designed with a
+   next step, never a bare message or a fake number.
+
+## 4. Success metric
+A returning player can start today's due reviews (or continue their opening)
+within 10 seconds of landing, on phone or PC, without hunting for a button;
+a first-timer can name what every main nav item does without tapping it.
+
+## 5. Out of scope
+- No accounts, paywalls, or social feed mechanics in the UI shell.
+- No marketing landing page; the hub is the product, not an advert.
+- No dark-mode toggle in this pass (single paper theme, done properly).
+- No new runtime dependencies or build step; GitHub Pages static only.
+
+## 6. Learned constraints
+- **2026-12-28** — No AI slop: no purple/cyan gradients, no glassmorphism or
+  neon glow, no identical icon-card grids as a default, no emoji as UI icons,
+  no bounce/spring hover motion. *Why:* Ono called the previous UI "AI slop"
+  and pointed at smoothui.dev/blog/ai-design-slop; generic template grammar
+  destroys trust in a tool that asks for daily study.
+- **2026-12-28** — Simple easy buttons: plain-language verb labels ("Start
+  training", "Review due cards", "Back"), no icon-only buttons without a
+  visible text label, one primary action per screen, ≥48px tap targets.
+  *Why:* Ono asked for buttons anyone can use without guessing.
+- **2026-12-28** — User-friendly navigation on mobile AND PC: main routes one
+  tap/click away, active destination unmistakable, no unlabelled hamburger,
+  no dead ends. *Why:* Ono's explicit requirement; players study on both.
+- **2026-12-28** — Use the UI Craft skill (educlopez/ui-craft, installed with
+  Ono's approval) for UI work: guardrails, acceptance bar, build → critique →
+  fix → re-check loop, detector gate. *Why:* Ono directed it after the
+  execution-risk warning.
+
+## Knobs (2026-12-28 redesign)
+CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
+- **2026-12-28** — Age-6+ click-through: navigation is exactly four plain
+  destinations (Home · Learn · Review · More) on mobile AND PC; advanced
+  tools live behind More; home has one question and one main action;
+  ≤7 actions in the home first viewport (excl. opening cards); one button
+  per opening card; no jargon (FSRS, Arena, Hub, Studio…) in primary
+  labels; ≥52px word-labelled buttons. *Why:* Ono — the page can be used
+  by a 6-year-old or more; too many action buttons stops click-through.
+  Club-level depth stays available, one disclosure/tap deeper.

@@ -20,7 +20,7 @@ function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
   ctx.fill();
 }
 
-export function fireStarConfetti({ count = 75, colors = ['#facc15', '#fbbf24', '#ffab33', '#fde047', '#a855f7', '#fef08a'] } = {}) {
+export function fireStarConfetti({ count = 75, colors = ['#1e4d38', '#96690f', '#8c2b23', '#e9e4d0', '#2e4a63'] } = {}) {
   const canvas = document.getElementById('confetti-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');

@@ -62,34 +62,34 @@ import { Chessboard } from '../components/chessboard.js';
 import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js';
 
 const MODES = [
-  { id: 'learn', icon: '📖', label: 'Learn', short: 'Learn', desc: 'Guided line-by-line mastery' },
-  { id: 'practice', icon: '🎯', label: 'FSRS Practice', short: 'Practice', desc: 'Spaced repetition active recall' },
-  { id: 'drill', icon: '🔥', label: 'Drill', short: 'Drill', desc: 'Sudden-death random streak' },
-  { id: 'time', icon: '⏱️', label: 'Time Trial', short: 'Time Trial', desc: '60s blitz · +4s / -3s' },
-  { id: 'puzzles', icon: '🧩', label: 'Puzzles', short: 'Puzzles', desc: 'Opening tactical traps' },
-  { id: 'arena', icon: '⚔️', label: 'Arena', short: 'Arena', desc: 'Live DB & engine sparring' },
-  { id: 'blindfold', icon: '🧠', label: 'Blindfold', short: 'Blindfold', desc: 'Visualize without pieces' },
+  { id: 'learn', icon: '', label: 'Learn', short: 'Learn', desc: 'We show you each move' },
+  { id: 'practice', icon: '', label: 'Review', short: 'Review', desc: 'Practice moves you may forget' },
+  { id: 'drill', icon: '', label: 'Quick test', short: 'Quick test', desc: 'Random moves. One mistake ends it' },
+  { id: 'time', icon: '', label: 'Beat the clock', short: 'Beat the clock', desc: 'Play fast against the timer' },
+  { id: 'puzzles', icon: '', label: 'Puzzles', short: 'Puzzles', desc: 'Find the clever move' },
+  { id: 'arena', icon: '', label: 'Play a game', short: 'Play a game', desc: 'Play against the computer' },
+  { id: 'blindfold', icon: '', label: 'No pieces', short: 'No pieces', desc: 'Remember where pieces are' },
 ];
 
 const VALID_MODE_IDS = new Set(MODES.map((m) => m.id));
 
 const MASCOT_SVG = `
 <svg viewBox="0 0 64 64" fill="none" class="tr-mascot-svg" aria-hidden="true">
-  <rect width="64" height="64" rx="16" fill="#18181f"/>
-  <path d="M22 17L26 9L32 14L38 9L42 17H22Z" fill="#ffab33" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/>
-  <circle cx="26" cy="8.5" r="1.8" fill="#fde047"/>
-  <circle cx="32" cy="11.5" r="1.8" fill="#fde047"/>
-  <circle cx="38" cy="8.5" r="1.8" fill="#fde047"/>
-  <circle cx="32" cy="24" r="7.5" fill="#fafafa"/>
-  <path d="M25.5 32.5C25.5 31 27 30 32 30C37 30 38.5 31 38.5 32.5L36.5 35H27.5L25.5 32.5Z" fill="#e4e4e7"/>
-  <path d="M27.5 35H36.5L40.5 47H23.5L27.5 35Z" fill="#fafafa"/>
-  <rect x="19" y="47" width="26" height="6" rx="3" fill="#fafafa"/>
+  <rect width="64" height="64" rx="16" fill="#f4efe3"/>
+  <path d="M22 17L26 9L32 14L38 9L42 17H22Z" fill="#96690f" stroke="#96690f" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="26" cy="8.5" r="1.8" fill="#7a5410"/>
+  <circle cx="32" cy="11.5" r="1.8" fill="#7a5410"/>
+  <circle cx="38" cy="8.5" r="1.8" fill="#7a5410"/>
+  <circle cx="32" cy="24" r="7.5" fill="#1a1d16"/>
+  <path d="M25.5 32.5C25.5 31 27 30 32 30C37 30 38.5 31 38.5 32.5L36.5 35H27.5L25.5 32.5Z" fill="#2c3026"/>
+  <path d="M27.5 35H36.5L40.5 47H23.5L27.5 35Z" fill="#1a1d16"/>
+  <rect x="19" y="47" width="26" height="6" rx="3" fill="#1a1d16"/>
 </svg>`;
 
 const DEPTH_LABELS = {
-  essentials: 'Essentials',
-  advanced: 'Advanced',
-  full: 'Full Mastery',
+  essentials: 'Start small',
+  advanced: 'Learn more',
+  full: 'Learn everything',
 };
 
 function escapeHtml(str) {
@@ -181,8 +181,8 @@ function buildProgressRingSvg(pct, size = 24) {
   const offset = c - (clamped / 100) * c;
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="tr-ring-svg" aria-hidden="true">
-      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2.6"/>
-      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${clamped >= 100 ? '#10b981' : '#8b5cf6'}" stroke-width="2.6"
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(26,29,22,0.1)" stroke-width="2.6"/>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${clamped >= 100 ? '#1e6b4a' : '#1e4d38'}" stroke-width="2.6"
         stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
         stroke-linecap="round" transform="rotate(-90 ${size / 2} ${size / 2})"/>
     </svg>`;
@@ -193,13 +193,14 @@ function ensureTrainerStyles() {
   const style = document.createElement('style');
   style.id = 'openreps-trainer-styles';
   style.textContent = `
+    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
 /* ===== Main Two-Column Responsive Stage ===== */
 .tr-view {
   max-width: 1260px;
   margin: 0 auto;
   padding: 18px 20px 40px;
-  font-family: var(--font-sans, 'Nunito', system-ui, sans-serif);
-  color: var(--fg, #f8fafc);
+  font-family: var(--font-sans, 'Archivo', system-ui, sans-serif);
+  color: var(--fg, #1a1d16);
 }
 body.zen-mode .tr-view {
   max-width: 1140px;
@@ -253,13 +254,13 @@ body.zen-mode .tr-zen-hide {
   flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
-  background: #1b1f2a;
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.14));
+  background: #efe8d8;
+  border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.14));
   position: relative;
   display: flex;
   flex-direction: column;
   user-select: none;
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55);
+  box-shadow: none;
 }
 .tr-eval-bar.is-hidden {
   display: none;
@@ -268,8 +269,8 @@ body.zen-mode .tr-zen-hide {
   position: absolute;
   left: 0;
   right: 0;
-  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
-  transition: height 340ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  background: #1a1d16;
+  
 }
 .tr-eval-bar[data-orient="w"] .tr-eval-white {
   bottom: 0;
@@ -282,7 +283,7 @@ body.zen-mode .tr-zen-hide {
   left: 0;
   right: 0;
   text-align: center;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
@@ -293,17 +294,17 @@ body.zen-mode .tr-zen-hide {
 }
 .tr-eval-score.pos-top {
   top: 2px;
-  color: #e2e8f0;
+  color: #2c3026;
 }
 .tr-eval-score.pos-bottom {
   bottom: 2px;
-  color: #0f172a;
+  color: #22303c;
 }
 .tr-eval-bar[data-orient="b"] .tr-eval-score.pos-top {
-  color: #0f172a;
+  color: #22303c;
 }
 .tr-eval-bar[data-orient="b"] .tr-eval-score.pos-bottom {
-  color: #e2e8f0;
+  color: #2c3026;
 }
 
 /* Captured Material Rows */
@@ -315,8 +316,8 @@ body.zen-mode .tr-zen-hide {
   padding: 5px 10px;
   gap: 8px;
   border-radius: var(--radius-sm, 10px);
-  background: rgba(17, 21, 30, 0.68);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  background: rgba(251, 248, 240, 0.68);
+  border: 1px solid var(--border-subtle, rgba(26, 29, 22, 0.06));
 }
 .tr-player-id {
   display: flex;
@@ -324,7 +325,7 @@ body.zen-mode .tr-zen-hide {
   gap: 7px;
   font-size: 13px;
   font-weight: 800;
-  color: var(--fg-soft, #e2e8f0);
+  color: var(--fg-soft, #2c3026);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -334,10 +335,10 @@ body.zen-mode .tr-zen-hide {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid rgba(26, 29, 22, 0.35);
 }
-.tr-color-dot.w { background: #f8fafc; }
-.tr-color-dot.b { background: #1e2536; }
+.tr-color-dot.w { background: #fbf8f0; border: 1.5px solid #1a1d16; }
+.tr-color-dot.b { background: #1a1d16; border: 1.5px solid #1a1d16; }
 .tr-material-strip {
   display: flex;
   align-items: center;
@@ -355,14 +356,14 @@ body.zen-mode .tr-zen-hide {
 }
 .tr-mat-adv {
   margin-left: 6px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 11px;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--emerald-bg, rgba(16, 185, 129, 0.15));
-  color: var(--emerald-light, #34d399);
-  border: 1px solid var(--emerald-border, rgba(16, 185, 129, 0.36));
+  background: var(--emerald-bg, rgba(30, 107, 74, 0.15));
+  color: var(--emerald-light, #2c7a55);
+  border: 1px solid var(--emerald-border, rgba(30, 107, 74, 0.36));
 }
 
 @keyframes tr-shake {
@@ -381,11 +382,11 @@ body.zen-mode .tr-zen-hide {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--surface, #11151e);
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.12));
+  background: var(--surface, #fbf8f0);
+  border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.12));
   border-radius: var(--radius-lg, 18px);
   padding: 15px;
-  box-shadow: var(--shadow-md, 0 12px 32px rgba(0, 0, 0, 0.42)), var(--rim-soft, inset 0 1px 0 rgba(255, 255, 255, 0.08));
+  box-shadow: var(--shadow-md, 0 12px 32px rgba(0, 0, 0, 0.42)), var(--rim-soft, inset 0 1px 0 rgba(26, 29, 22, 0.08));
   min-width: 0;
 }
 
@@ -405,22 +406,22 @@ body.zen-mode .tr-zen-hide {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  background: rgba(139, 92, 246, 0.16);
-  color: #c4b5fd;
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(30, 77, 56, 0.16);
+  color: #1e4d38;
+  border: 1px solid rgba(30, 77, 56, 0.35);
   cursor: pointer;
   transition: background 150ms, transform 120ms;
   white-space: nowrap;
 }
 .tr-mode-pill:hover {
-  background: rgba(139, 92, 246, 0.25);
+  background: rgba(30, 77, 56, 0.25);
 }
-.tr-mode-pill[data-mode="practice"] { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.32); }
-.tr-mode-pill[data-mode="drill"] { background: rgba(249, 115, 22, 0.16); color: #fdba74; border-color: rgba(249, 115, 22, 0.35); }
-.tr-mode-pill[data-mode="time"] { background: rgba(234, 179, 8, 0.16); color: #fde047; border-color: rgba(234, 179, 8, 0.35); }
-.tr-mode-pill[data-mode="puzzles"] { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
-.tr-mode-pill[data-mode="arena"] { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
-.tr-mode-pill[data-mode="blindfold"] { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.38); }
+.tr-mode-pill[data-mode="practice"] { background: rgba(30, 107, 74, 0.14); color: #1e6b4a; border-color: rgba(30, 107, 74, 0.32); }
+.tr-mode-pill[data-mode="drill"] { background: rgba(156, 74, 18, 0.16); color: #9c4a12; border-color: rgba(156, 74, 18, 0.35); }
+.tr-mode-pill[data-mode="time"] { background: rgba(150, 105, 15, 0.16); color: #7a5410; border-color: rgba(150, 105, 15, 0.35); }
+.tr-mode-pill[data-mode="puzzles"] { background: rgba(61, 95, 125, 0.16); color: #2e4a63; border-color: rgba(61, 95, 125, 0.35); }
+.tr-mode-pill[data-mode="arena"] { background: rgba(140, 43, 35, 0.16); color: #8c2b23; border-color: rgba(140, 43, 35, 0.35); }
+.tr-mode-pill[data-mode="blindfold"] { background: rgba(44, 106, 76, 0.18); color: #c9d6c5; border-color: rgba(44, 106, 76, 0.38); }
 
 .tr-dropdown-wrap {
   position: relative;
@@ -432,17 +433,17 @@ body.zen-mode .tr-zen-hide {
   max-width: 210px;
   padding: 5px 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #fafafa;
+  background: rgba(26, 29, 22, 0.05);
+  border: 1px solid rgba(26, 29, 22, 0.1);
+  color: #1a1d16;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   transition: background 150ms, border-color 150ms;
 }
 .tr-course-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(26, 29, 22, 0.09);
+  border-color: rgba(26, 29, 22, 0.18);
 }
 .tr-course-btn-title {
   overflow: hidden;
@@ -456,10 +457,10 @@ body.zen-mode .tr-zen-hide {
   gap: 5px;
   padding: 5px 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e4e4e7;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  background: rgba(26, 29, 22, 0.05);
+  border: 1px solid rgba(26, 29, 22, 0.1);
+  color: #2c3026;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -467,7 +468,7 @@ body.zen-mode .tr-zen-hide {
   transition: background 150ms;
 }
 .tr-line-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(26, 29, 22, 0.1);
 }
 
 /* Popovers (Course Switcher, Line Picker, Mode Menu) */
@@ -480,8 +481,8 @@ body.zen-mode .tr-zen-hide {
   max-height: 410px;
   display: flex;
   flex-direction: column;
-  background: #16161d;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #fbf8f0;
+  border: 1px solid rgba(26, 29, 22, 0.14);
   border-radius: 14px;
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
   overflow: hidden;
@@ -500,11 +501,11 @@ body.zen-mode .tr-zen-hide {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(26, 29, 22, 0.08);
+  background: rgba(26, 29, 22, 0.02);
   font-size: 12px;
   font-weight: 800;
-  color: #d4d4d8;
+  color: #454a3e;
 }
 .tr-popover-list {
   overflow-y: auto;
@@ -522,17 +523,17 @@ body.zen-mode .tr-zen-hide {
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
-  color: #e4e4e7;
+  color: #2c3026;
   text-align: left;
   cursor: pointer;
   transition: background 120ms, border-color 120ms;
 }
 .tr-pop-item:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(26, 29, 22, 0.06);
 }
 .tr-pop-item.is-active {
-  background: rgba(139, 92, 246, 0.15);
-  border-color: rgba(139, 92, 246, 0.35);
+  background: rgba(30, 77, 56, 0.15);
+  border-color: rgba(30, 77, 56, 0.35);
 }
 .tr-pop-item.is-paused {
   opacity: 0.55;
@@ -544,20 +545,20 @@ body.zen-mode .tr-zen-hide {
 .tr-pop-title {
   font-size: 13px;
   font-weight: 700;
-  color: #fafafa;
+  color: #1a1d16;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tr-pop-sub {
   font-size: 11px;
-  color: #a1a1aa;
+  color: #454a3e;
   margin-top: 1px;
 }
 .tr-pop-pgn {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 10.5px;
-  color: #a1a1aa;
+  color: #454a3e;
   margin-top: 4px;
   line-height: 1.35;
   white-space: normal;
@@ -569,30 +570,30 @@ body.zen-mode .tr-zen-hide {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.tr-status-dot.new { background: #52525b; }
-.tr-status-dot.learning { background: #f59e0b; }
-.tr-status-dot.due { background: #8b5cf6; box-shadow: 0 0 8px rgba(139, 92, 246, 0.8); }
-.tr-status-dot.mastered { background: #10b981; }
+.tr-status-dot.new { background: #5c6252; }
+.tr-status-dot.learning { background: #96690f; }
+.tr-status-dot.due { background: #1e4d38; box-shadow: none; }
+.tr-status-dot.mastered { background: #1e6b4a; }
 .tr-ret-pill {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #d4d4d8;
+  background: rgba(26, 29, 22, 0.06);
+  color: #454a3e;
   flex-shrink: 0;
 }
-.tr-ret-pill.good { color: #34d399; background: rgba(16, 185, 129, 0.12); }
-.tr-ret-pill.warn { color: #fbbf24; background: rgba(245, 158, 11, 0.14); }
-.tr-ret-pill.due { color: #c4b5fd; background: rgba(139, 92, 246, 0.18); }
+.tr-ret-pill.good { color: #2c7a55; background: rgba(30, 107, 74, 0.12); }
+.tr-ret-pill.warn { color: #96690f; background: rgba(150, 105, 15, 0.14); }
+.tr-ret-pill.due { color: #1e4d38; background: rgba(30, 77, 56, 0.18); }
 .tr-icon-mini-btn {
   width: 26px;
   height: 26px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  color: #71717a;
+  color: #5c6252;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -602,16 +603,16 @@ body.zen-mode .tr-zen-hide {
   transition: background 120ms, color 120ms;
 }
 .tr-icon-mini-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fafafa;
+  background: rgba(26, 29, 22, 0.08);
+  color: #1a1d16;
 }
 .tr-icon-mini-btn.is-on-star {
-  color: #facc15;
-  background: rgba(250, 204, 21, 0.14);
+  color: #96690f;
+  background: rgba(150, 105, 15, 0.14);
 }
 .tr-icon-mini-btn.is-on-pause {
-  color: #f97316;
-  background: rgba(249, 115, 22, 0.14);
+  color: #9c4a12;
+  background: rgba(156, 74, 18, 0.14);
 }
 .tr-toggle-pill {
   display: inline-flex;
@@ -621,15 +622,15 @@ body.zen-mode .tr-zen-hide {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #d4d4d8;
+  background: rgba(26, 29, 22, 0.06);
+  border: 1px solid rgba(26, 29, 22, 0.1);
+  color: #454a3e;
   cursor: pointer;
 }
 .tr-toggle-pill.is-on {
-  background: rgba(139, 92, 246, 0.22);
-  border-color: rgba(139, 92, 246, 0.45);
-  color: #e9d5ff;
+  background: rgba(30, 77, 56, 0.22);
+  border-color: rgba(30, 77, 56, 0.45);
+  color: #eef2e6;
 }
 
 /* Line Subtitle Row */
@@ -643,7 +644,7 @@ body.zen-mode .tr-zen-hide {
 .tr-line-name {
   font-size: 14px;
   font-weight: 800;
-  color: #fafafa;
+  color: #1a1d16;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -653,22 +654,22 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #a1a1aa;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(26, 29, 22, 0.06);
+  color: #454a3e;
+  border: 1px solid rgba(26, 29, 22, 0.09);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
 }
 .tr-tier-chip:hover {
-  color: #fafafa;
-  border-color: rgba(139, 92, 246, 0.45);
+  color: #1a1d16;
+  border-color: rgba(30, 77, 56, 0.45);
 }
 
 /* Mode-Specific Dynamic HUD */
 .tr-hud-card {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(26, 29, 22, 0.035);
+  border: 1px solid rgba(26, 29, 22, 0.08);
   border-radius: 12px;
   padding: 10px 12px;
 }
@@ -682,11 +683,11 @@ body.zen-mode .tr-zen-hide {
 
 /* Drill HUD */
 .tr-drill-streak {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 26px;
   font-weight: 900;
-  color: #fb923c;
-  text-shadow: 0 0 18px rgba(249, 115, 22, 0.45);
+  color: #9c4a12;
+  text-shadow: 0 0 18px rgba(156, 74, 18, 0.45);
   line-height: 1;
 }
 .tr-stat-pill {
@@ -697,20 +698,20 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   padding: 4px 9px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #e4e4e7;
+  background: rgba(26, 29, 22, 0.06);
+  color: #2c3026;
 }
 
 /* Time Trial HUD */
 .tr-time-clock {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 24px;
   font-weight: 800;
-  color: #fafafa;
+  color: #1a1d16;
   transition: color 180ms;
 }
-.tr-time-clock.warn { color: #fbbf24; }
-.tr-time-clock.danger { color: #f87171; animation: tr-pulse 600ms infinite alternate; }
+.tr-time-clock.warn { color: #96690f; }
+.tr-time-clock.danger { color: #9c3229; animation: tr-pulse 600ms infinite alternate; }
 @keyframes tr-pulse {
   from { opacity: 1; }
   to { opacity: 0.62; }
@@ -719,26 +720,26 @@ body.zen-mode .tr-zen-hide {
   width: 100%;
   height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(26, 29, 22, 0.08);
   overflow: hidden;
   margin-top: 8px;
 }
 .tr-time-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #10b981, #8b5cf6);
-  transition: width 100ms linear;
+  background: #1e6b4a;
+  
 }
-.tr-time-bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-.tr-time-bar-fill.danger { background: linear-gradient(90deg, #ef4444, #f97316); }
+.tr-time-bar-fill.warn { background: #96690f; }
+.tr-time-bar-fill.danger { background: #9c3229; }
 .tr-time-delta {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 13px;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 6px;
 }
-.tr-time-delta.plus { color: #34d399; background: rgba(16, 185, 129, 0.18); }
-.tr-time-delta.minus { color: #f87171; background: rgba(239, 68, 68, 0.18); }
+.tr-time-delta.plus { color: #2c7a55; background: rgba(30, 107, 74, 0.18); }
+.tr-time-delta.minus { color: #9c3229; background: rgba(156, 50, 41, 0.18); }
 
 /* FSRS Memory HUD */
 .tr-fsrs-bar-wrap {
@@ -749,13 +750,13 @@ body.zen-mode .tr-zen-hide {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(26, 29, 22, 0.08);
   overflow: hidden;
   margin-top: 4px;
 }
 .tr-fsrs-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #8b5cf6, #10b981);
+  background: #1e4d38;
   border-radius: 999px;
 }
 
@@ -771,19 +772,19 @@ body.zen-mode .tr-zen-hide {
   border-radius: 8px;
   font-size: 11.5px;
   font-weight: 800;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: #a1a1aa;
+  border: 1px solid rgba(26, 29, 22, 0.1);
+  background: rgba(26, 29, 22, 0.04);
+  color: #454a3e;
   cursor: pointer;
 }
 .tr-puz-pill.is-active {
-  background: rgba(56, 189, 248, 0.18);
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #bae6fd;
+  background: rgba(61, 95, 125, 0.18);
+  border-color: rgba(61, 95, 125, 0.45);
+  color: #d5e2ea;
 }
 .tr-puz-pill.is-solved {
-  color: #34d399;
-  border-color: rgba(16, 185, 129, 0.35);
+  color: #2c7a55;
+  border-color: rgba(30, 107, 74, 0.35);
 }
 
 /* Blindfold Strip */
@@ -795,10 +796,10 @@ body.zen-mode .tr-zen-hide {
   flex-wrap: wrap;
 }
 .tr-last-move-big {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 16px;
   font-weight: 800;
-  color: #e9d5ff;
+  color: #eef2e6;
 }
 
 /* ===== Coach Speech Bubble ===== */
@@ -808,21 +809,21 @@ body.zen-mode .tr-zen-hide {
   align-items: flex-start;
   padding: 14px;
   border-radius: 14px;
-  background: linear-gradient(180deg, #1b1b24 0%, #15151c 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #fbf8f0;
+  border: 1px solid rgba(26, 29, 22, 0.1);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
   transition: border-color 200ms, background 200ms;
 }
 .tr-coach-card[data-mood="correct"] {
-  border-color: rgba(16, 185, 129, 0.45);
+  border-color: rgba(30, 107, 74, 0.45);
 }
 .tr-coach-card[data-mood="wrong"] {
-  border-color: rgba(239, 68, 68, 0.55);
-  background: linear-gradient(180deg, rgba(239, 68, 68, 0.12) 0%, #16151c 100%);
+  border-color: rgba(156, 50, 41, 0.55);
+  background: rgba(156, 50, 41, 0.12);
 }
 .tr-coach-card[data-mood="complete"] {
-  border-color: rgba(250, 204, 21, 0.5);
-  background: linear-gradient(180deg, rgba(250, 204, 21, 0.08) 0%, #16151c 100%);
+  border-color: rgba(150, 105, 15, 0.5);
+  background: rgba(150, 105, 15, 0.08);
 }
 .tr-mascot-wrap {
   width: 44px;
@@ -830,7 +831,7 @@ body.zen-mode .tr-zen-hide {
   flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(255, 171, 51, 0.35);
+  border: 1px solid rgba(150, 105, 15, 0.35);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .tr-mascot-svg {
@@ -847,7 +848,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #a1a1aa;
+  color: #454a3e;
   margin-bottom: 4px;
   display: flex;
   align-items: center;
@@ -857,7 +858,7 @@ body.zen-mode .tr-zen-hide {
 .tr-coach-text {
   font-size: var(--coach-font-size, 0.96rem);
   line-height: var(--coach-line-height, 1.58);
-  color: var(--fg-soft, #e2e8f0);
+  color: var(--fg-soft, #2c3026);
   font-weight: 600;
 }
 .tr-san-chip {
@@ -866,21 +867,21 @@ body.zen-mode .tr-zen-hide {
   padding: 0 6px;
   margin: 0 1px;
   border-radius: 6px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 0.9em;
   font-weight: 700;
-  background: rgba(139, 92, 246, 0.2);
-  color: #ddd6fe;
-  border: 1px solid rgba(139, 92, 246, 0.38);
+  background: rgba(30, 77, 56, 0.2);
+  color: #dfe7d8;
+  border: 1px solid rgba(30, 77, 56, 0.38);
   cursor: pointer;
   vertical-align: baseline;
   transition: background 120ms, transform 100ms, border-color 120ms;
 }
 .tr-san-chip:hover {
-  background: rgba(139, 92, 246, 0.38);
-  border-color: #a78bfa;
+  background: rgba(30, 77, 56, 0.38);
+  border-color: #2c6a4c;
   color: #ffffff;
-  transform: translateY(-1px);
+  
 }
 .tr-coach-actions {
   display: flex;
@@ -893,21 +894,21 @@ body.zen-mode .tr-zen-hide {
 .tr-plan-box {
   padding: 12px 13px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(139, 92, 246, 0.1));
-  border: 1px solid rgba(16, 185, 129, 0.32);
+  background: rgba(30, 107, 74, 0.12);
+  border: 1px solid rgba(30, 107, 74, 0.32);
 }
 .tr-plan-title {
   font-size: 11.5px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #34d399;
+  color: #2c7a55;
   margin-bottom: 4px;
 }
 .tr-plan-text {
   font-size: 13.5px;
   line-height: 1.5;
-  color: #e4e4e7;
+  color: #2c3026;
   font-weight: 600;
 }
 
@@ -918,9 +919,9 @@ body.zen-mode .tr-zen-hide {
   gap: 11px;
   padding: 11px 14px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(250, 204, 21, 0.16));
-  border: 1px solid rgba(251, 146, 60, 0.55);
-  box-shadow: 0 0 24px rgba(249, 115, 22, 0.2);
+  background: rgba(156, 74, 18, 0.22);
+  border: 1px solid rgba(156, 74, 18, 0.55);
+  box-shadow: none;
 }
 .tr-streak-flame {
   font-size: 26px;
@@ -930,12 +931,12 @@ body.zen-mode .tr-zen-hide {
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.04em;
-  color: #fde047;
+  color: #7a5410;
   text-transform: uppercase;
 }
 .tr-streak-sub {
   font-size: 12px;
-  color: #fed7aa;
+  color: #f0ddc4;
   font-weight: 600;
 }
 
@@ -952,27 +953,27 @@ body.zen-mode .tr-zen-hide {
   gap: 2px;
   padding: 9px 6px;
   border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fafafa;
+  border: 1px solid rgba(26, 29, 22, 0.12);
+  background: rgba(26, 29, 22, 0.04);
+  color: #1a1d16;
   cursor: pointer;
   transition: transform 120ms, background 150ms, border-color 150ms;
   position: relative;
 }
-.tr-rate-btn:hover { transform: translateY(-2px); }
+.tr-rate-btn:hover {  }
 .tr-rate-btn.is-rec {
-  box-shadow: 0 0 0 2px currentColor;
+  box-shadow: none;
 }
-.tr-rate-btn[data-rate="1"] { color: #fca5a5; border-color: rgba(239, 68, 68, 0.38); background: rgba(239, 68, 68, 0.11); }
-.tr-rate-btn[data-rate="2"] { color: #fdba74; border-color: rgba(249, 115, 22, 0.38); background: rgba(249, 115, 22, 0.11); }
-.tr-rate-btn[data-rate="3"] { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.38); background: rgba(16, 185, 129, 0.12); }
-.tr-rate-btn[data-rate="4"] { color: #93c5fd; border-color: rgba(59, 130, 246, 0.38); background: rgba(59, 130, 246, 0.12); }
+.tr-rate-btn[data-rate="1"] { color: #8c2b23; border-color: rgba(156, 50, 41, 0.38); background: rgba(156, 50, 41, 0.11); }
+.tr-rate-btn[data-rate="2"] { color: #9c4a12; border-color: rgba(156, 74, 18, 0.38); background: rgba(156, 74, 18, 0.11); }
+.tr-rate-btn[data-rate="3"] { color: #1e6b4a; border-color: rgba(30, 107, 74, 0.38); background: rgba(30, 107, 74, 0.12); }
+.tr-rate-btn[data-rate="4"] { color: #2e4a63; border-color: rgba(46, 74, 99, 0.38); background: rgba(46, 74, 99, 0.12); }
 .tr-rate-label {
   font-size: 12.5px;
   font-weight: 800;
 }
 .tr-rate-int {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 10.5px;
   opacity: 0.88;
 }
@@ -988,8 +989,8 @@ body.zen-mode .tr-zen-hide {
 .tr-summary-card {
   padding: 14px;
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(26, 29, 22, 0.04);
+  border: 1px solid rgba(26, 29, 22, 0.12);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1006,15 +1007,15 @@ body.zen-mode .tr-zen-hide {
   text-align: center;
 }
 .tr-metric-val {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 18px;
   font-weight: 800;
-  color: #fafafa;
+  color: #1a1d16;
 }
 .tr-metric-lbl {
   font-size: 10.5px;
   font-weight: 700;
-  color: #a1a1aa;
+  color: #454a3e;
   margin-top: 2px;
 }
 
@@ -1022,7 +1023,7 @@ body.zen-mode .tr-zen-hide {
 .tr-moves-wrap {
   border-radius: 11px;
   background: rgba(0, 0, 0, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(26, 29, 22, 0.07);
   overflow: hidden;
 }
 .tr-moves-head {
@@ -1032,16 +1033,16 @@ body.zen-mode .tr-zen-hide {
   padding: 6px 10px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #a1a1aa;
+  color: #454a3e;
   cursor: pointer;
   user-select: none;
 }
 .tr-moves-head:hover {
-  color: #e4e4e7;
+  color: #2c3026;
 }
 .tr-moves-strip {
   padding: 4px 10px 9px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 12px;
   line-height: 1.7;
   display: flex;
@@ -1054,7 +1055,7 @@ body.zen-mode .tr-zen-hide {
   display: none;
 }
 .tr-move-num {
-  color: #71717a;
+  color: #5c6252;
   font-size: 11px;
   margin-right: 1px;
 }
@@ -1063,18 +1064,18 @@ body.zen-mode .tr-zen-hide {
   border-radius: 5px;
   border: none;
   background: transparent;
-  color: #d4d4d8;
+  color: #454a3e;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 .tr-move-tok:hover {
-  background: rgba(255, 255, 255, 0.09);
-  color: #fafafa;
+  background: rgba(26, 29, 22, 0.09);
+  color: #1a1d16;
 }
 .tr-move-tok.is-current {
-  background: rgba(139, 92, 246, 0.3);
+  background: rgba(30, 77, 56, 0.3);
   color: #ffffff;
 }
 .tr-inspect-banner {
@@ -1084,9 +1085,9 @@ body.zen-mode .tr-zen-hide {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 9px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fde68a;
+  background: rgba(150, 105, 15, 0.14);
+  border: 1px solid rgba(150, 105, 15, 0.35);
+  color: #e8d9ae;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1102,7 +1103,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #71717a;
+  color: #5c6252;
   padding-left: 2px;
 }
 .tr-mode-grid {
@@ -1117,17 +1118,17 @@ body.zen-mode .tr-zen-hide {
   gap: 2px;
   padding: 8px 9px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #e4e4e7;
+  background: rgba(26, 29, 22, 0.035);
+  border: 1px solid rgba(26, 29, 22, 0.08);
+  color: #2c3026;
   cursor: pointer;
   text-align: left;
   transition: background 140ms, border-color 140ms, transform 120ms;
 }
 .tr-mode-tile:hover {
-  background: rgba(139, 92, 246, 0.14);
-  border-color: rgba(139, 92, 246, 0.4);
-  transform: translateY(-1px);
+  background: rgba(30, 77, 56, 0.14);
+  border-color: rgba(30, 77, 56, 0.4);
+  
 }
 .tr-mode-tile-top {
   display: flex;
@@ -1135,11 +1136,11 @@ body.zen-mode .tr-zen-hide {
   gap: 5px;
   font-size: 12px;
   font-weight: 800;
-  color: #fafafa;
+  color: #1a1d16;
 }
 .tr-mode-tile-desc {
   font-size: 10px;
-  color: #a1a1aa;
+  color: #454a3e;
   line-height: 1.25;
 }
 
@@ -1154,14 +1155,14 @@ body.zen-mode .tr-zen-hide {
   font-family: inherit;
   font-size: 13px;
   font-weight: 800;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fafafa;
+  border: 1px solid rgba(26, 29, 22, 0.12);
+  background: rgba(26, 29, 22, 0.06);
+  color: #1a1d16;
   cursor: pointer;
   transition: background 140ms, border-color 140ms, transform 100ms, opacity 140ms;
 }
 .tr-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(26, 29, 22, 0.12);
 }
 .tr-btn:active:not(:disabled) {
   transform: scale(0.98);
@@ -1171,17 +1172,17 @@ body.zen-mode .tr-zen-hide {
   cursor: not-allowed;
 }
 .tr-btn-primary {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
-  border-color: rgba(167, 139, 250, 0.5);
+  background: #1e4d38;
+  border-color: rgba(30, 77, 56, 0.5);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35);
+  box-shadow: 0 4px 16px rgba(30, 77, 56, 0.35);
 }
 .tr-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #9b6dff 0%, #7376ff 100%);
+  background: #245c42;
 }
 .tr-btn-emerald {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  border-color: rgba(52, 211, 153, 0.45);
+  background: #1e6b4a;
+  border-color: rgba(44, 122, 85, 0.45);
   color: #ffffff;
 }
 .tr-btn-sm {
@@ -1195,7 +1196,7 @@ body.zen-mode .tr-zen-hide {
   align-items: center;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(26, 29, 22, 0.08);
   flex-wrap: wrap;
 }
 .tr-tb-btn {
@@ -1206,9 +1207,9 @@ body.zen-mode .tr-zen-hide {
   height: 36px;
   padding: 0 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: #e4e4e7;
+  background: rgba(26, 29, 22, 0.05);
+  border: 1px solid rgba(26, 29, 22, 0.09);
+  color: #2c3026;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 800;
@@ -1216,7 +1217,7 @@ body.zen-mode .tr-zen-hide {
   transition: background 140ms, border-color 140ms, color 140ms;
 }
 .tr-tb-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(26, 29, 22, 0.11);
   color: #ffffff;
 }
 .tr-tb-btn:disabled {
@@ -1224,32 +1225,32 @@ body.zen-mode .tr-zen-hide {
   cursor: not-allowed;
 }
 .tr-tb-btn.is-active {
-  background: rgba(139, 92, 246, 0.22);
-  border-color: rgba(139, 92, 246, 0.48);
-  color: #e9d5ff;
+  background: rgba(30, 77, 56, 0.22);
+  border-color: rgba(30, 77, 56, 0.48);
+  color: #eef2e6;
 }
 .tr-tb-btn.is-hint {
   flex: 1;
   min-width: 96px;
-  background: rgba(139, 92, 246, 0.16);
-  border-color: rgba(139, 92, 246, 0.4);
-  color: #ddd6fe;
+  background: rgba(30, 77, 56, 0.16);
+  border-color: rgba(30, 77, 56, 0.4);
+  color: #dfe7d8;
 }
 .tr-tb-btn.is-hint:hover:not(:disabled) {
-  background: rgba(139, 92, 246, 0.28);
+  background: rgba(30, 77, 56, 0.28);
 }
 .tr-tb-btn.is-solve {
   flex: 1;
   min-width: 96px;
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #fde68a;
+  background: rgba(150, 105, 15, 0.18);
+  border-color: rgba(150, 105, 15, 0.45);
+  color: #e8d9ae;
 }
 .tr-tb-btn.is-next {
   flex: 1;
   min-width: 96px;
-  background: linear-gradient(135deg, #10b981, #059669);
-  border-color: rgba(52, 211, 153, 0.5);
+  background: #1e6b4a;
+  border-color: rgba(44, 122, 85, 0.5);
   color: #ffffff;
 }
 .tr-tb-nav {
@@ -1258,16 +1259,16 @@ body.zen-mode .tr-zen-hide {
   margin-left: auto;
 }
 .tr-kbd {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #d4d4d8;
+  background: rgba(26, 29, 22, 0.1);
+  color: #454a3e;
 }
 .tr-shortcuts-hint {
   font-size: 11px;
-  color: #71717a;
+  color: #5c6252;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1279,8 +1280,8 @@ body.zen-mode .tr-zen-hide {
   margin: 48px auto;
   padding: 28px;
   border-radius: 18px;
-  background: #131319;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #efe8d8;
+  border: 1px solid rgba(26, 29, 22, 0.1);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -1352,7 +1353,7 @@ export function renderTrainer(containerEl, route) {
         <div class="tr-empty-state">
           <div class="tr-mascot-wrap" style="width:60px;height:60px">${MASCOT_SVG}</div>
           <h2 style="margin:0;font-size:22px;font-weight:900">Opening Course Not Found</h2>
-          <p style="margin:0;color:#a1a1aa;font-size:14px">We couldn’t locate a course matching “${escapeHtml(slug)}”.</p>
+          <p style="margin:0;color:#454a3e;font-size:14px">We couldn’t locate a course matching “${escapeHtml(slug)}”.</p>
           <button type="button" class="tr-btn tr-btn-primary" id="tr-back-home">Browse All Courses</button>
         </div>`;
       const btn = containerEl.querySelector('#tr-back-home');
@@ -1924,7 +1925,7 @@ export function renderTrainer(containerEl, route) {
     if (!shouldShow) return;
     const exp = getExpectedMoveVerbose(currentLine.moves[livePly]);
     if (exp) {
-      activeArrows = [{ from: exp.from, to: exp.to, color: 'rgba(139, 92, 246, 0.82)' }];
+      activeArrows = [{ from: exp.from, to: exp.to, color: 'rgba(30, 77, 56, 0.82)' }];
     }
   }
 
@@ -2071,7 +2072,7 @@ export function renderTrainer(containerEl, route) {
       const moveNum = Math.floor(livePly / 2) + 1;
       const expected = currentLine?.moves?.[livePly] || '';
       const subTag = skippedSharedCount > 0 && livePly === skippedSharedCount
-        ? `⚡ Skipped ${skippedSharedCount} shared moves`
+        ? ` Skipped ${skippedSharedCount} shared moves`
         : '';
 
       if (curSettings.coachNotes === 'tap' && note) {
@@ -2164,7 +2165,7 @@ export function renderTrainer(containerEl, route) {
         title: res.wasNew ? 'Line Discovered! ★' : 'Line Completed! ★',
         text: `Awesome work mastering ${currentLine.name}! Review the middlegame plan below, then move on to the next variation.`,
         wrongMoveSan: null,
-        subTag: res.wasNew ? 'Scheduled in FSRS Practice' : '',
+        subTag: res.wasNew ? 'Added to your Review list' : '',
       };
       syncBoardToViewPly();
       renderAll();
@@ -2190,7 +2191,7 @@ export function renderTrainer(containerEl, route) {
         title: 'Recall Complete — Rate Your Memory',
         text:
           lineMistakes === 0 && lineHints === 0
-            ? `Flawless recall on ${currentLine.name}! Choose an FSRS rating below (keys 1–4) to lock in your next review.`
+            ? `Flawless recall on ${currentLine.name}! Tap how hard it felt below.`
             : `Finished ${currentLine.name} with ${lineMistakes} mistake${lineMistakes === 1 ? '' : 's'} and ${lineHints} hint${lineHints === 1 ? '' : 's'}. Rate how hard it felt:`,
         wrongMoveSan: null,
         subTag: '',
@@ -2213,7 +2214,7 @@ export function renderTrainer(containerEl, route) {
       }
       coachState = {
         mood: 'complete',
-        title: `🔥 Streak x${drillStreak}!`,
+        title: ` Streak x${drillStreak}!`,
         text: `Clean sweep of ${currentLine.name}! Loading next random variation…`,
         wrongMoveSan: null,
         subTag: '',
@@ -2243,7 +2244,7 @@ export function renderTrainer(containerEl, route) {
       Sound.complete();
       coachState = {
         mood: 'complete',
-        title: cleanLine ? `⚡ Clean Line! +4s (Combo x${timeCombo})` : 'Line Complete!',
+        title: cleanLine ? ` Clean Line! +4s (Combo x${timeCombo})` : 'Line Complete!',
         text: `Finished ${currentLine.name}! Next line incoming…`,
         wrongMoveSan: null,
         subTag: '',
@@ -2265,7 +2266,7 @@ export function renderTrainer(containerEl, route) {
       board.peek(3500);
       coachState = {
         mood: 'complete',
-        title: '🧠 Blindfold Line Complete!',
+        title: ' Blindfold Line Complete!',
         text:
           blindfoldPeeks === 0
             ? `Incredible! You visualized all of ${currentLine.name} with ZERO peeks! Peeking board for 3.5s to verify.`
@@ -2327,7 +2328,7 @@ export function renderTrainer(containerEl, route) {
     }
     coachState = {
       mood: 'complete',
-      title: '⏱️ Time’s Up!',
+      title: '⏱ Time’s Up!',
       text: `You completed ${timeScore} opening line${timeScore === 1 ? '' : 's'} with a peak combo of x${timePeakCombo}!`,
       wrongMoveSan: null,
       subTag: '',
@@ -2414,7 +2415,7 @@ export function renderTrainer(containerEl, route) {
           });
           viewPly = livePly;
           puzzleBlunderSq = played.to;
-          activeBadges = { [played.to]: { symbol: '?', color: '#f59e0b', label: 'Opponent blunder' } };
+          activeBadges = { [played.to]: { symbol: '?', color: '#96690f', label: 'Opponent blunder' } };
         }
         coachState = {
           mood: 'idle',
@@ -2469,7 +2470,7 @@ export function renderTrainer(containerEl, route) {
 
     coachState = {
       mood: 'idle',
-      title: `⚔️ Arena Sparring · ${arenaElo} Elo`,
+      title: ` Arena Sparring · ${arenaElo} Elo`,
       text:
         playerColor === 'w'
           ? `Play ${ARENA_TARGET_MOVES} opening moves! Your opponent plays real frequency-weighted moves from the Lichess ${bracket} database, then switches to the engine bot.`
@@ -2625,7 +2626,7 @@ export function renderTrainer(containerEl, route) {
 
     coachState = {
       mood: 'idle',
-      title: '⚔️ Grading Your Opening…',
+      title: ' Grading Your Opening…',
       text: 'Evaluating the resulting middlegame position with the engine…',
       wrongMoveSan: null,
       subTag: arenaOpeningName || '',
@@ -2654,25 +2655,25 @@ export function renderTrainer(containerEl, route) {
     let delta = 6;
     if (chess.isCheckmate()) {
       const playerWon = chess.turn !== playerColor;
-      grade = playerWon ? '🏆 Checkmate Victory!' : '💀 Checkmated';
+      grade = playerWon ? ' Checkmate Victory!' : ' Checkmated';
       delta = playerWon ? 24 : -18;
     } else if (chess.isDraw()) {
-      grade = '🤝 Drawn Position';
+      grade = ' Drawn Position';
       delta = 2;
     } else if (playerCp >= 175) {
-      grade = '🏆 Crushed It!';
+      grade = ' Crushed It!';
       delta = 18;
     } else if (playerCp >= 60) {
-      grade = '🔥 Strong Advantage';
+      grade = ' Strong Advantage';
       delta = 12;
     } else if (playerCp >= -55) {
-      grade = '⚖️ Solid Hold';
+      grade = ' Solid Hold';
       delta = 6;
     } else if (playerCp >= -165) {
-      grade = '⚠️ Under Pressure';
+      grade = ' Under Pressure';
       delta = -6;
     } else {
-      grade = '💥 Lost Advantage';
+      grade = ' Lost Advantage';
       delta = -12;
     }
 
@@ -2766,7 +2767,7 @@ export function renderTrainer(containerEl, route) {
         board.setInteractive(false);
         board.setPosition(probe.fen(), { lastMove: { from: legalCandidate.from, to: legalCandidate.to }, checkSq: null });
         board.setHighlights({ [legalCandidate.to]: 'wrong' });
-        board.setBadge(legalCandidate.to, { symbol: '?', color: '#f43f5e', label: 'Wrong move' });
+        board.setBadge(legalCandidate.to, { symbol: '?', color: '#8c2b23', label: 'Wrong move' });
 
         coachState = {
           mood: 'wrong',
@@ -2800,7 +2801,7 @@ export function renderTrainer(containerEl, route) {
       });
       viewPly = livePly;
       puzzleSolIdx++;
-      activeBadges = { [played.to]: { symbol: '★', color: '#10b981', label: 'Best move' } };
+      activeBadges = { [played.to]: { symbol: '★', color: '#1e6b4a', label: 'Best move' } };
 
       if (puzzleSolIdx >= puz.solution.length) {
         puzzleSolvedNow = true;
@@ -2810,7 +2811,7 @@ export function renderTrainer(containerEl, route) {
         if (getSettings().confetti !== false) fireStarConfetti({ count: 65 });
         coachState = {
           mood: 'complete',
-          title: `🧩 Puzzle Solved! · ${puz.motif}`,
+          title: ` Puzzle Solved! · ${puz.motif}`,
           text: puz.explanation,
           wrongMoveSan: null,
           subTag: puz.title,
@@ -2855,7 +2856,7 @@ export function renderTrainer(containerEl, route) {
             if (getSettings().confetti !== false) fireStarConfetti({ count: 65 });
             coachState = {
               mood: 'complete',
-              title: `🧩 Puzzle Solved! · ${puz.motif}`,
+              title: ` Puzzle Solved! · ${puz.motif}`,
               text: puz.explanation,
               wrongMoveSan: null,
               subTag: puz.title,
@@ -2907,13 +2908,13 @@ export function renderTrainer(containerEl, route) {
           playedSan: legalCandidate.san,
         };
         activeHighlights = { [legalCandidate.to]: 'wrong' };
-        activeBadges = { [legalCandidate.to]: { symbol: '?', color: '#f43f5e', label: 'Wrong move' } };
+        activeBadges = { [legalCandidate.to]: { symbol: '?', color: '#8c2b23', label: 'Wrong move' } };
         if (expectedMove) {
           activeArrows = [{ from: expectedMove.from, to: expectedMove.to, color: 'emerald' }];
         }
         coachState = {
           mood: 'wrong',
-          title: '🔥 Drill Over!',
+          title: ' Drill Over!',
           text: `You played ${legalCandidate.san}, but the repertoire move in ${currentLine.name} is ${expectedSan}.`,
           wrongMoveSan: legalCandidate.san,
           subTag: '',
@@ -2939,7 +2940,7 @@ export function renderTrainer(containerEl, route) {
       board.setInteractive(false);
       board.setPosition(probe.fen(), { lastMove: { from: legalCandidate.from, to: legalCandidate.to }, checkSq: null });
       board.setHighlights({ [legalCandidate.to]: 'wrong' });
-      board.setBadge(legalCandidate.to, { symbol: '?', color: '#f43f5e', label: 'Wrong move' });
+      board.setBadge(legalCandidate.to, { symbol: '?', color: '#8c2b23', label: 'Wrong move' });
 
       const moveNote = currentLine?.notes?.[livePly];
       coachState = {
@@ -2982,7 +2983,7 @@ export function renderTrainer(containerEl, route) {
     const moveNum = Math.ceil(livePly / 2);
     blindfoldLastMoveText = `${moveNum}${played.color === 'w' ? '.' : '...'}${played.san}`;
 
-    activeBadges = { [played.to]: { symbol: '✓', color: '#10b981', label: 'Correct move' } };
+    activeBadges = { [played.to]: { symbol: '✓', color: '#1e6b4a', label: 'Correct move' } };
 
     // Reveal reinforcement note on Practice after a correct move
     if (mode === 'practice' && playedNote) {
@@ -3026,8 +3027,8 @@ export function renderTrainer(containerEl, route) {
           const best = res.lines[0];
           const from = best.uci.slice(0, 2);
           const to = best.uci.slice(2, 4);
-          activeArrows = [{ from, to, color: 'rgba(16, 185, 129, 0.88)' }];
-          activeHighlights = { [from]: 'rgba(16, 185, 129, 0.35)' };
+          activeArrows = [{ from, to, color: 'rgba(30, 107, 74, 0.88)' }];
+          activeHighlights = { [from]: 'rgba(30, 107, 74, 0.35)' };
           applyBoardAnnotations();
           showToast(`Engine idea: ${best.san}`, 'info');
         })
@@ -3054,7 +3055,7 @@ export function renderTrainer(containerEl, route) {
       }
       coachState = {
         ...coachState,
-        title: '💡 Hint Active',
+        title: ' Hint Active',
         text: `Look closely at the piece on ${exp.from} (move to ${exp.to}). Click Solve to play it automatically!`,
       };
       renderCoach();
@@ -3143,10 +3144,10 @@ export function renderTrainer(containerEl, route) {
       }
       coachState = {
         mood: 'complete',
-        title: practiceCompletedCount > 0 ? '🎉 Review Queue Complete!' : 'All Caught Up!',
+        title: practiceCompletedCount > 0 ? ' Review Queue Complete!' : 'All Caught Up!',
         text:
           practiceCompletedCount > 0
-            ? `You reviewed ${practiceCompletedCount} opening line${practiceCompletedCount === 1 ? '' : 's'} with FSRS-5 scheduling!`
+            ? `You reviewed ${practiceCompletedCount} opening line${practiceCompletedCount === 1 ? '' : 's'}. Well done!`
             : isGlobalReview
               ? 'Zero lines are currently due across your courses! Learn a new opening line or practice ahead.'
               : 'All lines in this tier are paused or up to date.',
@@ -3243,7 +3244,7 @@ export function renderTrainer(containerEl, route) {
   // ---- Rendering Functions ----
   function renderHeader() {
     const modeMeta = MODES.find((m) => m.id === mode) || MODES[0];
-    const pillLabel = isGlobalReview ? '🌐 Global Review' : `${modeMeta.icon} ${modeMeta.label}`;
+    const pillLabel = isGlobalReview ? ' Global Review' : `${modeMeta.icon} ${modeMeta.label}`;
 
     // Course Switcher Label
     const courseTitle = currentCourse ? currentCourse.title : 'All Courses';
@@ -3336,9 +3337,9 @@ export function renderTrainer(containerEl, route) {
                 <span class="tr-color-dot ${c.color || 'w'}" style="display:inline-block;margin-right:5px;vertical-align:middle"></span>
                 ${escapeHtml(c.title)}
               </div>
-              <div class="tr-pop-sub">${stats.discovered}/${stats.total} learned${stats.due > 0 ? ` · <span style="color:#c4b5fd">${stats.due} due</span>` : ''}</div>
+              <div class="tr-pop-sub">${stats.discovered}/${stats.total} learned${stats.due > 0 ? ` · <span style="color:#1e4d38">${stats.due} due</span>` : ''}</div>
             </div>
-            ${active ? '<span style="color:#a78bfa;font-weight:900">✓</span>' : ''}
+            ${active ? '<span style="color:#2c6a4c;font-weight:900">✓</span>' : ''}
           </button>`;
       })
       .join('');
@@ -3347,7 +3348,7 @@ export function renderTrainer(containerEl, route) {
       <div class="tr-popover" data-popover-box="1">
         <div class="tr-popover-head">
           <span>Switch Opening Course</span>
-          <span style="color:#71717a">${courses.length} Courses</span>
+          <span style="color:#5c6252">${courses.length} Courses</span>
         </div>
         <div class="tr-popover-list">${rows}</div>
       </div>`;
@@ -3366,7 +3367,7 @@ export function renderTrainer(containerEl, route) {
                 <div class="tr-pop-title">${escapeHtml(p.title)}</div>
                 <div class="tr-pop-sub">${escapeHtml(p.motif)} · ${p.solution.length} move${p.solution.length === 1 ? '' : 's'}</div>
               </div>
-              ${solved ? '<span style="color:#34d399;font-weight:900">✓</span>' : ''}
+              ${solved ? '<span style="color:#2c7a55;font-weight:900">✓</span>' : ''}
             </button>`;
         })
         .join('');
@@ -3426,7 +3427,7 @@ export function renderTrainer(containerEl, route) {
               ${showLinePgns ? `<div class="tr-pop-pgn">${escapeHtml(pgnStr)}</div>` : ''}
             </div>
             ${retHtml}
-            <button type="button" class="tr-icon-mini-btn ${priority ? 'is-on-star' : ''}" data-toggle-star="${escapeHtml(l.id)}" title="${priority ? 'Remove priority' : 'Prioritize line in Practice'}">⭐</button>
+            <button type="button" class="tr-icon-mini-btn ${priority ? 'is-on-star' : ''}" data-toggle-star="${escapeHtml(l.id)}" title="${priority ? 'Remove priority' : 'Prioritize line in Practice'}"></button>
             <button type="button" class="tr-icon-mini-btn ${paused ? 'is-on-pause' : ''}" data-toggle-pause="${escapeHtml(l.id)}" title="${paused ? 'Resume line' : 'Pause line in Practice/Drill'}">⏸</button>
           </div>`;
       })
@@ -3435,8 +3436,8 @@ export function renderTrainer(containerEl, route) {
     return `
       <div class="tr-popover align-right" data-popover-box="1">
         <div class="tr-popover-head">
-          <button type="button" class="tr-toggle-pill" id="tr-pop-depth-btn" title="Change course depth tier">
-            🎯 ${escapeHtml(depthName)} (${activeLines.length})
+          <button type="button" class="tr-toggle-pill" id="tr-pop-depth-btn" title="How much to learn">
+             ${escapeHtml(depthName)} (${activeLines.length})
           </button>
           <button type="button" class="tr-toggle-pill ${showLinePgns ? 'is-on' : ''}" id="tr-toggle-pgns-btn">
             Show PGNs
@@ -3455,7 +3456,7 @@ export function renderTrainer(containerEl, route) {
             <div class="tr-pop-title">${escapeHtml(m.label)}</div>
             <div class="tr-pop-sub">${escapeHtml(m.desc)}</div>
           </div>
-          ${m.id === mode ? '<span style="color:#a78bfa;font-weight:900">✓</span>' : ''}
+          ${m.id === mode ? '<span style="color:#2c6a4c;font-weight:900">✓</span>' : ''}
         </button>`
     ).join('');
 
@@ -3542,7 +3543,7 @@ export function renderTrainer(containerEl, route) {
         e.stopPropagation();
         const lid = btn.dataset.toggleStar;
         const on = toggleLinePriority(currentCourse.id, lid);
-        showToast(on ? 'Line starred as priority ⭐' : 'Priority removed', 'info');
+        showToast(on ? 'Line starred as priority ' : 'Priority removed', 'info');
         renderHeader();
         renderModeHud();
       });
@@ -3571,7 +3572,7 @@ export function renderTrainer(containerEl, route) {
     if (mode === 'arena') {
       lineSubEl.innerHTML = `
         <div class="tr-line-name">${escapeHtml(arenaOpeningName || `${currentCourse.title} Sparring`)}</div>
-        <span class="tr-tier-chip" style="cursor:default">${arenaInRepertoire ? '📖 In Repertoire' : '⚡ Out of Book'}</span>`;
+        <span class="tr-tier-chip" style="cursor:default">${arenaInRepertoire ? ' In Repertoire' : ' Out of Book'}</span>`;
       return;
     }
     if (!currentLine) {
@@ -3590,7 +3591,7 @@ export function renderTrainer(containerEl, route) {
       ${
         isGlobalReview
           ? `<span class="tr-tier-chip" style="cursor:default">${currentCourse.color === 'w' ? 'White' : 'Black'}</span>`
-          : `<button type="button" class="tr-tier-chip" id="tr-depth-chip" title="Change Course Depth Tier">${escapeHtml(depthLabel)} ▾</button>`
+          : `<button type="button" class="tr-tier-chip" id="tr-depth-chip" title="How much to learn">${escapeHtml(depthLabel)} ▾</button>`
       }`;
 
     lineSubEl.querySelector('#tr-depth-chip')?.addEventListener('click', triggerDepthModal);
@@ -3615,26 +3616,26 @@ export function renderTrainer(containerEl, route) {
           <div class="tr-hud-row">
             <div class="tr-fsrs-bar-wrap">
               <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800">
-                <span style="color:#a1a1aa">Memory Strength</span>
-                <span style="color:${retPct >= 80 ? '#34d399' : '#c4b5fd'}">${hasReview ? `${retPct}%` : 'First Review'}</span>
+                <span style="color:#454a3e">Memory Strength</span>
+                <span style="color:${retPct >= 80 ? '#2c7a55' : '#1e4d38'}">${hasReview ? `${retPct}%` : 'First Review'}</span>
               </div>
               <div class="tr-fsrs-bar">
                 <div class="tr-fsrs-bar-fill" style="width:${hasReview ? retPct : 12}%"></div>
               </div>
             </div>
-            <span class="tr-stat-pill" title="FSRS-5 Memory Stability">🧠 ${stabStr}</span>
+            <span class="tr-stat-pill" title="FSRS-5 Memory Stability"> ${stabStr}</span>
             <span class="tr-stat-pill" title="Queue Progress">${practicePos + 1}/${practiceQueue.length}</span>
             <div style="display:flex;gap:2px">
-              <button type="button" class="tr-icon-mini-btn ${isStar ? 'is-on-star' : ''}" id="tr-hud-star" title="Toggle Priority">⭐</button>
+              <button type="button" class="tr-icon-mini-btn ${isStar ? 'is-on-star' : ''}" id="tr-hud-star" title="Toggle Priority"></button>
               <button type="button" class="tr-icon-mini-btn ${isPaused ? 'is-on-pause' : ''}" id="tr-hud-pause" title="Pause Line">⏸</button>
             </div>
           </div>
-          ${practiceEarlyMode ? '<div style="margin-top:6px;font-size:11px;color:#a1a1aa;font-weight:700">✨ All due cards done — practicing ahead early!</div>' : ''}
+          ${practiceEarlyMode ? '<div style="margin-top:6px;font-size:11px;color:#454a3e;font-weight:700"> All due cards done — practicing ahead early!</div>' : ''}
         </div>`;
 
       modeHudEl.querySelector('#tr-hud-star')?.addEventListener('click', () => {
         const on = toggleLinePriority(item.course.id, item.line.id);
-        showToast(on ? 'Starred as priority ⭐' : 'Priority removed', 'info');
+        showToast(on ? 'Starred as priority ' : 'Priority removed', 'info');
         renderModeHud();
       });
       modeHudEl.querySelector('#tr-hud-pause')?.addEventListener('click', () => {
@@ -3651,13 +3652,13 @@ export function renderTrainer(containerEl, route) {
         <div class="tr-hud-card">
           <div class="tr-hud-row">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:24px;line-height:1">🔥</span>
+              <span style="font-size:24px;line-height:1"></span>
               <div>
                 <div class="tr-drill-streak">x${drillStreak}</div>
-                <div style="font-size:11px;color:#a1a1aa;font-weight:700">Sudden-Death Streak</div>
+                <div style="font-size:11px;color:#454a3e;font-weight:700">Sudden-Death Streak</div>
               </div>
             </div>
-            <span class="tr-stat-pill">🏆 Best: x${Math.max(best, drillStreak)}</span>
+            <span class="tr-stat-pill"> Best: x${Math.max(best, drillStreak)}</span>
           </div>
         </div>`;
       return;
@@ -3678,8 +3679,8 @@ export function renderTrainer(containerEl, route) {
             </div>
             <div style="display:flex;gap:6px;align-items:center">
               <span class="tr-stat-pill">✓ ${timeScore}</span>
-              <span class="tr-stat-pill" style="${timeCombo >= 2 ? 'color:#fde047;border:1px solid rgba(250,204,21,0.35)' : ''}">⚡ x${timeCombo}</span>
-              <span class="tr-stat-pill">🏆 ${Math.max(best, timeScore)}</span>
+              <span class="tr-stat-pill" style="${timeCombo >= 2 ? 'color:#7a5410;border:1px solid rgba(150,105,15,0.35)' : ''}"> x${timeCombo}</span>
+              <span class="tr-stat-pill"> ${Math.max(best, timeScore)}</span>
             </div>
           </div>
           <div class="tr-time-bar">
@@ -3702,7 +3703,7 @@ export function renderTrainer(containerEl, route) {
       modeHudEl.innerHTML = `
         <div class="tr-hud-card">
           <div class="tr-hud-row">
-            <span style="font-size:12.5px;font-weight:800;color:#bae6fd">🧩 Course Tactical Traps</span>
+            <span style="font-size:12.5px;font-weight:800;color:#d5e2ea"> Course Tactical Traps</span>
             <span class="tr-stat-pill">${solvedCount} / ${coursePuzzles.length} Solved</span>
           </div>
           <div class="tr-puzzle-pills">${pills}</div>
@@ -3720,11 +3721,11 @@ export function renderTrainer(containerEl, route) {
       modeHudEl.innerHTML = `
         <div class="tr-hud-card">
           <div class="tr-hud-row">
-            <span class="tr-stat-pill" style="color:#fda4af">⚔️ ${elo} Elo</span>
+            <span class="tr-stat-pill" style="color:#8c2b23"> ${elo} Elo</span>
             <span class="tr-stat-pill">${escapeHtml(arenaSourceLabel)}</span>
             <span class="tr-stat-pill">Move ${Math.min(arenaPlayerMoves, ARENA_TARGET_MOVES)}/${ARENA_TARGET_MOVES}</span>
           </div>
-          ${arenaThinking ? '<div style="margin-top:6px;font-size:11.5px;color:#c4b5fd;font-weight:700">⏳ Opponent selecting practical move…</div>' : ''}
+          ${arenaThinking ? '<div style="margin-top:6px;font-size:11.5px;color:#1e4d38;font-weight:700">⏳ Opponent selecting practical move…</div>' : ''}
         </div>`;
       return;
     }
@@ -3734,13 +3735,13 @@ export function renderTrainer(containerEl, route) {
         <div class="tr-hud-card">
           <div class="tr-blindfold-bar">
             <div>
-              <div style="font-size:11px;font-weight:800;color:#a1a1aa;text-transform:uppercase">Last Move</div>
+              <div style="font-size:11px;font-weight:800;color:#454a3e;text-transform:uppercase">Last Move</div>
               <div class="tr-last-move-big">${escapeHtml(blindfoldLastMoveText || 'Start Position')}</div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
               <span class="tr-stat-pill">Peeks: ${blindfoldPeeks}</span>
               <button type="button" class="tr-btn tr-btn-primary tr-btn-sm" id="tr-peek-btn">
-                👁 Peek (2s) <kbd class="tr-kbd">Space</kbd>
+                 Peek (2s) <kbd class="tr-kbd">Space</kbd>
               </button>
             </div>
           </div>
@@ -3768,7 +3769,7 @@ export function renderTrainer(containerEl, route) {
     const { streak, ignited } = streakBannerData;
     streakSlotEl.innerHTML = `
       <div class="tr-streak-banner">
-        <div class="tr-streak-flame">🔥</div>
+        <div class="tr-streak-flame"></div>
         <div>
           <div class="tr-streak-title">${ignited ? 'Streak Ignited!' : `${streak} Day Streak!`}</div>
           <div class="tr-streak-sub">You kept your daily opening habit alive — great consistency!</div>
@@ -3817,11 +3818,11 @@ export function renderTrainer(containerEl, route) {
           </div>
           <div class="tr-coach-text">${bodyHtml}</div>
           <div class="tr-coach-actions">
-            ${showTapReveal ? '<button type="button" class="tr-btn tr-btn-sm" id="tr-tap-reveal-note">👁 Reveal Coach Note</button>' : ''}
+            ${showTapReveal ? '<button type="button" class="tr-btn tr-btn-sm" id="tr-tap-reveal-note"> Reveal Coach Note</button>' : ''}
             ${
               showWrongHelpers
-                ? `<button type="button" class="tr-btn tr-btn-sm" id="tr-wrong-hint">💡 Hint</button>
-                   <button type="button" class="tr-btn tr-btn-sm" id="tr-wrong-solve">✨ Solve</button>`
+                ? `<button type="button" class="tr-btn tr-btn-sm" id="tr-wrong-hint"> Hint</button>
+                   <button type="button" class="tr-btn tr-btn-sm" id="tr-wrong-solve"> Solve</button>`
                 : ''
             }
             ${
@@ -3847,7 +3848,7 @@ export function renderTrainer(containerEl, route) {
           .moves({ verbose: true })
           .find((m) => m.san === san || normalizeSan(m.san) === normalizeSan(san));
 
-        const nextHl = { ...activeHighlights, [sq]: 'rgba(124, 92, 255, 0.52)' };
+        const nextHl = { ...activeHighlights, [sq]: 'rgba(30, 77, 56, 0.52)' };
         const nextArrows = legalMatch
           ? [...activeArrows, { from: legalMatch.from, to: legalMatch.to, color: 'violet' }]
           : activeArrows;
@@ -3908,9 +3909,9 @@ export function renderTrainer(containerEl, route) {
     planSlotEl.innerHTML = `
       <div class="tr-plan-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-          <div class="tr-plan-title" style="margin:0">🎯 Middlegame Plan</div>
+          <div class="tr-plan-title" style="margin:0"> Middlegame Plan</div>
           <button type="button" class="tr-toggle-pill" id="tr-open-analysis-btn" title="Explore this line in Analysis Board">
-            🔬 Analyze
+             Analyze
           </button>
         </div>
         <div class="tr-plan-text">${formatCoachTextWithSanChips(plan, playerColor)}</div>
@@ -3924,11 +3925,11 @@ export function renderTrainer(containerEl, route) {
     planSlotEl.querySelectorAll('.tr-san-chip').forEach((chip) => {
       const sq = chip.dataset.sq;
       chip.addEventListener('mouseenter', () => {
-        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'rgba(16, 185, 129, 0.5)' }, true);
+        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'rgba(30, 107, 74, 0.5)' }, true);
       });
       chip.addEventListener('mouseleave', () => applyBoardAnnotations());
       chip.addEventListener('click', () => {
-        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'rgba(16, 185, 129, 0.65)' }, true);
+        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'rgba(30, 107, 74, 0.65)' }, true);
       });
     });
   }
@@ -3982,8 +3983,8 @@ export function renderTrainer(containerEl, route) {
       summarySlotEl.innerHTML = `
         <div class="tr-summary-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <strong style="font-size:15px">🔥 Sudden-Death Summary</strong>
-            ${drillNewBest ? '<span class="tr-ret-pill good">🏆 New Personal Best!</span>' : ''}
+            <strong style="font-size:15px"> Sudden-Death Summary</strong>
+            ${drillNewBest ? '<span class="tr-ret-pill good"> New Personal Best!</span>' : ''}
           </div>
           <div class="tr-summary-grid">
             <div class="tr-metric-box">
@@ -3995,13 +3996,13 @@ export function renderTrainer(containerEl, route) {
               <div class="tr-metric-lbl">Course Best</div>
             </div>
             <div class="tr-metric-box">
-              <div class="tr-metric-val" style="color:#34d399">${escapeHtml(drillFailedInfo?.expectedSan || '—')}</div>
+              <div class="tr-metric-val" style="color:#2c7a55">${escapeHtml(drillFailedInfo?.expectedSan || '—')}</div>
               <div class="tr-metric-lbl">Right Move</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-drill-retry">🔥 Try Again</button>
-            <button type="button" class="tr-btn" id="tr-drill-study">📖 Study Line</button>
+            <button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-drill-retry"> Try Again</button>
+            <button type="button" class="tr-btn" id="tr-drill-study"> Study Line</button>
           </div>
         </div>`;
 
@@ -4028,8 +4029,8 @@ export function renderTrainer(containerEl, route) {
       summarySlotEl.innerHTML = `
         <div class="tr-summary-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <strong style="font-size:15px">⏱️ Time Trial Results</strong>
-            ${timeNewBest ? '<span class="tr-ret-pill good">🏆 New Best Score!</span>' : ''}
+            <strong style="font-size:15px">⏱ Time Trial Results</strong>
+            ${timeNewBest ? '<span class="tr-ret-pill good"> New Best Score!</span>' : ''}
           </div>
           <div class="tr-summary-grid">
             <div class="tr-metric-box">
@@ -4045,7 +4046,7 @@ export function renderTrainer(containerEl, route) {
               <div class="tr-metric-lbl">Best Score</div>
             </div>
           </div>
-          <button type="button" class="tr-btn tr-btn-primary" id="tr-time-retry">⏱️ Play 60s Again</button>
+          <button type="button" class="tr-btn tr-btn-primary" id="tr-time-retry">⏱ Play 60s Again</button>
         </div>`;
 
       summarySlotEl.querySelector('#tr-time-retry')?.addEventListener('click', resetTimeTrial);
@@ -4055,7 +4056,7 @@ export function renderTrainer(containerEl, route) {
     // 3. Arena Post-Match Summary
     if (mode === 'arena' && arenaFinished && arenaSummary) {
       const sign = arenaSummary.delta >= 0 ? '+' : '';
-      const deltaColor = arenaSummary.delta >= 0 ? '#34d399' : '#f87171';
+      const deltaColor = arenaSummary.delta >= 0 ? '#2c7a55' : '#9c3229';
       summarySlotEl.innerHTML = `
         <div class="tr-summary-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -4077,8 +4078,8 @@ export function renderTrainer(containerEl, route) {
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-arena-again">⚔️ Play Another</button>
-            <button type="button" class="tr-btn" id="tr-arena-analyze">🔬 Open Analysis</button>
+            <button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-arena-again"> Play Another</button>
+            <button type="button" class="tr-btn" id="tr-arena-analyze"> Open Analysis</button>
           </div>
         </div>`;
 
@@ -4096,7 +4097,7 @@ export function renderTrainer(containerEl, route) {
       const streak = getActiveStreak();
       summarySlotEl.innerHTML = `
         <div class="tr-summary-card">
-          <strong style="font-size:15px">${practiceCompletedCount > 0 ? '🎉 Spaced Repetition Complete!' : '✨ Zero Reviews Due'}</strong>
+          <strong style="font-size:15px">${practiceCompletedCount > 0 ? ' Spaced Repetition Complete!' : ' Zero Reviews Due'}</strong>
           ${
             practiceCompletedCount > 0
               ? `<div class="tr-summary-grid">
@@ -4109,7 +4110,7 @@ export function renderTrainer(containerEl, route) {
                     <div class="tr-metric-lbl">Clean Recall</div>
                   </div>
                   <div class="tr-metric-box">
-                    <div class="tr-metric-val">🔥 ${streak}</div>
+                    <div class="tr-metric-val"> ${streak}</div>
                     <div class="tr-metric-lbl">Day Streak</div>
                   </div>
                 </div>`
@@ -4119,9 +4120,9 @@ export function renderTrainer(containerEl, route) {
             ${
               isGlobalReview
                 ? `<button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-rev-browse">Browse Courses</button>
-                   <button type="button" class="tr-btn" id="tr-rev-italian">📖 Learn Italian</button>`
-                : `<button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-prac-again">🎯 Practice Ahead</button>
-                   <button type="button" class="tr-btn" id="tr-prac-learn">📖 Learn More</button>`
+                   <button type="button" class="tr-btn" id="tr-rev-italian"> Learn Italian</button>`
+                : `<button type="button" class="tr-btn tr-btn-primary" style="flex:1" id="tr-prac-again"> Practice Ahead</button>
+                   <button type="button" class="tr-btn" id="tr-prac-learn"> Learn More</button>`
             }
           </div>
         </div>`;
@@ -4161,7 +4162,7 @@ export function renderTrainer(containerEl, route) {
     movesStripEl.classList.toggle('is-collapsed', movesCollapsed);
 
     if (snapshots.length <= 1) {
-      movesStripEl.innerHTML = '<span style="color:#71717a;font-size:11.5px">No moves played yet…</span>';
+      movesStripEl.innerHTML = '<span style="color:#5c6252;font-size:11.5px">No moves played yet…</span>';
       return;
     }
 
@@ -4200,8 +4201,8 @@ export function renderTrainer(containerEl, route) {
 
     const otherModes = MODES.filter((m) => m.id !== 'learn');
     modeGridSlotEl.innerHTML = `
-      <div class="tr-mode-grid-wrap">
-        <div class="tr-mode-grid-label">Switch Training Mode</div>
+      <details class="tr-more-ways">
+        <summary>More ways to practice</summary>
         <div class="tr-mode-grid">
           ${otherModes
             .map(
@@ -4213,7 +4214,7 @@ export function renderTrainer(containerEl, route) {
             )
             .join('')}
         </div>
-      </div>`;
+      </details>`;
 
     modeGridSlotEl.querySelectorAll('[data-launch-mode]').forEach((btn) => {
       btn.addEventListener('click', () => switchMode(btn.dataset.launchMode));
@@ -4227,47 +4228,47 @@ export function renderTrainer(containerEl, route) {
     const canFwd = viewPly < snapshots.length - 1;
 
     let hintBtnClass = 'is-hint';
-    let hintBtnLabel = '💡 Hint';
+    let hintBtnLabel = ' Hint';
     let hintDisabled = false;
 
     if (mode === 'drill') {
-      hintBtnLabel = drillFailed ? '🔥 Retry' : '🔥 No Hints';
+      hintBtnLabel = drillFailed ? ' Retry' : ' No Hints';
       hintDisabled = !drillFailed;
       if (drillFailed) hintBtnClass = 'is-next';
     } else if (mode === 'time' && timeEnded) {
       hintBtnLabel = '↻ Play Again';
       hintBtnClass = 'is-next';
     } else if (mode === 'arena' && arenaFinished) {
-      hintBtnLabel = '⚔️ Rematch';
+      hintBtnLabel = ' Rematch';
       hintBtnClass = 'is-next';
     } else if (lineCompleted || puzzleSolvedNow) {
       hintBtnLabel = mode === 'puzzles' ? '↻ Next Puzzle' : '↻ Next Line';
       hintBtnClass = 'is-next';
     } else if (hintStage === 1) {
-      hintBtnLabel = '✨ Solve';
+      hintBtnLabel = ' Solve';
       hintBtnClass = 'is-solve';
     }
 
     toolbarEl.innerHTML = `
-      <button type="button" class="tr-tb-btn" id="tr-tb-settings" title="Course & Board Settings">⚙</button>
+      <button type="button" class="tr-tb-btn" id="tr-tb-settings" title="Settings">Settings</button>
 
       ${
         isGlobalReview
           ? ''
           : `<div class="tr-dropdown-wrap">
-               <button type="button" class="tr-tb-btn ${openPopover === 'modes' ? 'is-active' : ''}" id="tr-tb-mode" title="Change Training Mode">🎮 Mode</button>
+               <button type="button" class="tr-tb-btn ${openPopover === 'modes' ? 'is-active' : ''}" id="tr-tb-mode" title="Ways to practice">Ways to play</button>
                ${openPopover === 'modes' ? renderModesPopoverHtml(true) : ''}
              </div>`
       }
 
       <button type="button" class="tr-tb-btn ${hintBtnClass}" id="tr-tb-hint" ${hintDisabled ? 'disabled' : ''}>${hintBtnLabel}</button>
 
-      <button type="button" class="tr-tb-btn" id="tr-tb-flip" title="Flip Board (F)">⇄</button>
-      <button type="button" class="tr-tb-btn ${isZen ? 'is-active' : ''}" id="tr-tb-zen" title="Zen Focus Mode (Z)">🧘</button>
+      <button type="button" class="tr-tb-btn" id="tr-tb-flip" title="Flip the board">Flip board</button>
+      <button type="button" class="tr-tb-btn ${isZen ? 'is-active' : ''}" id="tr-tb-zen" title="Hide everything except the board">${isZen ? 'Show all' : 'Focus'}</button>
 
       <div class="tr-tb-nav">
-        <button type="button" class="tr-tb-btn" id="tr-tb-prev" ${canBack ? '' : 'disabled'} title="Previous Move (←)">‹</button>
-        <button type="button" class="tr-tb-btn" id="tr-tb-next" ${canFwd ? '' : 'disabled'} title="Next Move (→)">›</button>
+        <button type="button" class="tr-tb-btn" id="tr-tb-prev" ${canBack ? '' : 'disabled'} title="Previous move">‹ Back</button>
+        <button type="button" class="tr-tb-btn" id="tr-tb-next" ${canFwd ? '' : 'disabled'} title="Next move">Next ›</button>
       </div>`;
 
     toolbarEl.querySelector('#tr-tb-settings')?.addEventListener('click', openCourseSettings);
@@ -4331,7 +4332,7 @@ export function renderTrainer(containerEl, route) {
     updateSettings({ zenMode: next });
     document.body.classList.toggle('zen-mode', next);
     renderToolbar();
-    showToast(next ? 'Zen Focus Mode ON 🧘' : 'Zen Focus Mode OFF', 'info');
+    showToast(next ? 'Zen Focus Mode ON ' : 'Zen Focus Mode OFF', 'info');
   }
 
   function stepBackward() {
@@ -4405,7 +4406,7 @@ export function renderTrainer(containerEl, route) {
       lineIndex = 0;
       const counts = getDepthCounts(currentCourse);
       showToast(
-        `Depth set to ${DEPTH_LABELS[chosenDepth] || chosenDepth} (${counts[chosenDepth] || activeLines.length} lines)`,
+        `Now learning: ${DEPTH_LABELS[chosenDepth] || chosenDepth} (${counts[chosenDepth] || activeLines.length} move lines)`,
         'success'
       );
       if (mode === 'practice') {
@@ -4616,12 +4617,12 @@ export function renderTrainer(containerEl, route) {
       startArenaMatch();
     }
 
-    // First-time course Depth Tier Onboarding (zero paywalls!)
+    // No depth-choice gate: first visit starts straight away on
+    // "Start small" (essentials). "How much to learn" is a small
+    // control inside the trainer (depth chip / settings).
     const cp = getCourseProgress(currentCourse.id);
-    if (!cp.depthChosen && !paramMode && !paramLineId && paramMoves.length === 0) {
-      setUiTimeout(() => {
-        if (!destroyed) triggerDepthModal();
-      }, 140);
+    if (!cp.depthChosen && currentCourse) {
+      setCourseDepth(currentCourse.id, cp.depth || 'essentials');
     }
   }
 

@@ -41,106 +41,107 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .an-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; color: var(--text-primary, #f4f4f5); }
+    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    .an-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; color: var(--text-primary, #1a1d16); }
     .an-layout { display: grid; grid-template-columns: minmax(320px, 600px) minmax(340px, 1fr); gap: 22px; align-items: start; }
     @media (max-width: 980px) { .an-layout { grid-template-columns: 1fr; } }
 
     .an-board-col { display: flex; flex-direction: column; gap: 10px; }
     .an-board-stage { display: flex; gap: 10px; align-items: stretch; }
-    .an-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #1f1f23; border: 1px solid rgba(255,255,255,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
-    .an-eval-fill { width: 100%; background: linear-gradient(180deg, #fafafa 0%, #e4e4e7 100%); transition: height 280ms cubic-bezier(.22,1,.36,1); }
+    .an-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #efe8d8; border: 1px solid rgba(26,29,22,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .an-eval-fill { width: 100%; background: #1a1d16;  }
     .an-eval-wrap.flipped { justify-content: flex-start; }
-    .an-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; padding: 3px 1px; letter-spacing: -0.03em; z-index: 2; }
-    .an-eval-label.top { top: 2px; color: #e4e4e7; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
-    .an-eval-label.bot { bottom: 2px; color: #18181b; }
+    .an-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 700; padding: 3px 1px; letter-spacing: -0.03em; z-index: 2; }
+    .an-eval-label.top { top: 2px; color: #2c3026; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+    .an-eval-label.bot { bottom: 2px; color: #fbf8f0; }
     .an-board-box { flex: 1; min-width: 0; }
 
-    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(24,24,27,0.85); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; font-size: 12px; color: #a1a1aa; }
+    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(251,248,240,0.85); border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; font-size: 12px; color: #454a3e; }
     .an-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
     .an-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .an-cap-adv { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #a7f3d0; background: rgba(16,185,129,0.14); padding: 1px 6px; border-radius: 999px; }
+    .an-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; color: #cfe0d2; background: rgba(30,107,74,0.14); padding: 1px 6px; border-radius: 999px; }
 
-    .an-board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
-    .an-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: #27272a; color: #f4f4f5; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 140ms ease; }
-    .an-btn:hover { background: #3f3f46; border-color: rgba(255,255,255,0.2); }
+    .an-board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; }
+    .an-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+    .an-btn:hover { background: #8a8271; border-color: rgba(26,29,22,0.2); }
     .an-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .an-btn.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-color: rgba(167,139,250,0.4); color: #fff; }
+    .an-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.4); color: #fff; }
     .an-btn.primary:hover { filter: brightness(1.08); }
-    .an-btn.emerald { background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.4); color: #fff; }
+    .an-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.4); color: #fff; }
     .an-btn.emerald:hover { filter: brightness(1.08); }
-    .an-btn.active { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.55); color: #6ee7b7; }
+    .an-btn.active { background: rgba(30,107,74,0.2); border-color: rgba(44,122,85,0.55); color: #1e6b4a; }
     .an-btn.sm { padding: 5px 9px; font-size: 12px; }
 
-    .an-panel { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
-    .an-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #111114; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 6px; gap: 6px; }
-    .an-tab { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #a1a1aa; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 140ms ease; text-align: center; }
-    .an-tab:hover { color: #f4f4f5; background: rgba(255,255,255,0.04); }
-    .an-tab.active { background: rgba(139,92,246,0.18); border-color: rgba(139,92,246,0.45); color: #ddd6fe; }
+    .an-panel { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    .an-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #fbf8f0; border-bottom: 1px solid rgba(26,29,22,0.08); padding: 6px; gap: 6px; }
+    .an-tab { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #454a3e; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-align: center; }
+    .an-tab:hover { color: #1a1d16; background: rgba(26,29,22,0.04); }
+    .an-tab.active { background: rgba(30,77,56,0.18); border-color: rgba(30,77,56,0.45); color: #dfe7d8; }
 
     .an-tab-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 760px; overflow-y: auto; }
-    .an-card { background: #111114; border: 1px solid rgba(255,255,255,0.07); border-radius: 11px; padding: 12px; }
+    .an-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.07); border-radius: 11px; padding: 12px; }
     .an-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .an-card-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; display: flex; align-items: center; gap: 6px; }
+    .an-card-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; display: flex; align-items: center; gap: 6px; }
 
-    .an-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; font-weight: 700; color: #d4d4d8; user-select: none; }
-    .an-switch input { accent-color: #8b5cf6; width: 15px; height: 15px; cursor: pointer; }
-    .an-mono { font-family: 'JetBrains Mono', monospace; }
-    .an-meta-pill { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #a1a1aa; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 999px; }
+    .an-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; font-weight: 700; color: #454a3e; user-select: none; }
+    .an-switch input { accent-color: #1e4d38; width: 15px; height: 15px; cursor: pointer; }
+    .an-mono { font-family: 'IBM Plex Mono', monospace; }
+    .an-meta-pill { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #454a3e; background: rgba(26,29,22,0.05); border: 1px solid rgba(26,29,22,0.08); padding: 2px 7px; border-radius: 999px; }
 
     .an-pv-list { display: flex; flex-direction: column; gap: 6px; }
-    .an-pv-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: all 120ms ease; text-align: left; width: 100%; color: inherit; font-family: inherit; }
-    .an-pv-row:hover { background: rgba(139,92,246,0.14); border-color: rgba(139,92,246,0.4); }
-    .an-eval-pill { min-width: 50px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 6px; border-radius: 6px; }
-    .an-eval-pill.white { background: #f4f4f5; color: #09090b; }
-    .an-eval-pill.black { background: #27272a; color: #f4f4f5; border: 1px solid rgba(255,255,255,0.16); }
-    .an-pv-moves { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e4e4e7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .an-pv-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.05); cursor: pointer; transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, opacity 120ms ease; text-align: left; width: 100%; color: inherit; font-family: inherit; }
+    .an-pv-row:hover { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); }
+    .an-eval-pill { min-width: 50px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 6px; border-radius: 6px; }
+    .an-eval-pill.white { background: #1a1d16; color: #f4efe3; }
+    .an-eval-pill.black { background: #d8cfb6; color: #1a1d16; border: 1px solid rgba(26,29,22,0.16); }
+    .an-pv-moves { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #2c3026; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 
-    .an-seg { display: inline-flex; background: #18181b; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 2px; gap: 2px; }
-    .an-seg-btn { padding: 4px 9px; border: none; border-radius: 6px; background: transparent; color: #a1a1aa; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; }
-    .an-seg-btn.active { background: #8b5cf6; color: #fff; }
+    .an-seg { display: inline-flex; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 8px; padding: 2px; gap: 2px; }
+    .an-seg-btn { padding: 4px 9px; border: none; border-radius: 6px; background: transparent; color: #454a3e; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .an-seg-btn.active { background: #1e4d38; color: #fff; }
 
-    .an-opening-banner { font-size: 12.5px; font-weight: 700; color: #e4e4e7; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .an-eco-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.35); padding: 2px 7px; border-radius: 6px; }
+    .an-opening-banner { font-size: 12.5px; font-weight: 700; color: #2c3026; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .an-eco-badge { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; background: rgba(30,77,56,0.2); color: #1e4d38; border: 1px solid rgba(30,77,56,0.35); padding: 2px 7px; border-radius: 6px; }
 
     .an-exp-list { display: flex; flex-direction: column; gap: 5px; }
-    .an-exp-row { display: grid; grid-template-columns: 56px 64px 1fr; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.025); border: 1px solid transparent; cursor: pointer; color: inherit; font-family: inherit; text-align: left; width: 100%; }
-    .an-exp-row:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); }
-    .an-exp-san { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 13px; color: #fff; }
-    .an-exp-count { font-size: 11px; color: #a1a1aa; text-align: right; font-family: 'JetBrains Mono', monospace; }
-    .an-wdl-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; font-size: 10px; font-weight: 800; font-family: 'JetBrains Mono', monospace; border: 1px solid rgba(255,255,255,0.1); }
-    .an-wdl-w { background: #f4f4f5; color: #09090b; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .an-wdl-d { background: #71717a; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .an-wdl-b { background: #27272a; color: #f4f4f5; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-exp-row { display: grid; grid-template-columns: 56px 64px 1fr; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(26,29,22,0.025); border: 1px solid transparent; cursor: pointer; color: inherit; font-family: inherit; text-align: left; width: 100%; }
+    .an-exp-row:hover { background: rgba(26,29,22,0.06); border-color: rgba(26,29,22,0.1); }
+    .an-exp-san { font-family: 'IBM Plex Mono', monospace; font-weight: 800; font-size: 13px; color: #fff; }
+    .an-exp-count { font-size: 11px; color: #454a3e; text-align: right; font-family: 'IBM Plex Mono', monospace; }
+    .an-wdl-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; font-size: 10px; font-weight: 800; font-family: 'IBM Plex Mono', monospace; border: 1px solid rgba(26,29,22,0.1); }
+    .an-wdl-w { background: #1a1d16; color: #f4efe3; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-wdl-d { background: #5c6252; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-wdl-b { background: #d8cfb6; color: #1a1d16; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
-    .an-moves-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 140px; overflow-y: auto; padding: 6px; background: #09090b; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; }
-    .an-move-num { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #71717a; padding: 3px 2px 3px 4px; }
-    .an-move-chip { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #e4e4e7; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
-    .an-move-chip:hover { background: rgba(255,255,255,0.08); }
-    .an-move-chip.active { background: rgba(139,92,246,0.28); border-color: rgba(167,139,250,0.55); color: #fff; }
-    .an-badge-dot { font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 4px; color: #09090b; }
+    .an-moves-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 140px; overflow-y: auto; padding: 6px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; }
+    .an-move-num { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #5c6252; padding: 3px 2px 3px 4px; }
+    .an-move-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #2c3026; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .an-move-chip:hover { background: rgba(26,29,22,0.08); }
+    .an-move-chip.active { background: rgba(30,77,56,0.28); border-color: rgba(30,77,56,0.55); color: #fff; }
+    .an-badge-dot { font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 4px; color: #f4efe3; }
 
-    .an-textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 9px 11px; border-radius: 9px; background: #09090b; border: 1px solid rgba(255,255,255,0.11); color: #f4f4f5; font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
-    .an-textarea:focus { outline: none; border-color: #8b5cf6; }
-    .an-dropzone { border: 1.5px dashed rgba(139,92,246,0.4); border-radius: 10px; padding: 14px; text-align: center; background: rgba(139,92,246,0.05); cursor: pointer; transition: all 140ms ease; font-size: 12.5px; color: #d4d4d8; }
-    .an-dropzone.dragover, .an-dropzone:hover { background: rgba(139,92,246,0.14); border-color: #a78bfa; }
+    .an-textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 9px 11px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.11); color: #1a1d16; font-family: 'IBM Plex Mono', monospace; font-size: 12px; resize: vertical; }
+    .an-textarea:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
+    .an-dropzone { border: 1.5px dashed rgba(30,77,56,0.4); border-radius: 10px; padding: 14px; text-align: center; background: rgba(30,77,56,0.05); cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; font-size: 12.5px; color: #454a3e; }
+    .an-dropzone.dragover, .an-dropzone:hover { background: rgba(30,77,56,0.14); border-color: #2c6a4c; }
 
     .an-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .an-acc-card { background: #18181b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; text-align: center; }
-    .an-acc-val { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 900; line-height: 1.1; }
-    .an-acc-sub { font-size: 12px; font-weight: 700; color: #a1a1aa; margin-top: 4px; }
+    .an-acc-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; padding: 12px; text-align: center; }
+    .an-acc-val { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 900; line-height: 1.1; }
+    .an-acc-sub { font-size: 12px; font-weight: 700; color: #454a3e; margin-top: 4px; }
 
-    .an-progress { width: 100%; height: 8px; border-radius: 999px; background: #27272a; overflow: hidden; margin-top: 8px; }
-    .an-progress-bar { height: 100%; background: linear-gradient(90deg, #8b5cf6, #10b981); transition: width 150ms linear; }
+    .an-progress { width: 100%; height: 8px; border-radius: 999px; background: #d8cfb6; overflow: hidden; margin-top: 8px; }
+    .an-progress-bar { height: 100%; background: #1e4d38;  }
 
-    .an-graph-wrap { background: #09090b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 8px; }
+    .an-graph-wrap { background: #f4efe3; border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; padding: 8px; }
     .an-graph-svg { width: 100%; height: 124px; display: block; cursor: pointer; }
 
     .an-qual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 7px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); font-size: 11.5px; }
+    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 7px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.06); font-size: 11.5px; }
 
     .an-mistake-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
-    .an-mistake-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); cursor: pointer; text-align: left; width: 100%; color: inherit; font-family: inherit; }
-    .an-mistake-item:hover { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.35); }
+    .an-mistake-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.07); cursor: pointer; text-align: left; width: 100%; color: inherit; font-family: inherit; }
+    .an-mistake-item:hover { background: rgba(156,50,41,0.1); border-color: rgba(156,50,41,0.35); }
     .an-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   `;
   document.head.appendChild(style);
@@ -198,8 +199,8 @@ function renderCapturedHtml(chess, sideColor) {
   const icons = captured.map((t) => getMiniPieceIcon(victimColor, t)).join('');
   return `
     <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-weight:800;color:#e4e4e7;">${sideColor === 'w' ? '⬜ White' : '⬛ Black'}</span>
-      <div class="an-cap-pieces">${icons || '<span style="color:#52525b;font-size:11px;">No captures</span>'}</div>
+      <span style="font-weight:800;color:#2c3026;">${sideColor === 'w' ? ' White' : ' Black'}</span>
+      <div class="an-cap-pieces">${icons || '<span style="color:#5c6252;font-size:11px;">No captures</span>'}</div>
     </div>
     ${adv > 0 ? `<span class="an-cap-adv">+${adv}</span>` : '<span></span>'}
   `;
@@ -351,12 +352,12 @@ export function renderAnalysis(containerEl, route) {
     <div class="an-page">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
-          <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.02em;">🔬 Analysis Board & Free Game Review</h1>
-          <div style="font-size:13px;color:#a1a1aa;margin-top:2px;">Multi-PV PeSTO engine, live Lichess/Masters explorer, and 100% free move-by-move accuracy analysis.</div>
+          <a class="page-back" href="#/more">&larr; Back to More</a><h1 style="margin:6px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
+          <div style="font-size:13px;color:#454a3e;margin-top:2px;">Move pieces on the board. The computer shows the best move.</div>
         </div>
         <div class="an-row-actions">
           <span class="an-meta-pill" id="an-turn-pill">White to move</span>
-          <button class="an-btn sm" id="an-quick-sample">⚡ Load Sample Game</button>
+          <button class="an-btn sm" id="an-quick-sample">Try a sample game</button>
         </div>
       </div>
 
@@ -377,10 +378,10 @@ export function renderAnalysis(containerEl, route) {
           <div class="an-cap-bar" id="an-cap-bot"></div>
 
           <div class="an-board-controls">
-            <button class="an-btn sm" id="an-nav-start" title="First move (Home)">|&lt;</button>
-            <button class="an-btn sm" id="an-nav-prev" title="Previous move (Left Arrow)">&lt;</button>
-            <button class="an-btn sm" id="an-nav-next" title="Next move (Right Arrow)">&gt;</button>
-            <button class="an-btn sm" id="an-nav-end" title="Last move (End)">&gt;|</button>
+            <button class="an-btn sm" id="an-nav-start" title="First move">|&lt; Start</button>
+            <button class="an-btn sm" id="an-nav-prev" title="Previous move">&lt; Back</button>
+            <button class="an-btn sm" id="an-nav-next" title="Next move">Next &gt;</button>
+            <button class="an-btn sm" id="an-nav-end" title="Last move">End &gt;|</button>
             <span style="flex:1;"></span>
             <button class="an-btn sm active" id="an-toggle-arrow" title="Toggle best-move green arrow">↗ Best Arrow</button>
             <button class="an-btn sm" id="an-btn-flip" title="Flip Board (F)">⇅ Flip</button>
@@ -391,9 +392,9 @@ export function renderAnalysis(containerEl, route) {
         <!-- Right Panel: 3 Crisp Tabs -->
         <div class="an-panel">
           <div class="an-tabs" role="tablist">
-            <button class="an-tab active" data-tab="engine" role="tab">⚡ Engine & Explorer</button>
-            <button class="an-tab" data-tab="review" role="tab">📊 Full Game Review</button>
-            <button class="an-tab" data-tab="studio" role="tab">📂 PGN / FEN Studio</button>
+            <button class="an-tab active" data-tab="engine" role="tab">Best moves</button>
+            <button class="an-tab" data-tab="review" role="tab">Check a whole game</button>
+            <button class="an-tab" data-tab="studio" role="tab">Paste a game</button>
           </div>
           <div class="an-tab-body" id="an-tab-body"></div>
         </div>
@@ -464,7 +465,7 @@ export function renderAnalysis(containerEl, route) {
         arrows.push({
           from: top.uci.slice(0, 2),
           to: top.uci.slice(2, 4),
-          color: '#22c55e',
+          color: '#1e6b4a',
         });
       }
     }
@@ -491,7 +492,7 @@ export function renderAnalysis(containerEl, route) {
             arrows.push({
               from: rm.bestUci.slice(0, 2),
               to: rm.bestUci.slice(2, 4),
-              color: '#22c55e',
+              color: '#1e6b4a',
             });
           }
         }
@@ -599,20 +600,20 @@ export function renderAnalysis(containerEl, route) {
     if (!mount) return;
     if (!engineEnabled) {
       if (meta) meta.textContent = 'Paused';
-      mount.innerHTML = `<div style="font-size:12.5px;color:#71717a;padding:6px 0;">Engine paused. Toggle on to see 3 live Multi-PV candidate lines.</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:#5c6252;padding:6px 0;">Engine paused. Toggle on to see 3 live Multi-PV candidate lines.</div>`;
       return;
     }
     const g = getChessAtPly(currentPly);
     if (!lastEngineResult || lastEngineResult.fen !== g.fen()) {
       if (meta) meta.textContent = 'Analyzing...';
-      mount.innerHTML = `<div style="font-size:12.5px;color:#a1a1aa;padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
       return;
     }
     if (meta) {
       meta.textContent = `Depth ${lastEngineResult.depth} · ${formatCompactCount(lastEngineResult.nodes)} nodes`;
     }
     if (!lastEngineResult.lines.length) {
-      mount.innerHTML = `<div style="font-size:12.5px;color:#a1a1aa;padding:6px 0;">Game over — no legal moves.</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Game over — no legal moves.</div>`;
       return;
     }
     mount.innerHTML = `
@@ -626,7 +627,7 @@ export function renderAnalysis(containerEl, route) {
               <button class="an-pv-row" data-pv-san="${escapeHtml(line.san)}" title="Click to play ${escapeHtml(line.san)}">
                 <span class="an-eval-pill ${isWhiteFav ? 'white' : 'black'}">${escapeHtml(evalTxt)}</span>
                 <span class="an-pv-moves">${escapeHtml(pvStr)}</span>
-                <span style="font-size:11px;color:#71717a;">#${idx + 1}</span>
+                <span style="font-size:11px;color:#5c6252;">#${idx + 1}</span>
               </button>
             `;
           })
@@ -642,7 +643,7 @@ export function renderAnalysis(containerEl, route) {
     const mount = tabBodyEl.querySelector('#an-explorer-box');
     if (!mount) return;
     if (!lastExplorerResult) {
-      mount.innerHTML = `<div style="font-size:12.5px;color:#a1a1aa;padding:6px 0;">Loading opening explorer…</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Loading opening explorer…</div>`;
       return;
     }
     const exp = lastExplorerResult;
@@ -653,12 +654,12 @@ export function renderAnalysis(containerEl, route) {
            <span class="an-meta-pill" style="margin-left:auto;">${exp.live ? 'Live' : 'Offline Book'}</span>
          </div>`
       : `<div class="an-opening-banner">
-           <span style="color:#a1a1aa;">Out of opening book</span>
+           <span style="color:#454a3e;">Out of opening book</span>
            <span class="an-meta-pill" style="margin-left:auto;">${exp.live ? 'Live' : 'Offline'}</span>
          </div>`;
 
     if (!exp.moves.length) {
-      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:#71717a;">No database games in this position.</div>`;
+      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:#5c6252;">No database games in this position.</div>`;
       return;
     }
 
@@ -690,7 +691,7 @@ export function renderAnalysis(containerEl, route) {
 
   function renderMoveListHtml() {
     if (!moves.length) {
-      return `<span style="font-size:12px;color:#71717a;padding:3px 4px;">Make moves on the board or load a PGN/FEN below.</span>`;
+      return `<span style="font-size:12px;color:#5c6252;padding:3px 4px;">Make moves on the board or load a PGN/FEN below.</span>`;
     }
     const startChess = new Chess(baseFen);
     const startIsBlack = startChess.turn === 'b';
@@ -723,7 +724,7 @@ export function renderAnalysis(containerEl, route) {
       <!-- Multi-PV Engine Card -->
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">🧠 Engine Analysis</div>
+          <div class="an-card-title"> Engine Analysis</div>
           <div style="display:flex;align-items:center;gap:10px;">
             <span class="an-meta-pill" id="an-engine-meta">Ready</span>
             <label class="an-switch">
@@ -738,7 +739,7 @@ export function renderAnalysis(containerEl, route) {
       <!-- Opening Explorer Card -->
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">📖 Live Opening Explorer</div>
+          <div class="an-card-title"> Live Opening Explorer</div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <div class="an-seg">
               <button class="an-seg-btn ${explorerSource === 'lichess' ? 'active' : ''}" data-exp-src="lichess">Lichess</button>
@@ -746,7 +747,7 @@ export function renderAnalysis(containerEl, route) {
             </div>
             ${
               explorerSource === 'lichess'
-                ? `<select id="an-rating-sel" class="an-meta-pill" style="background:#18181b;color:#e4e4e7;cursor:pointer;">
+                ? `<select id="an-rating-sel" class="an-meta-pill" style="background:#fbf8f0;color:#2c3026;cursor:pointer;">
                     ${['1000', '1200', '1400', '1600', '1800', '2000', '2200']
                       .map((r) => `<option value="${r}" ${String(ratingBand) === r ? 'selected' : ''}>${r} Elo</option>`)
                       .join('')}
@@ -761,7 +762,7 @@ export function renderAnalysis(containerEl, route) {
       <!-- Move List + Quick PGN/FEN -->
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">♟️ Move List (${moves.length} plies)</div>
+          <div class="an-card-title">♟ Move List (${moves.length} plies)</div>
           <div class="an-row-actions">
             <button class="an-btn sm" id="an-t1-prev">&lt;</button>
             <button class="an-btn sm" id="an-t1-next">&gt;</button>
@@ -773,10 +774,10 @@ export function renderAnalysis(containerEl, route) {
         <div class="an-moves-strip" id="an-moves-strip">${renderMoveListHtml()}</div>
 
         <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
-          <textarea class="an-textarea" id="an-quick-input" placeholder="Paste PGN or FEN here, or drop a .pgn file below…"></textarea>
+          <textarea class="an-textarea" id="an-quick-input" aria-label="Paste PGN or FEN" placeholder="Paste PGN or FEN here, or drop a .pgn file below…"></textarea>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <label class="an-btn sm" style="cursor:pointer;">
-              📄 Upload .pgn
+               Upload .pgn
               <input type="file" id="an-quick-file" accept=".pgn,.txt" style="display:none;" />
             </label>
             <button class="an-btn primary sm" id="an-quick-load">Load PGN / FEN</button>
@@ -829,7 +830,7 @@ export function renderAnalysis(containerEl, route) {
     // Drag & drop on quick textarea
     quickInput?.addEventListener('dragover', (e) => {
       e.preventDefault();
-      quickInput.style.borderColor = '#a78bfa';
+      quickInput.style.borderColor = '#2c6a4c';
     });
     quickInput?.addEventListener('dragleave', () => {
       quickInput.style.borderColor = '';
@@ -1047,26 +1048,26 @@ export function renderAnalysis(containerEl, route) {
       .map((m) => {
         const pt = pts[m.ply];
         if (!pt) return '';
-        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${m.classification.color}" stroke="#09090b" stroke-width="1.5" />`;
+        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${m.classification.color}" stroke="#f4efe3" stroke-width="1.5" />`;
       })
       .join('');
 
     return `
       <div class="an-graph-wrap">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a1a1aa;margin-bottom:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#454a3e;margin-bottom:4px;">
           <span>Evaluation Advantage Graph (click any point to jump)</span>
           <span class="an-mono">Ply ${currentPly}/${moves.length}</span>
         </div>
         <svg viewBox="0 0 ${W} ${H}" class="an-graph-svg" id="an-eval-svg" preserveAspectRatio="none">
-          <rect x="0" y="0" width="${W}" height="${H}" fill="#18181b" rx="6" />
-          <path d="${areaPath}" fill="rgba(244,244,245,0.85)" />
-          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="#71717a" stroke-dasharray="3,3" stroke-width="1" />
-          <path d="${linePath}" fill="none" stroke="#8b5cf6" stroke-width="2" />
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#fbf8f0" rx="6" />
+          <path d="${areaPath}" fill="rgba(26,29,22,0.85)" />
+          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="#5c6252" stroke-dasharray="3,3" stroke-width="1" />
+          <path d="${linePath}" fill="none" stroke="#1e4d38" stroke-width="2" />
           ${markers}
           ${
             curPt
-              ? `<line x1="${curPt.x.toFixed(1)}" y1="0" x2="${curPt.x.toFixed(1)}" y2="${H}" stroke="#22d3ee" stroke-width="1.8" />
-                 <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.5" fill="#22d3ee" stroke="#09090b" stroke-width="1.5" />`
+              ? `<line x1="${curPt.x.toFixed(1)}" y1="0" x2="${curPt.x.toFixed(1)}" y2="${H}" stroke="#2e6a73" stroke-width="1.8" />
+                 <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.5" fill="#2e6a73" stroke="#f4efe3" stroke-width="1.5" />`
               : ''
           }
         </svg>
@@ -1079,8 +1080,8 @@ export function renderAnalysis(containerEl, route) {
       const pct = reviewTotal > 0 ? Math.round((reviewProgress / reviewTotal) * 100) : 0;
       tabBodyEl.innerHTML = `
         <div class="an-card" style="text-align:center;padding:24px 16px;">
-          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">🔍 Running Full Game Review…</div>
-          <div id="an-rev-prog-txt" style="font-size:12.5px;color:#a1a1aa;">Analyzing ply ${reviewProgress} of ${reviewTotal}…</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:4px;"> Running Full Game Review…</div>
+          <div id="an-rev-prog-txt" style="font-size:12.5px;color:#454a3e;">Analyzing ply ${reviewProgress} of ${reviewTotal}…</div>
           <div class="an-progress"><div class="an-progress-bar" id="an-rev-bar" style="width:${pct}%;"></div></div>
           <button class="an-btn sm" id="an-rev-cancel" style="margin-top:14px;">Cancel</button>
         </div>
@@ -1096,14 +1097,14 @@ export function renderAnalysis(containerEl, route) {
     if (!reviewData) {
       tabBodyEl.innerHTML = `
         <div class="an-card" style="text-align:center;padding:24px 16px;">
-          <div style="font-size:28px;margin-bottom:6px;">📊</div>
+          <div style="font-size:28px;margin-bottom:6px;"></div>
           <div style="font-size:16px;font-weight:900;margin-bottom:6px;">Free Full Game Review</div>
-          <p style="font-size:13px;color:#a1a1aa;margin:0 auto 14px;max-width:360px;line-height:1.5;">
+          <p style="font-size:13px;color:#454a3e;margin:0 auto 14px;max-width:360px;line-height:1.5;">
             Walk every move with our in-browser PeSTO engine to compute White & Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
           </p>
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
             <button class="an-btn primary" id="an-start-review" ${moves.length ? '' : 'disabled'}>
-              ⚡ Review Game (${moves.length} plies)
+               Review Game (${moves.length} plies)
             </button>
             ${
               !moves.length
@@ -1126,12 +1127,12 @@ export function renderAnalysis(containerEl, route) {
       ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
     );
     const qualDefs = [
-      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#1baca6' },
-      { key: 'best', symbol: '★', label: 'Best', color: '#96bc4a' },
-      { key: 'good', symbol: '✓', label: 'Good', color: '#96ae8b' },
-      { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#f7c045' },
-      { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ff9800' },
-      { key: 'blunder', symbol: '??', label: 'Blunder', color: '#ef4444' },
+      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#2e6a63' },
+      { key: 'best', symbol: '★', label: 'Best', color: '#5c7a3a' },
+      { key: 'good', symbol: '✓', label: 'Good', color: '#7d9b76' },
+      { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#96690f' },
+      { key: 'mistake', symbol: '?', label: 'Mistake', color: '#96690f' },
+      { key: 'blunder', symbol: '??', label: 'Blunder', color: '#9c3229' },
     ];
 
     const curMoveReview = currentPly > 0 ? reviewData.moves[currentPly - 1] : null;
@@ -1139,12 +1140,12 @@ export function renderAnalysis(containerEl, route) {
     tabBodyEl.innerHTML = `
       <div class="an-acc-grid">
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:#f4f4f5;">${reviewData.whiteAcc !== null ? `${reviewData.whiteAcc}%` : '—'}</div>
-          <div class="an-acc-sub">⬜ White Accuracy</div>
+          <div class="an-acc-val" style="color:#1a1d16;">${reviewData.whiteAcc !== null ? `${reviewData.whiteAcc}%` : '—'}</div>
+          <div class="an-acc-sub"> White Accuracy</div>
         </div>
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:#c4b5fd;">${reviewData.blackAcc !== null ? `${reviewData.blackAcc}%` : '—'}</div>
-          <div class="an-acc-sub">⬛ Black Accuracy</div>
+          <div class="an-acc-val" style="color:#1e4d38;">${reviewData.blackAcc !== null ? `${reviewData.blackAcc}%` : '—'}</div>
+          <div class="an-acc-sub"> Black Accuracy</div>
         </div>
       </div>
 
@@ -1157,7 +1158,7 @@ export function renderAnalysis(containerEl, route) {
                  <div>
                    <span class="an-badge-dot" style="background:${curMoveReview.classification.color};padding:2px 6px;font-size:11px;">${escapeHtml(curMoveReview.classification.symbol)}</span>
                    <strong class="an-mono" style="margin-left:6px;">${Math.floor((curMoveReview.ply - 1) / 2) + 1}${curMoveReview.color === 'w' ? '.' : '...'} ${escapeHtml(curMoveReview.san)}</strong>
-                   <span style="color:#a1a1aa;font-size:12.5px;margin-left:6px;">${escapeHtml(curMoveReview.classification.label)}</span>
+                   <span style="color:#454a3e;font-size:12.5px;margin-left:6px;">${escapeHtml(curMoveReview.classification.label)}</span>
                  </div>
                  <span class="an-meta-pill">Best: ${escapeHtml(curMoveReview.bestSan)}</span>
                </div>
@@ -1186,7 +1187,7 @@ export function renderAnalysis(containerEl, route) {
 
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">⚠️ Key Mistakes & Blunders (${mistakes.length})</div>
+          <div class="an-card-title"> Key Mistakes & Blunders (${mistakes.length})</div>
         </div>
         ${
           mistakes.length
@@ -1200,19 +1201,19 @@ export function renderAnalysis(containerEl, route) {
                         <div style="display:flex;align-items:center;gap:8px;">
                           <span class="an-badge-dot" style="background:${m.classification.color};padding:2px 6px;">${escapeHtml(m.classification.symbol)}</span>
                           <span class="an-mono" style="font-weight:800;">${mn}${dot} ${escapeHtml(m.san)}</span>
-                          <span style="font-size:12px;color:#a1a1aa;">${escapeHtml(m.classification.label)}</span>
+                          <span style="font-size:12px;color:#454a3e;">${escapeHtml(m.classification.label)}</span>
                         </div>
-                        <span class="an-mono" style="font-size:12px;color:#6ee7b7;">Best: ${escapeHtml(m.bestSan)}</span>
+                        <span class="an-mono" style="font-size:12px;color:#1e6b4a;">Best: ${escapeHtml(m.bestSan)}</span>
                       </button>
                     `;
                   })
                   .join('')}
               </div>`
-            : `<div style="font-size:12.5px;color:#6ee7b7;">Flawless play! Zero mistakes or blunders detected.</div>`
+            : `<div style="font-size:12.5px;color:#1e6b4a;">Flawless play! Zero mistakes or blunders detected.</div>`
         }
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
           <button class="an-btn emerald" id="an-make-drill" style="width:100%;" ${mistakes.length ? '' : 'disabled'}>
-            ⚡ Turn Mistakes into Custom Drill Course
+             Turn Mistakes into Custom Drill Course
           </button>
         </div>
       </div>
@@ -1243,18 +1244,18 @@ export function renderAnalysis(containerEl, route) {
     tabBodyEl.innerHTML = `
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">📥 Drag & Drop .PGN or Paste PGN / FEN</div>
+          <div class="an-card-title"> Drag & Drop .PGN or Paste PGN / FEN</div>
         </div>
         <div class="an-dropzone" id="an-dropzone">
           Drop a <strong>.pgn</strong> file here, or click to browse
           <input type="file" id="an-studio-file" accept=".pgn,.txt" style="display:none;" />
         </div>
-        <textarea class="an-textarea" id="an-studio-input" style="margin-top:10px;min-height:110px;" placeholder="Paste full PGN (headers + moves) or a FEN string…">${escapeHtml(curPgn)}</textarea>
+        <textarea class="an-textarea" id="an-studio-input" aria-label="Paste PGN or FEN to analyse" style="margin-top:10px;min-height:110px;" placeholder="Paste full PGN (headers + moves) or a FEN string…">${escapeHtml(curPgn)}</textarea>
         <div class="an-row-actions" style="margin-top:8px;justify-content:space-between;">
           <div class="an-row-actions">
             <button class="an-btn sm" id="an-st-copy-fen">Copy FEN</button>
             <button class="an-btn sm" id="an-st-copy-pgn">Copy PGN</button>
-            <button class="an-btn sm" id="an-st-dl-pgn">⬇ Download .pgn</button>
+            <button class="an-btn sm" id="an-st-dl-pgn"> Download .pgn</button>
           </div>
           <button class="an-btn primary sm" id="an-st-load">Load PGN / FEN</button>
         </div>
@@ -1271,7 +1272,7 @@ export function renderAnalysis(containerEl, route) {
         importedGames.length > 1
           ? `<div class="an-card">
                <div class="an-card-head">
-                 <div class="an-card-title">📚 Multi-Game PGN Chapters (${importedGames.length})</div>
+                 <div class="an-card-title"> Multi-Game PGN Chapters (${importedGames.length})</div>
                </div>
                <div class="an-mistake-list">
                  ${importedGames
@@ -1292,7 +1293,7 @@ export function renderAnalysis(containerEl, route) {
 
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">⚡ Classic Sample Games</div>
+          <div class="an-card-title"> Classic Sample Games</div>
         </div>
         <div class="an-pv-list">
           ${SAMPLE_GAMES.map(

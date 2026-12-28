@@ -19,21 +19,21 @@ function normalizeLastMove(lm) {
 }
 
 const COLOR_MAP = {
-  emerald: '#10b981',
-  green: '#10b981',
-  violet: '#7c5cff',
-  purple: '#7c5cff',
-  amber: '#f59e0b',
-  orange: '#f59e0b',
-  gold: '#fbbf24',
-  yellow: '#facc15',
-  rose: '#f43f5e',
-  red: '#f43f5e',
-  cyan: '#06b6d4',
-  blue: '#3b82f6',
+  emerald: '#1e6b4a',
+  green: '#1e6b4a',
+  violet: '#1e4d38',
+  purple: '#1e4d38',
+  amber: '#96690f',
+  orange: '#96690f',
+  gold: '#96690f',
+  yellow: '#96690f',
+  rose: '#8c2b23',
+  red: '#8c2b23',
+  cyan: '#2e5a63',
+  blue: '#2e4a63',
 };
 
-function resolveColor(color, fallback = '#10b981') {
+function resolveColor(color, fallback = '#1e6b4a') {
   if (!color) return fallback;
   return COLOR_MAP[String(color).toLowerCase()] || color;
 }
@@ -127,7 +127,7 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.86) {
   const p2 = sqToDisplayRC(toSq, orientation);
   if (!p1 || !p2 || (p1.row === p2.row && p1.col === p2.col)) return '';
 
-  const fill = resolveColor(color, '#10b981');
+  const fill = resolveColor(color, '#1e6b4a');
   const x1 = p1.col * 100 + 50;
   const y1 = p1.row * 100 + 50;
   const x2 = p2.col * 100 + 50;
@@ -699,7 +699,7 @@ export class Chessboard {
 
         const badge = this._badges.get(sq);
         const badgeHtml = badge
-          ? `<span class="cb-badge" title="${escapeHtml(badge.label || badge.symbol || '')}" style="background:${escapeHtml(resolveColor(badge.color, '#10b981'))}">${escapeHtml(badge.symbol)}</span>`
+          ? `<span class="cb-badge" title="${escapeHtml(badge.label || badge.symbol || '')}" style="background:${escapeHtml(resolveColor(badge.color, '#1e6b4a'))}">${escapeHtml(badge.symbol)}</span>`
           : '';
 
         const pieceHtml = piece

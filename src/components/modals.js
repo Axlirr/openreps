@@ -31,7 +31,7 @@ const PIECE_SETS = [
   { id: 'ivory', label: 'Ivory' },
 ];
 
-const AVATARS = ['🌱', '⚡', '⚔️', '🎯', '🔥', '👑'];
+const AVATARS = ['♞', '♜', '♝', '♟', '♛', '♚'];
 
 const RATING_BANDS = [
   { id: 'under-800', range: '< 800', label: 'Beginner' },
@@ -58,10 +58,10 @@ function escapeHtml(str) {
    ========================================================================== */
 
 const TOAST_ICONS = {
-  info: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#9b82ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>`,
-  success: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
-  warning: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
-  error: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>`,
+  info: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#2c6a4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+  success: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#2c7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+  warning: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#96690f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+  error: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#a03a30" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>`,
 };
 
 export function showToast(message, type = 'info') {
@@ -102,6 +102,7 @@ export function showToast(message, type = 'info') {
    ========================================================================== */
 
 let activeEscHandler = null;
+let lastFocusedEl = null;
 
 export function closeModal() {
   const root = document.getElementById('modal-root');
@@ -113,10 +114,14 @@ export function closeModal() {
     root.innerHTML = '';
   }
   document.body.style.overflow = '';
+  if (lastFocusedEl && document.contains(lastFocusedEl)) lastFocusedEl.focus();
+  lastFocusedEl = null;
 }
 
 export function openModal(html, onBind) {
+  const opener = document.activeElement;
   closeModal();
+  lastFocusedEl = opener;
 
   let root = document.getElementById('modal-root');
   if (!root) {
@@ -156,6 +161,16 @@ export function openModal(html, onBind) {
   if (typeof onBind === 'function') {
     onBind(panel, { close: closeModal });
   }
+
+  // Move focus into the dialog so keyboard/screen-reader users land inside it
+  const focusTarget =
+    panel?.querySelector('[data-modal-close], button, input, select, textarea, [tabindex]') || panel;
+  if (focusTarget) {
+    if (!focusTarget.hasAttribute('tabindex') && focusTarget === panel) {
+      focusTarget.setAttribute('tabindex', '-1');
+    }
+    focusTarget.focus();
+  }
 }
 
 /* ==========================================================================
@@ -180,7 +195,7 @@ export function openSettingsModal({
       <div class="modal-header">
         <div>
           <h2 class="modal-title">
-            <span>⚙️</span>
+            <span></span>
             <span>Training &amp; Board Settings</span>
           </h2>
           <p class="modal-subtitle">Customize coaching feedback, board appearance, and study focus</p>
@@ -191,7 +206,7 @@ export function openSettingsModal({
       <div class="modal-body">
         <div class="settings-top-bar">
           <label class="setting-row" style="gap: 12px; cursor: pointer;">
-            <span class="setting-label">🔊 Sound effects</span>
+            <span class="setting-label"> Sound effects</span>
             <span class="toggle-switch">
               <input type="checkbox" data-setting-toggle="sound" ${s.sound !== false ? 'checked' : ''} />
               <span class="toggle-track"></span>
@@ -200,7 +215,7 @@ export function openSettingsModal({
 
           ${
             onSelectLine
-              ? `<button type="button" class="btn btn-soft btn-sm" id="settings-select-line">📑 Select Line</button>`
+              ? `<button type="button" class="btn btn-soft btn-sm" id="settings-select-line"> Select Line</button>`
               : `<span class="badge badge-violet">Local-First · Instant Save</span>`
           }
         </div>
@@ -209,7 +224,7 @@ export function openSettingsModal({
           <!-- Column 1: Help & This Course -->
           <div style="display:flex;flex-direction:column;gap:14px;">
             <section class="settings-section">
-              <div class="settings-section-title">🧭 Help &amp; Coaching</div>
+              <div class="settings-section-title"> Help &amp; Coaching</div>
 
               <div class="setting-row-stack">
                 <span class="setting-label">Coach notes</span>
@@ -250,14 +265,14 @@ export function openSettingsModal({
               course && counts
                 ? `
                 <section class="settings-section">
-                  <div class="settings-section-title">📚 This Course</div>
+                  <div class="settings-section-title"> This Course</div>
 
                   <div class="setting-row-stack">
-                    <span class="setting-label">Training depth</span>
+                    <span class="setting-label">How much to learn</span>
                     <div class="segmented" id="settings-course-depth">
-                      <button type="button" class="seg-btn ${cp.depth === 'essentials' ? 'active' : ''}" data-depth="essentials">Essentials (${counts.essentials})</button>
-                      <button type="button" class="seg-btn ${cp.depth === 'advanced' ? 'active' : ''}" data-depth="advanced">Advanced (${counts.advanced})</button>
-                      <button type="button" class="seg-btn ${cp.depth === 'full' ? 'active' : ''}" data-depth="full">Full (${counts.full})</button>
+                      <button type="button" class="seg-btn ${cp.depth === 'essentials' ? 'active' : ''}" data-depth="essentials">Start small (${counts.essentials})</button>
+                      <button type="button" class="seg-btn ${cp.depth === 'advanced' ? 'active' : ''}" data-depth="advanced">Learn more (${counts.advanced})</button>
+                      <button type="button" class="seg-btn ${cp.depth === 'full' ? 'active' : ''}" data-depth="full">Learn everything (${counts.full})</button>
                     </div>
                   </div>
 
@@ -277,7 +292,7 @@ export function openSettingsModal({
             }
 
             <section class="settings-section">
-              <div class="settings-section-title">✨ Focus &amp; Feel</div>
+              <div class="settings-section-title"> Focus &amp; Feel</div>
 
               <div class="setting-row">
                 <span class="setting-label">Celebration confetti</span>
@@ -303,7 +318,7 @@ export function openSettingsModal({
           <!-- Column 2: Looks -->
           <div style="display:flex;flex-direction:column;gap:14px;">
             <section class="settings-section">
-              <div class="settings-section-title">🎨 Looks &amp; Geometry</div>
+              <div class="settings-section-title"> Looks &amp; Geometry</div>
 
               <div class="setting-row-stack">
                 <span class="setting-label">Board theme</span>
@@ -359,7 +374,7 @@ export function openSettingsModal({
             </section>
 
             <section class="settings-section">
-              <div class="settings-section-title">🔗 Share &amp; Data</div>
+              <div class="settings-section-title"> Share &amp; Data</div>
               <div class="settings-share-row">
                 ${
                   onOpenLichess
@@ -368,17 +383,17 @@ export function openSettingsModal({
                 }
                 ${
                   onCopyFen
-                    ? `<button type="button" class="btn btn-soft btn-sm" id="settings-copy-fen">📋 Copy FEN</button>`
+                    ? `<button type="button" class="btn btn-soft btn-sm" id="settings-copy-fen"> Copy FEN</button>`
                     : ''
                 }
                 ${
                   onExportPgn
-                    ? `<button type="button" class="btn btn-soft btn-sm" id="settings-export-pgn">📥 Export PGN</button>`
+                    ? `<button type="button" class="btn btn-soft btn-sm" id="settings-export-pgn"> Export PGN</button>`
                     : ''
                 }
                 ${
                   course || onResetCourse
-                    ? `<button type="button" class="btn btn-rose btn-sm" id="settings-reset-course">🗑️ Reset course progress</button>`
+                    ? `<button type="button" class="btn btn-rose btn-sm" id="settings-reset-course"> Reset course progress</button>`
                     : ''
                 }
               </div>
@@ -475,7 +490,7 @@ export function openSettingsModal({
       resetBtn.addEventListener('click', () => {
         if (!armed) {
           armed = true;
-          resetBtn.textContent = '⚠️ Click again to confirm reset';
+          resetBtn.textContent = ' Click again to confirm reset';
           return;
         }
         if (typeof onResetCourse === 'function') {
@@ -537,14 +552,14 @@ function openLineSelectorModal(course, onPickLine) {
     <div class="modal-panel modal-lg" role="dialog" aria-modal="true" aria-label="Select Line">
       <div class="modal-header">
         <div>
-          <h2 class="modal-title">📑 Select Line — ${escapeHtml(course.title)}</h2>
+          <h2 class="modal-title"> Select Line — ${escapeHtml(course.title)}</h2>
           <p class="modal-subtitle">Jump directly to any variation (${lines.length} total lines)</p>
         </div>
         <button type="button" class="modal-close" data-modal-close aria-label="Close">${CLOSE_ICON}</button>
       </div>
 
       <div class="modal-body">
-        <input type="search" class="input" id="line-picker-search" placeholder="Filter by variation name or moves (e.g. Fried Liver, Nf6)..." />
+        <input type="search" class="input" id="line-picker-search" aria-label="Filter lines by variation name or moves" placeholder="Filter by variation name or moves (e.g. Fried Liver, Nf6)..." />
         <div class="line-selector-list" id="line-picker-list">${renderRows('')}</div>
       </div>
 
@@ -590,33 +605,33 @@ export function openDepthModal(course, currentDepth = 'essentials', onSelect = n
   const tiers = [
     {
       id: 'essentials',
-      icon: '🌱',
-      title: 'Essentials',
+      icon: '',
+      title: 'Start small',
       count: counts.essentials,
-      desc: 'Core mainlines and the highest-frequency responses you face in 80% of real games.',
+      desc: 'The moves you will see most often. Best place to begin.',
     },
     {
       id: 'advanced',
-      icon: '⚔️',
-      title: 'Advanced',
+      icon: '',
+      title: 'Learn more',
       count: counts.advanced,
-      desc: 'Adds sharp gambits, tricky sidelines, and practical positional counterplans.',
+      desc: 'More moves, for when the first set feels easy.',
     },
     {
       id: 'full',
-      icon: '👑',
-      title: 'Full Mastery',
+      icon: '',
+      title: 'Learn everything',
       count: counts.full,
-      desc: 'Complete repertoire coverage with rare refutations and deep tournament lines.',
+      desc: 'Every move we have, even the rare ones.',
     },
   ];
 
   const html = `
-    <div class="modal-panel modal-lg" role="dialog" aria-modal="true" aria-label="Choose your training depth">
+    <div class="modal-panel modal-lg" role="dialog" aria-modal="true" aria-label="How much do you want to learn">
       <div class="modal-header">
         <div>
-          <h2 class="modal-title">Choose your training depth</h2>
-          <p class="modal-subtitle">${escapeHtml(course.title)} — you can change depth anytime in Settings</p>
+          <h2 class="modal-title">How much do you want to learn?</h2>
+          <p class="modal-subtitle">${escapeHtml(course.title)} — you can change this any time</p>
         </div>
         <button type="button" class="modal-close" data-modal-close aria-label="Close">${CLOSE_ICON}</button>
       </div>
@@ -640,7 +655,7 @@ export function openDepthModal(course, currentDepth = 'essentials', onSelect = n
 
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost btn-sm" data-modal-close>Cancel</button>
-        <button type="button" class="btn btn-primary" id="depth-confirm-btn">Start Training →</button>
+        <button type="button" class="btn btn-primary" id="depth-confirm-btn">Save and start →</button>
       </div>
     </div>
   `;
@@ -670,7 +685,7 @@ export function openDepthModal(course, currentDepth = 'essentials', onSelect = n
 
 export function openProfileModal() {
   const { profile } = getState();
-  let selectedAvatar = profile.avatar || '⚔️';
+  let selectedAvatar = profile.avatar || '♞';
   let selectedBand = profile.ratingBand || '800-1200';
 
   const html = `
@@ -743,13 +758,13 @@ export function openProfileModal() {
 
         <div class="portability-box">
           <div>
-            <div class="setting-label" style="color: var(--cyan-light);">💾 Data Portability &amp; Backup</div>
+            <div class="setting-label" style="color: var(--cyan-light);"> Data Portability &amp; Backup</div>
             <div class="setting-hint">Export all FSRS schedules, streaks, Elo history, and custom courses as JSON, or restore on any device.</div>
           </div>
           <div class="portability-actions">
-            <button type="button" class="btn btn-soft btn-sm" id="profile-download-backup">⬇️ Download JSON Backup</button>
+            <button type="button" class="btn btn-soft btn-sm" id="profile-download-backup"> Download JSON Backup</button>
             <label class="btn btn-soft btn-sm" style="cursor:pointer;">
-              ⬆️ Restore from JSON
+               Restore from JSON
               <input type="file" id="profile-restore-input" accept=".json,application/json" style="display:none;" />
             </label>
           </div>

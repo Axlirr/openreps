@@ -22,58 +22,59 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .rev-page { max-width: 1180px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary, #f4f4f5); }
+    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    .rev-page { max-width: 1180px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary, #1a1d16); }
     .rev-hero { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
-    .rev-card { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+    .rev-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
 
     .rev-mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .rev-mode-tab { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: #111114; color: #a1a1aa; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 140ms ease; display: inline-flex; align-items: center; gap: 7px; }
-    .rev-mode-tab:hover { color: #f4f4f5; background: #27272a; }
-    .rev-mode-tab.active { background: rgba(139,92,246,0.2); border-color: rgba(167,139,250,0.5); color: #ddd6fe; }
+    .rev-mode-tab { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(26,29,22,0.08); background: #fbf8f0; color: #454a3e; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; display: inline-flex; align-items: center; gap: 7px; }
+    .rev-mode-tab:hover { color: #1a1d16; background: #d8cfb6; }
+    .rev-mode-tab.active { background: rgba(30,77,56,0.2); border-color: rgba(30,77,56,0.5); color: #dfe7d8; }
 
     .rev-input-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .rev-input { flex: 1; min-width: 210px; padding: 10px 13px; border-radius: 10px; background: #09090b; border: 1px solid rgba(255,255,255,0.12); color: #f4f4f5; font-family: inherit; font-size: 14px; font-weight: 600; }
-    .rev-input:focus { outline: none; border-color: #8b5cf6; }
-    .rev-textarea { width: 100%; box-sizing: border-box; min-height: 110px; padding: 10px 12px; border-radius: 10px; background: #09090b; border: 1px solid rgba(255,255,255,0.12); color: #f4f4f5; font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
-    .rev-textarea:focus { outline: none; border-color: #8b5cf6; }
+    .rev-input { flex: 1; min-width: 210px; padding: 10px 13px; border-radius: 10px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.12); color: #1a1d16; font-family: inherit; font-size: 14px; font-weight: 600; }
+    .rev-input:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
+    .rev-textarea { width: 100%; box-sizing: border-box; min-height: 110px; padding: 10px 12px; border-radius: 10px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.12); color: #1a1d16; font-family: 'IBM Plex Mono', monospace; font-size: 12px; resize: vertical; }
+    .rev-textarea:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
 
-    .rev-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: #27272a; color: #f4f4f5; font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; transition: all 140ms ease; white-space: nowrap; }
-    .rev-btn:hover { background: #3f3f46; }
+    .rev-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; white-space: nowrap; }
+    .rev-btn:hover { background: #8a8271; }
     .rev-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .rev-btn.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-color: rgba(167,139,250,0.5); color: #fff; }
+    .rev-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
     .rev-btn.primary:hover { filter: brightness(1.08); }
-    .rev-btn.emerald { background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.5); color: #fff; }
+    .rev-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
     .rev-btn.emerald:hover { filter: brightness(1.08); }
-    .rev-btn.amber { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: rgba(251,191,36,0.5); color: #09090b; }
+    .rev-btn.amber { background: #96690f; border-color: rgba(150,105,15,0.5); color: #f4efe3; }
     .rev-btn.sm { padding: 6px 11px; font-size: 12px; }
 
     .rev-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 18px; }
-    .rev-kpi { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px 16px; }
-    .rev-kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 900; line-height: 1.1; }
-    .rev-kpi-lbl { font-size: 12px; font-weight: 700; color: #a1a1aa; margin-top: 4px; }
+    .rev-kpi { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 14px 16px; }
+    .rev-kpi-val { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 900; line-height: 1.1; }
+    .rev-kpi-lbl { font-size: 12px; font-weight: 700; color: #454a3e; margin-top: 4px; }
 
-    .rev-cta-banner { margin-top: 18px; background: linear-gradient(135deg, rgba(139,92,246,0.22), rgba(16,185,129,0.16)); border: 1px solid rgba(167,139,250,0.45); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+    .rev-cta-banner { margin-top: 18px; background: rgba(30,77,56,0.22); border: 1px solid rgba(30,77,56,0.45); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
 
     .rev-section-title { font-size: 18px; font-weight: 900; margin: 24px 0 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     .rev-openings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-    .rev-op-card { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .rev-op-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 
-    .rev-wdl-bar { display: flex; height: 20px; border-radius: 7px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800; border: 1px solid rgba(255,255,255,0.08); }
-    .rev-wdl-win { background: #10b981; color: #052e16; display: flex; align-items: center; justify-content: center; }
-    .rev-wdl-draw { background: #71717a; color: #fff; display: flex; align-items: center; justify-content: center; }
-    .rev-wdl-loss { background: #ef4444; color: #fff; display: flex; align-items: center; justify-content: center; }
+    .rev-wdl-bar { display: flex; height: 20px; border-radius: 7px; overflow: hidden; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 800; border: 1px solid rgba(26,29,22,0.08); }
+    .rev-wdl-win { background: #1e6b4a; color: #eef4ec; display: flex; align-items: center; justify-content: center; }
+    .rev-wdl-draw { background: #5c6252; color: #fff; display: flex; align-items: center; justify-content: center; }
+    .rev-wdl-loss { background: #9c3229; color: #fff; display: flex; align-items: center; justify-content: center; }
 
     .rev-mistakes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 14px; }
     @media (max-width: 600px) { .rev-mistakes-grid { grid-template-columns: 1fr; } }
-    .rev-mistake-card { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 13px; padding: 14px; display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
+    .rev-mistake-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 13px; padding: 14px; display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
     .rev-mini-wrap { width: 112px; height: 112px; flex-shrink: 0; }
 
-    .rev-pill { display: inline-flex; align-items: center; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
-    .rev-pill.bad { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
-    .rev-pill.good { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
-    .rev-pill.tag { background: rgba(255,255,255,0.07); color: #d4d4d8; }
-    .rev-progress { width: 100%; height: 8px; border-radius: 999px; background: #27272a; overflow: hidden; margin-top: 10px; }
-    .rev-progress-bar { height: 100%; background: linear-gradient(90deg, #8b5cf6, #10b981); transition: width 160ms linear; }
+    .rev-pill { display: inline-flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+    .rev-pill.bad { background: rgba(156,50,41,0.18); color: #8c2b23; border: 1px solid rgba(156,50,41,0.35); }
+    .rev-pill.good { background: rgba(30,107,74,0.18); color: #1e6b4a; border: 1px solid rgba(30,107,74,0.35); }
+    .rev-pill.tag { background: rgba(26,29,22,0.07); color: #454a3e; }
+    .rev-progress { width: 100%; height: 8px; border-radius: 999px; background: #d8cfb6; overflow: hidden; margin-top: 10px; }
+    .rev-progress-bar { height: 100%; background: #1e4d38;  }
   `;
   document.head.appendChild(style);
 }
@@ -626,15 +627,15 @@ export function renderOpeningReview(containerEl, _route) {
           <div class="rev-kpi-lbl">Games Scanned (${escapeHtml(report.sourceLabel)})</div>
         </div>
         <div class="rev-kpi">
-          <div class="rev-kpi-val" style="color:#34d399;">${winPct}%</div>
+          <div class="rev-kpi-val" style="color:#2c7a55;">${winPct}%</div>
           <div class="rev-kpi-lbl">Win Rate (${report.wins}W · ${report.draws}D · ${report.losses}L)</div>
         </div>
         <div class="rev-kpi">
-          <div class="rev-kpi-val" style="color:#c4b5fd;">${report.openings.length}</div>
+          <div class="rev-kpi-val" style="color:#1e4d38;">${report.openings.length}</div>
           <div class="rev-kpi-lbl">Distinct Openings Played</div>
         </div>
         <div class="rev-kpi">
-          <div class="rev-kpi-val" style="color:#fbbf24;">${report.mistakes.length}</div>
+          <div class="rev-kpi-val" style="color:#96690f;">${report.mistakes.length}</div>
           <div class="rev-kpi-lbl">Early Deviations & Mistakes (Plies 1–12)</div>
         </div>
       </div>
@@ -643,7 +644,7 @@ export function renderOpeningReview(containerEl, _route) {
       <div class="rev-cta-banner">
         <div>
           <div style="font-size:17px;font-weight:900;color:#fff;">Turn Your Opening Leaks Into Permanent Muscle Memory</div>
-          <div style="font-size:13px;color:#d4d4d8;margin-top:3px;">
+          <div style="font-size:13px;color:#454a3e;margin-top:3px;">
             Package detected mistakes into a custom FSRS spaced-repetition course and drill them right on the board.
           </div>
         </div>
@@ -657,15 +658,15 @@ export function renderOpeningReview(containerEl, _route) {
               : ''
           }
           <button class="rev-btn emerald" id="rev-btn-generate" ${report.mistakes.length ? '' : 'disabled'}>
-            ⚡ Generate Custom Drill Course from My Mistakes
+             Generate Custom Drill Course from My Mistakes
           </button>
         </div>
       </div>
 
       <!-- Opening Performance Breakdown -->
       <div class="rev-section-title">
-        <span>🌳 Opening Performance Breakdown</span>
-        <span style="font-size:12.5px;font-weight:600;color:#a1a1aa;">OpeningTree-style Win / Draw / Loss analysis</span>
+        <span> Opening Performance Breakdown</span>
+        <span style="font-size:12.5px;font-weight:600;color:#454a3e;">OpeningTree-style Win / Draw / Loss analysis</span>
       </div>
       <div class="rev-openings-grid">
         ${report.openings
@@ -678,23 +679,23 @@ export function renderOpeningReview(containerEl, _route) {
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                   <div>
                     <div style="font-size:15px;font-weight:900;">${escapeHtml(op.name)}</div>
-                    <div style="font-size:12px;color:#a1a1aa;margin-top:2px;">
-                      ${op.color === 'w' ? '⬜ As White' : '⬛ As Black'} · ${op.games} ${op.games === 1 ? 'game' : 'games'} · ${op.mistakes} ${op.mistakes === 1 ? 'fix' : 'fixes'}
+                    <div style="font-size:12px;color:#454a3e;margin-top:2px;">
+                      ${op.color === 'w' ? ' As White' : ' As Black'} · ${op.games} ${op.games === 1 ? 'game' : 'games'} · ${op.mistakes} ${op.mistakes === 1 ? 'fix' : 'fixes'}
                     </div>
                   </div>
-                  <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:900;color:${wP >= 50 ? '#34d399' : '#fca5a5'};">${wP}%</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:900;color:${wP >= 50 ? '#2c7a55' : '#8c2b23'};">${wP}%</div>
                 </div>
                 <div class="rev-wdl-bar" title="${op.wins}W / ${op.draws}D / ${op.losses}L">
                   <div class="rev-wdl-win" style="width:${wP}%;">${wP >= 15 ? `${wP}%` : ''}</div>
                   <div class="rev-wdl-draw" style="width:${dP}%;">${dP >= 15 ? `${dP}%` : ''}</div>
                   <div class="rev-wdl-loss" style="width:${lP}%;">${lP >= 15 ? `${lP}%` : ''}</div>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#a1a1aa;">
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#454a3e;">
                   <span>${op.wins}W · ${op.draws}D · ${op.losses}L</span>
                   ${
                     op.course
                       ? `<button class="rev-btn sm" data-open-course="${escapeHtml(op.course.slug)}">Train Course →</button>`
-                      : `<span style="color:#71717a;">Custom repertoire</span>`
+                      : `<span style="color:#5c6252;">Custom repertoire</span>`
                   }
                 </div>
               </div>
@@ -705,11 +706,11 @@ export function renderOpeningReview(containerEl, _route) {
 
       <!-- Detected Deviations & Early Mistakes -->
       <div class="rev-section-title">
-        <span>🎯 Detected Deviations & Early Mistakes (${visibleMistakes.length})</span>
+        <span> Detected Deviations & Early Mistakes (${visibleMistakes.length})</span>
         <div style="display:flex;gap:6px;">
           <button class="rev-btn sm ${drillColorFilter === 'all' ? 'primary' : ''}" data-filter-color="all">All (${report.mistakes.length})</button>
-          <button class="rev-btn sm ${drillColorFilter === 'w' ? 'primary' : ''}" data-filter-color="w">⬜ White (${wMistakes})</button>
-          <button class="rev-btn sm ${drillColorFilter === 'b' ? 'primary' : ''}" data-filter-color="b">⬛ Black (${bMistakes})</button>
+          <button class="rev-btn sm ${drillColorFilter === 'w' ? 'primary' : ''}" data-filter-color="w"> White (${wMistakes})</button>
+          <button class="rev-btn sm ${drillColorFilter === 'b' ? 'primary' : ''}" data-filter-color="b"> Black (${bMistakes})</button>
         </div>
       </div>
 
@@ -726,23 +727,23 @@ export function renderOpeningReview(containerEl, _route) {
                   <div style="display:flex;flex-direction:column;gap:7px;min-width:0;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                       <span style="font-size:13.5px;font-weight:900;">${escapeHtml(m.openingName)}</span>
-                      <span class="rev-pill tag">${m.source === 'Repertoire' ? '📚 Repertoire' : '🧠 Engine'}</span>
+                      <span class="rev-pill tag">${m.source === 'Repertoire' ? ' Repertoire' : ' Engine'}</span>
                     </div>
-                    <div style="font-size:12px;color:#a1a1aa;">
+                    <div style="font-size:12px;color:#454a3e;">
                       vs <strong>${escapeHtml(m.opponent)}</strong> (${m.userColor === 'w' ? 'White' : 'Black'} · ${escapeHtml(m.outcome)})
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <span class="rev-pill bad">Played ${escapeHtml(m.moveLabel)} ${escapeHtml(m.classification.symbol)}</span>
-                      <span style="color:#71717a;">→</span>
+                      <span style="color:#5c6252;">→</span>
                       <span class="rev-pill good">Play ${escapeHtml(m.recLabel)}</span>
                     </div>
-                    <div style="font-size:12px;color:#d4d4d8;line-height:1.45;">${escapeHtml(m.explanation)}</div>
+                    <div style="font-size:12px;color:#454a3e;line-height:1.45;">${escapeHtml(m.explanation)}</div>
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;flex-wrap:wrap;">
-                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#a1a1aa;cursor:pointer;">
-                        <input type="checkbox" data-toggle-mistake="${escapeHtml(m.id)}" ${m.selected ? 'checked' : ''} style="accent-color:#10b981;" />
+                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#454a3e;cursor:pointer;">
+                        <input type="checkbox" data-toggle-mistake="${escapeHtml(m.id)}" ${m.selected ? 'checked' : ''} style="accent-color:#1e6b4a;" />
                         Include in Drill
                       </label>
-                      <button class="rev-btn sm" data-analyze-mistake="${escapeHtml(m.id)}">🔬 Analyze in Board</button>
+                      <button class="rev-btn sm" data-analyze-mistake="${escapeHtml(m.id)}"> Analyze in Board</button>
                     </div>
                   </div>
                 </div>
@@ -750,7 +751,7 @@ export function renderOpeningReview(containerEl, _route) {
                 )
                 .join('')}
             </div>`
-          : `<div class="rev-card" style="text-align:center;color:#6ee7b7;font-weight:700;">No mistakes found for this filter! Clean opening play.</div>`
+          : `<div class="rev-card" style="text-align:center;color:#1e6b4a;font-weight:700;">No mistakes found for this filter! Clean opening play.</div>`
       }
     `;
   }
@@ -758,55 +759,56 @@ export function renderOpeningReview(containerEl, _route) {
   function render() {
     containerEl.innerHTML = `
       <div class="rev-page">
+        <a class="page-back" href="#/more">&larr; Back to More</a>
         <div class="rev-hero">
           <div>
-            <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em;">🔎 Opening Review & Game Sync</h1>
-            <p style="margin:4px 0 0;font-size:13.5px;color:#a1a1aa;">
-              Scan your Chess.com, Lichess, or PGN games to spot early opening leaks and auto-build a custom drill course.
+            <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em;">Check my games</h1>
+            <p style="margin:4px 0 0;font-size:13.5px;color:#454a3e;">
+              We look at your games and show where the opening went wrong.
             </p>
           </div>
           <button class="rev-btn amber" id="rev-btn-demo" ${scanning ? 'disabled' : ''}>
-            ⚡ Try Instant Demo Report (6 Games)
+            Try with sample games
           </button>
         </div>
 
         <!-- Top Connection Card -->
         <div class="rev-card">
           <div class="rev-mode-tabs">
-            <button class="rev-mode-tab ${inputMode === 'chesscom' ? 'active' : ''}" data-mode="chesscom">♟️ Connect Chess.com</button>
-            <button class="rev-mode-tab ${inputMode === 'lichess' ? 'active' : ''}" data-mode="lichess">♞ Connect Lichess</button>
-            <button class="rev-mode-tab ${inputMode === 'pgn' ? 'active' : ''}" data-mode="pgn">📄 Paste PGN / Sample Games</button>
+            <button class="rev-mode-tab ${inputMode === 'chesscom' ? 'active' : ''}" data-mode="chesscom">My Chess.com games</button>
+            <button class="rev-mode-tab ${inputMode === 'lichess' ? 'active' : ''}" data-mode="lichess">My Lichess games</button>
+            <button class="rev-mode-tab ${inputMode === 'pgn' ? 'active' : ''}" data-mode="pgn">Paste my games</button>
           </div>
 
           ${
             inputMode === 'chesscom'
               ? `<div class="rev-input-row">
-                   <input class="rev-input" id="rev-cc-user" placeholder="Chess.com username (e.g. hikaru, gothamchess)…" value="${escapeHtml(chessComInput)}" />
+                   <input class="rev-input" id="rev-cc-user" aria-label="Chess.com username" placeholder="Chess.com username (e.g. hikaru, gothamchess)…" value="${escapeHtml(chessComInput)}" />
                    <select class="rev-input" id="rev-limit-sel" style="flex:0 0 auto;min-width:148px;white-space:nowrap;">
                      ${[10, 15, 25].map((n) => `<option value="${n}" ${fetchLimit === n ? 'selected' : ''}>Last ${n} games</option>`).join('')}
                    </select>
-                   <button class="rev-btn primary" id="rev-cc-scan" ${scanning ? 'disabled' : ''}>Scan Recent Games</button>
+                   <button class="rev-btn primary" id="rev-cc-scan" ${scanning ? 'disabled' : ''}>Check my games</button>
                  </div>`
               : inputMode === 'lichess'
                 ? `<div class="rev-input-row">
-                     <input class="rev-input" id="rev-li-user" placeholder="Lichess username (e.g. DrNykterstein)…" value="${escapeHtml(lichessInput)}" />
+                     <input class="rev-input" id="rev-li-user" aria-label="Lichess username" placeholder="Lichess username (e.g. DrNykterstein)…" value="${escapeHtml(lichessInput)}" />
                      <select class="rev-input" id="rev-limit-sel" style="flex:0 0 auto;min-width:148px;white-space:nowrap;">
                        ${[10, 15, 25].map((n) => `<option value="${n}" ${fetchLimit === n ? 'selected' : ''}>Last ${n} games</option>`).join('')}
                      </select>
-                     <button class="rev-btn primary" id="rev-li-scan" ${scanning ? 'disabled' : ''}>Scan Recent Games</button>
+                     <button class="rev-btn primary" id="rev-li-scan" ${scanning ? 'disabled' : ''}>Check my games</button>
                    </div>`
                 : `<div style="display:flex;flex-direction:column;gap:10px;">
-                     <textarea class="rev-textarea" id="rev-pgn-input" placeholder="Paste one or multiple PGN games here…">${escapeHtml(pgnInput)}</textarea>
+                     <textarea class="rev-textarea" id="rev-pgn-input" aria-label="Paste PGN games" placeholder="Paste one or multiple PGN games here…">${escapeHtml(pgnInput)}</textarea>
                      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
                        <div style="display:flex;align-items:center;gap:8px;">
-                         <span style="font-size:12.5px;color:#a1a1aa;font-weight:700;">Analyze my moves as:</span>
+                         <span style="font-size:12.5px;color:#454a3e;font-weight:700;">Analyze my moves as:</span>
                          <select class="rev-input" id="rev-pgn-color" style="flex:0;min-width:120px;padding:7px 10px;font-size:12.5px;">
-                           <option value="w" ${pgnColorPref === 'w' ? 'selected' : ''}>⬜ White</option>
-                           <option value="b" ${pgnColorPref === 'b' ? 'selected' : ''}>⬛ Black</option>
+                           <option value="w" ${pgnColorPref === 'w' ? 'selected' : ''}> White</option>
+                           <option value="b" ${pgnColorPref === 'b' ? 'selected' : ''}> Black</option>
                          </select>
                        </div>
                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                         <button class="rev-btn" id="rev-pgn-demo" ${scanning ? 'disabled' : ''}>⚡ Try Instant Demo Report</button>
+                         <button class="rev-btn" id="rev-pgn-demo" ${scanning ? 'disabled' : ''}> Try Instant Demo Report</button>
                          <button class="rev-btn primary" id="rev-pgn-scan" ${scanning ? 'disabled' : ''}>Analyze PGN Games</button>
                        </div>
                      </div>
@@ -815,8 +817,8 @@ export function renderOpeningReview(containerEl, _route) {
 
           ${
             scanning
-              ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07);">
-                   <div id="rev-prog-txt" style="font-size:13px;font-weight:700;color:#ddd6fe;">${escapeHtml(scanStatus)}</div>
+              ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(26,29,22,0.07);">
+                   <div id="rev-prog-txt" style="font-size:13px;font-weight:700;color:#dfe7d8;">${escapeHtml(scanStatus)}</div>
                    <div class="rev-progress"><div class="rev-progress-bar" id="rev-prog-bar" style="width:${scanProgress}%;"></div></div>
                  </div>`
               : ''

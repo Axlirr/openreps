@@ -5,7 +5,7 @@
  * - Mode A: Interactive Tree Builder (play moves on board, attach coach notes per ply, branch anywhere, save lines)
  * - Mode B: Fork an Existing Built-in Course (clone all 14 courses' lines + notes into your custom editable repertoire)
  * - Mode C: Import Raw PGN, Drag-and-Drop .pgn file, or Public Lichess Study URL
- * - Manage Your Custom Courses (Train, Edit, Export .pgn, Delete)
+ * - ManageMy courses (Train, Edit, Export .pgn, Delete)
  */
 
 import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
@@ -26,58 +26,59 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .cc-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary, #f4f4f5); }
+    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    .cc-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary, #1a1d16); }
     .cc-grid { display: grid; grid-template-columns: minmax(310px, 530px) minmax(350px, 1fr); gap: 22px; align-items: start; }
     @media (max-width: 980px) { .cc-grid { grid-template-columns: 1fr; } }
 
     .cc-board-col { display: flex; flex-direction: column; gap: 10px; }
     .cc-stage { display: flex; gap: 10px; align-items: stretch; }
-    .cc-eval-wrap { width: 26px; min-width: 26px; border-radius: 8px; overflow: hidden; background: #1f1f23; border: 1px solid rgba(255,255,255,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .cc-eval-wrap { width: 26px; min-width: 26px; border-radius: 8px; overflow: hidden; background: #efe8d8; border: 1px solid rgba(26,29,22,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .cc-eval-wrap.flipped { justify-content: flex-start; }
-    .cc-eval-fill { width: 100%; background: linear-gradient(180deg, #fafafa 0%, #e4e4e7 100%); transition: height 280ms cubic-bezier(.22,1,.36,1); }
-    .cc-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800; padding: 3px 1px; z-index: 2; }
-    .cc-eval-label.top { top: 2px; color: #f4f4f5; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
-    .cc-eval-label.bot { bottom: 2px; color: #09090b; }
+    .cc-eval-fill { width: 100%; background: #1a1d16;  }
+    .cc-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 800; padding: 3px 1px; z-index: 2; }
+    .cc-eval-label.top { top: 2px; color: #1a1d16; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+    .cc-eval-label.bot { bottom: 2px; color: #f4efe3; }
     .cc-board-box { flex: 1; min-width: 0; }
 
-    .cc-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 9px 10px; background: #111114; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; min-height: 40px; }
-    .cc-crumb { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: #18181b; color: #d4d4d8; cursor: pointer; }
-    .cc-crumb:hover { background: #27272a; color: #fff; }
-    .cc-crumb.active { background: rgba(139,92,246,0.28); border-color: rgba(167,139,250,0.55); color: #fff; }
-    .cc-crumb.has-note::after { content: ' •'; color: #34d399; }
+    .cc-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 9px 10px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; min-height: 40px; }
+    .cc-crumb { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(26,29,22,0.08); background: #fbf8f0; color: #454a3e; cursor: pointer; }
+    .cc-crumb:hover { background: #d8cfb6; color: #fff; }
+    .cc-crumb.active { background: rgba(30,77,56,0.28); border-color: rgba(30,77,56,0.55); color: #fff; }
+    .cc-crumb.has-note::after { content: ' •'; color: #2c7a55; }
 
-    .cc-card { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
-    .cc-label { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; margin-bottom: 5px; }
-    .cc-input, .cc-select, .cc-textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 9px; background: #09090b; border: 1px solid rgba(255,255,255,0.12); color: #f4f4f5; font-family: inherit; font-size: 13.5px; }
-    .cc-input:focus, .cc-select:focus, .cc-textarea:focus { outline: none; border-color: #8b5cf6; }
+    .cc-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 16px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+    .cc-label { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; margin-bottom: 5px; }
+    .cc-input, .cc-select, .cc-textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.12); color: #1a1d16; font-family: inherit; font-size: 13.5px; }
+    .cc-input:focus, .cc-select:focus, .cc-textarea:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
     .cc-textarea { min-height: 70px; resize: vertical; }
-    .cc-mono { font-family: 'JetBrains Mono', monospace; }
+    .cc-mono { font-family: 'IBM Plex Mono', monospace; }
 
-    .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: #27272a; color: #f4f4f5; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 140ms ease; }
-    .cc-btn:hover { background: #3f3f46; }
+    .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+    .cc-btn:hover { background: #8a8271; }
     .cc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .cc-btn.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-color: rgba(167,139,250,0.5); color: #fff; }
+    .cc-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
     .cc-btn.primary:hover { filter: brightness(1.08); }
-    .cc-btn.emerald { background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.5); color: #fff; }
+    .cc-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
     .cc-btn.emerald:hover { filter: brightness(1.08); }
-    .cc-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.35); color: #fca5a5; }
-    .cc-btn.danger:hover { background: rgba(239,68,68,0.24); }
+    .cc-btn.danger { background: rgba(156,50,41,0.14); border-color: rgba(156,50,41,0.35); color: #8c2b23; }
+    .cc-btn.danger:hover { background: rgba(156,50,41,0.24); }
     .cc-btn.sm { padding: 5px 9px; font-size: 12px; }
 
-    .cc-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #111114; border: 1px solid rgba(255,255,255,0.08); border-radius: 11px; padding: 5px; margin-bottom: 14px; }
-    .cc-tab { padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a1a1aa; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: center; }
-    .cc-tab:hover { color: #f4f4f5; }
-    .cc-tab.active { background: rgba(139,92,246,0.2); border-color: rgba(167,139,250,0.45); color: #ddd6fe; }
+    .cc-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 11px; padding: 5px; margin-bottom: 14px; }
+    .cc-tab { padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #454a3e; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: center; }
+    .cc-tab:hover { color: #1a1d16; }
+    .cc-tab.active { background: rgba(30,77,56,0.2); border-color: rgba(30,77,56,0.45); color: #dfe7d8; }
 
     .cc-lines-list { display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow-y: auto; }
-    .cc-line-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 9px; background: #111114; border: 1px solid rgba(255,255,255,0.07); }
-    .cc-line-row.editing { border-color: #8b5cf6; background: rgba(139,92,246,0.1); }
+    .cc-line-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 9px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.07); }
+    .cc-line-row.editing { border-color: #1e4d38; background: rgba(30,77,56,0.1); }
 
-    .cc-dropzone { border: 1.5px dashed rgba(139,92,246,0.45); border-radius: 10px; padding: 14px; text-align: center; background: rgba(139,92,246,0.06); cursor: pointer; font-size: 12.5px; color: #d4d4d8; }
-    .cc-dropzone.dragover, .cc-dropzone:hover { background: rgba(139,92,246,0.15); border-color: #a78bfa; }
+    .cc-dropzone { border: 1.5px dashed rgba(30,77,56,0.45); border-radius: 10px; padding: 14px; text-align: center; background: rgba(30,77,56,0.06); cursor: pointer; font-size: 12.5px; color: #454a3e; }
+    .cc-dropzone.dragover, .cc-dropzone:hover { background: rgba(30,77,56,0.15); border-color: #2c6a4c; }
 
     .cc-custom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; margin-top: 12px; }
-    .cc-custom-card { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 13px; padding: 14px; display: flex; gap: 12px; align-items: start; }
+    .cc-custom-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 13px; padding: 14px; display: flex; gap: 12px; align-items: start; }
     .cc-mini-wrap { width: 90px; height: 90px; flex-shrink: 0; }
   `;
   document.head.appendChild(style);
@@ -219,18 +220,19 @@ export function renderCourseCreator(containerEl, route) {
   // Render static outer structure once so Chessboard persists cleanly!
   containerEl.innerHTML = `
     <div class="cc-page">
+      <a class="page-back" href="#/more">&larr; Back to More</a>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
         <div>
           <h1 style="margin:0;font-size:23px;font-weight:900;letter-spacing:-0.02em;">
-            🛠️ ${existingCourse ? `Edit Course: ${escapeHtml(existingCourse.title)}` : 'Interactive Course Studio & Importer'}
+             ${existingCourse ? `Edit Course: ${escapeHtml(existingCourse.title)}` : 'Make a course'}
           </h1>
-          <div style="font-size:13px;color:#a1a1aa;margin-top:2px;">
-            Build custom repertoires move-by-move, fork any built-in course, or import PGNs & public Lichess Studies.
+          <div style="font-size:13px;color:#454a3e;margin-top:2px;">
+            Play moves on the board to build your own set to learn.
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${existingCourse ? `<button class="cc-btn sm" id="cc-new-blank">+ New Blank Course</button>` : ''}
-          <button class="cc-btn emerald" id="cc-top-save">Save & Train Course →</button>
+          ${existingCourse ? `<button class="cc-btn sm" id="cc-new-blank">+ Start a new course</button>` : ''}
+          <button class="cc-btn emerald" id="cc-top-save">Save and start learning →</button>
         </div>
       </div>
 
@@ -248,13 +250,13 @@ export function renderCourseCreator(containerEl, route) {
 
           <div class="cc-breadcrumbs" id="cc-breadcrumbs"></div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--bg-surface,#18181b);border:1px solid rgba(255,255,255,0.08);border-radius:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--bg-surface,#fbf8f0);border:1px solid rgba(26,29,22,0.08);border-radius:10px;">
             <div style="display:flex;gap:6px;">
               <button class="cc-btn sm" id="cc-undo">↩ Undo</button>
               <button class="cc-btn sm" id="cc-reset">↺ Reset</button>
               <button class="cc-btn sm" id="cc-flip">⇅ Flip</button>
             </div>
-            <span id="cc-branch-hint" style="font-size:11.5px;color:#a1a1aa;">Click any breadcrumb to branch from that move</span>
+            <span id="cc-branch-hint" style="font-size:11.5px;color:#454a3e;">Click any breadcrumb to branch from that move</span>
           </div>
         </div>
 
@@ -263,20 +265,20 @@ export function renderCourseCreator(containerEl, route) {
           <div class="cc-card" id="cc-meta-card"></div>
           <div class="cc-card">
             <div class="cc-tabs">
-              <button class="cc-tab active" data-cc-mode="builder">🌿 Tree Builder</button>
-              <button class="cc-tab" data-cc-mode="fork">🍴 Fork Course</button>
-              <button class="cc-tab" data-cc-mode="import">📥 PGN / Lichess Study</button>
+              <button class="cc-tab active" data-cc-mode="builder">Build moves</button>
+              <button class="cc-tab" data-cc-mode="fork">Copy a course</button>
+              <button class="cc-tab" data-cc-mode="import">Bring in moves</button>
             </div>
             <div id="cc-mode-body"></div>
           </div>
         </div>
       </div>
 
-      <!-- Bottom: Your Custom Courses -->
+      <!-- Bottom:My courses -->
       <div style="margin-top:34px;">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <h2 style="margin:0;font-size:19px;font-weight:900;">📚 Your Custom Courses</h2>
-          <span style="font-size:12.5px;color:#a1a1aa;">Stored 100% locally in your browser with full .pgn export</span>
+          <h2 style="margin:0;font-size:19px;font-weight:900;">My courses</h2>
+          <span style="font-size:12.5px;color:#454a3e;">Saved on this device</span>
         </div>
         <div class="cc-custom-grid" id="cc-custom-list"></div>
       </div>
@@ -393,10 +395,10 @@ export function renderCourseCreator(containerEl, route) {
 
     if (currentPly < lineMoves.length) {
       branchHintEl.textContent = `Viewing ply ${currentPly} — play a move on the board to branch here!`;
-      branchHintEl.style.color = '#c4b5fd';
+      branchHintEl.style.color = '#1e4d38';
     } else {
       branchHintEl.textContent = 'Play moves on the board, or click an earlier move to branch';
-      branchHintEl.style.color = '#a1a1aa';
+      branchHintEl.style.color = '#454a3e';
     }
   }
 
@@ -417,8 +419,8 @@ export function renderCourseCreator(containerEl, route) {
         <div>
           <label class="cc-label">Play As</label>
           <div style="display:flex;gap:6px;">
-            <button class="cc-btn sm ${draft.color === 'w' ? 'primary' : ''}" data-side="w">⬜ White</button>
-            <button class="cc-btn sm ${draft.color === 'b' ? 'primary' : ''}" data-side="b">⬛ Black</button>
+            <button class="cc-btn sm ${draft.color === 'w' ? 'primary' : ''}" data-side="w"> White</button>
+            <button class="cc-btn sm ${draft.color === 'b' ? 'primary' : ''}" data-side="b"> Black</button>
           </div>
         </div>
       </div>
@@ -580,7 +582,7 @@ export function renderCourseCreator(containerEl, route) {
         </div>
 
         <div>
-          <label class="cc-label">Coach Note for <span style="color:#c4b5fd;">${escapeHtml(activeMoveLabel)}</span></label>
+          <label class="cc-label">Coach Note for <span style="color:#1e4d38;">${escapeHtml(activeMoveLabel)}</span></label>
           <textarea class="cc-textarea" id="cc-move-note" placeholder="Explain WHY this move is strong (shown during Learn Mode)…" ${activeNoteIdx < 0 ? 'disabled' : ''}>${escapeHtml(currentNoteVal)}</textarea>
         </div>
 
@@ -596,10 +598,10 @@ export function renderCourseCreator(containerEl, route) {
           <button class="cc-btn" id="cc-fresh-line">+ New Blank Line</button>
         </div>
 
-        <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
+        <div style="border-top:1px solid rgba(26,29,22,0.08);padding-top:12px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
             <span class="cc-label" style="margin:0;">Lines in Course (${draft.lines.length})</span>
-            <button class="cc-btn emerald sm" id="cc-bottom-save">Save & Train Course →</button>
+            <button class="cc-btn emerald sm" id="cc-bottom-save">Save and start learning →</button>
           </div>
 
           ${
@@ -613,7 +615,7 @@ export function renderCourseCreator(containerEl, route) {
                         <div class="cc-line-row ${editingLineId === l.id ? 'editing' : ''}">
                           <div style="min-width:0;flex:1;">
                             <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(l.name)}</div>
-                            <div class="cc-mono" style="font-size:11.5px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            <div class="cc-mono" style="font-size:11.5px;color:#454a3e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                               ${escapeHtml(preview)}${l.moves.length > 8 ? ' …' : ''} · ${l.moves.length}p${noteCount ? ` · ${noteCount} notes` : ''}
                             </div>
                           </div>
@@ -626,7 +628,7 @@ export function renderCourseCreator(containerEl, route) {
                     })
                     .join('')}
                 </div>`
-              : `<div style="font-size:12.5px;color:#71717a;padding:12px;text-align:center;background:#111114;border-radius:9px;">
+              : `<div style="font-size:12.5px;color:#5c6252;padding:12px;text-align:center;background:#fbf8f0;border-radius:9px;">
                    No lines added yet. Play moves on the board and click "+ Save Line to Course", or switch to Fork / Import!
                  </div>`
           }
@@ -668,7 +670,7 @@ export function renderCourseCreator(containerEl, route) {
     const selected = BUILTIN_COURSES.find((c) => c.id === selectedForkId) || BUILTIN_COURSES[0];
     modeBodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
-        <p style="margin:0;font-size:13px;color:#a1a1aa;line-height:1.5;">
+        <p style="margin:0;font-size:13px;color:#454a3e;line-height:1.5;">
           Clone any of OpenReps’ 14 built-in courses — including every line, variation, coach note, and middlegame plan — so you can customize, trim, or expand it into your personal repertoire!
         </p>
 
@@ -676,24 +678,24 @@ export function renderCourseCreator(containerEl, route) {
           <label class="cc-label">Select Built-in Course to Fork</label>
           <select class="cc-select" id="cc-fork-select">
             ${BUILTIN_COURSES.map(
-              (c) => `<option value="${escapeHtml(c.id)}" ${c.id === selected.id ? 'selected' : ''}>${c.color === 'w' ? '⬜' : '⬛'} ${escapeHtml(c.title)} (${c.lines.length} lines · ${escapeHtml(c.style)})</option>`
+              (c) => `<option value="${escapeHtml(c.id)}" ${c.id === selected.id ? 'selected' : ''}>${c.color === 'w' ? '' : ''} ${escapeHtml(c.title)} (${c.lines.length} lines · ${escapeHtml(c.style)})</option>`
             ).join('')}
           </select>
         </div>
 
         ${
           selected
-            ? `<div style="background:#111114;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;">
+            ? `<div style="background:#fbf8f0;border:1px solid rgba(26,29,22,0.08);border-radius:10px;padding:12px;">
                  <div style="font-size:14.5px;font-weight:900;">${escapeHtml(selected.title)}</div>
-                 <div style="font-size:12.5px;color:#a1a1aa;margin:4px 0 8px;">${escapeHtml(selected.description)}</div>
-                 <div style="font-size:12px;color:#c4b5fd;font-weight:700;">
+                 <div style="font-size:12.5px;color:#454a3e;margin:4px 0 8px;">${escapeHtml(selected.description)}</div>
+                 <div style="font-size:12px;color:#1e4d38;font-weight:700;">
                    Includes ${selected.lines.length} annotated lines: ${selected.lines.slice(0, 4).map((l) => escapeHtml(l.name)).join(' · ')}…
                  </div>
                </div>`
             : ''
         }
 
-        <button class="cc-btn primary" id="cc-fork-apply">🍴 Fork All ${selected?.lines.length || 0} Lines into Studio</button>
+        <button class="cc-btn primary" id="cc-fork-apply"> Fork All ${selected?.lines.length || 0} Lines into Studio</button>
       </div>
     `;
 
@@ -767,7 +769,7 @@ export function renderCourseCreator(containerEl, route) {
 
         <!-- .pgn Drag & Drop / File Upload -->
         <div class="cc-dropzone" id="cc-dropzone">
-          📄 Drop a <strong>.pgn</strong> file here, or click to upload (supports multi-chapter & nested variations!)
+           Drop a <strong>.pgn</strong> file here, or click to upload (supports multi-chapter & nested variations!)
           <input type="file" id="cc-file-input" accept=".pgn,.txt" style="display:none;" />
         </div>
 
@@ -782,9 +784,9 @@ export function renderCourseCreator(containerEl, route) {
 
         ${
           importPreviewLines.length
-            ? `<div style="background:#111114;border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:12px;">
+            ? `<div style="background:#fbf8f0;border:1px solid rgba(30,107,74,0.35);border-radius:10px;padding:12px;">
                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-                   <strong style="color:#6ee7b7;font-size:13px;">✓ Extracted ${importPreviewLines.length} Trainable Lines</strong>
+                   <strong style="color:#1e6b4a;font-size:13px;">✓ Extracted ${importPreviewLines.length} Trainable Lines</strong>
                    <button class="cc-btn emerald sm" id="cc-add-imported">+ Add All ${importPreviewLines.length} Lines to Course</button>
                  </div>
                  <div class="cc-lines-list" style="max-height:170px;">
@@ -795,7 +797,7 @@ export function renderCourseCreator(containerEl, route) {
                      <div class="cc-line-row">
                        <div style="min-width:0;">
                          <div style="font-size:12.5px;font-weight:800;">${escapeHtml(l.name)}</div>
-                         <div class="cc-mono" style="font-size:11px;color:#a1a1aa;">${escapeHtml(l.moves.slice(0, 10).join(' '))} (${l.moves.length}p · ${Object.keys(l.notes).length} notes)</div>
+                         <div class="cc-mono" style="font-size:11px;color:#454a3e;">${escapeHtml(l.moves.slice(0, 10).join(' '))} (${l.moves.length}p · ${Object.keys(l.notes).length} notes)</div>
                        </div>
                      </div>
                    `
@@ -894,7 +896,7 @@ export function renderCourseCreator(containerEl, route) {
     const s = getSettings();
     if (!customs.length) {
       customListEl.innerHTML = `
-        <div class="cc-card" style="grid-column:1 / -1;text-align:center;color:#a1a1aa;padding:24px;">
+        <div class="cc-card" style="grid-column:1 / -1;text-align:center;color:#454a3e;padding:24px;">
           You haven’t created any custom courses yet. Build lines above, fork a course, or import a Lichess Study to get started!
         </div>
       `;
@@ -911,14 +913,14 @@ export function renderCourseCreator(containerEl, route) {
             </div>
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
               <div style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.title)}</div>
-              <div style="font-size:12px;color:#a1a1aa;">
-                ${c.color === 'w' ? '⬜ White' : '⬛ Black'} · ${c.lines?.length || 0} lines · ${escapeHtml(c.style || 'Custom')}
+              <div style="font-size:12px;color:#454a3e;">
+                ${c.color === 'w' ? ' White' : ' Black'} · ${c.lines?.length || 0} lines · ${escapeHtml(c.style || 'Custom')}
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
                 <button class="cc-btn emerald sm" data-c-train="${escapeHtml(c.slug)}">▶ Train</button>
                 <button class="cc-btn sm" data-c-edit="${escapeHtml(c.id)}">✎ Edit</button>
-                <button class="cc-btn sm" data-c-export="${escapeHtml(c.id)}">⬇ .pgn</button>
-                <button class="cc-btn danger sm" data-c-del="${escapeHtml(c.id)}">🗑 Delete</button>
+                <button class="cc-btn sm" data-c-export="${escapeHtml(c.id)}"> .pgn</button>
+                <button class="cc-btn danger sm" title="Delete this course. You will be asked to confirm first." data-c-del="${escapeHtml(c.id)}"> Delete</button>
               </div>
             </div>
           </div>
@@ -955,7 +957,7 @@ export function renderCourseCreator(containerEl, route) {
           `
             <div style="padding:4px;">
               <h3 style="margin:0 0 8px;font-size:18px;font-weight:900;">Delete Custom Course?</h3>
-              <p style="margin:0 0 16px;font-size:13.5px;color:#a1a1aa;">
+              <p style="margin:0 0 16px;font-size:13.5px;color:#454a3e;">
                 Permanently remove <strong>${escapeHtml(course.title)}</strong> and its training progress?
               </p>
               <div style="display:flex;justify-content:flex-end;gap:8px;">

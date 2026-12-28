@@ -18,28 +18,45 @@ import {
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
 import { Sound } from '../core/sound.js';
 import {
-  BUILTIN_COURSES,
   getAllCourses,
   getCourseBySlug,
   searchCoursesByPosition,
 } from '../data/courses.js';
-import { OPENING_GUIDES } from '../data/guides.js';
 import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js';
 import { showToast } from '../components/modals.js';
 
 const HUB_STYLE_ID = 'openreps-home-hub-styles';
+
+const PLAIN_LINES = {
+  'italian-game': 'A friendly first opening. Bring your pieces out and aim at the king.',
+  'ruy-lopez': 'Pin the knight and build a big, strong centre.',
+  'london-system': 'The same safe set-up every game. Easy to remember.',
+  'queens-gambit': 'Offer a pawn to win the middle of the board.',
+  'vienna-gambit': 'Push your pawns fast and attack the king.',
+  'fried-liver': 'A bold knight jump that can win the game early.',
+  'scotch-game': 'Open the middle early and fight for space.',
+  'caro-kann': 'A calm, solid wall against White\'s first pawn.',
+  'sicilian-defense': 'Fight back at once. The most popular reply for Black.',
+  'french-defense': 'Build a pawn wall, then break out.',
+  'kings-indian': 'Let White build, then strike back hard.',
+  'petroff-defense': 'Copy White\'s moves and stay very solid.',
+  'scandinavian-defense': 'Challenge the middle on move one.',
+  'gambit-traps': 'Learn the tricks other players may try on you.',
+};
+
 
 function ensureHubStyles() {
   if (document.getElementById(HUB_STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = HUB_STYLE_ID;
   style.textContent = `
+    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
     .or-home {
       max-width: var(--container-max, 1260px);
       margin: 0 auto;
       padding: 26px 24px 64px;
-      color: var(--fg, #f8fafc);
-      font-family: var(--font-sans, 'Nunito', system-ui, -apple-system, sans-serif);
+      color: var(--fg, #1a1d16);
+      font-family: var(--font-sans, 'Archivo', system-ui, -apple-system, sans-serif);
     }
 
     /* Hero */
@@ -47,11 +64,8 @@ function ensureHubStyles() {
       position: relative;
       padding: 28px 28px 26px;
       border-radius: 20px;
-      background:
-        radial-gradient(900px 320px at 12% -10%, rgba(124, 92, 255, 0.22), transparent 60%),
-        radial-gradient(700px 260px at 88% 0%, rgba(16, 185, 129, 0.14), transparent 60%),
-        var(--surface, #11151e);
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+      background: var(--surface, #fbf8f0);
+      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
       margin-bottom: 24px;
       overflow: hidden;
     }
@@ -71,9 +85,9 @@ function ensureHubStyles() {
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #c4b5fd;
-      background: rgba(124, 58, 237, 0.16);
-      border: 1px solid rgba(139, 92, 246, 0.32);
+      color: #1e4d38;
+      background: rgba(30, 77, 56, 0.16);
+      border: 1px solid rgba(30, 77, 56, 0.32);
       padding: 4px 11px;
       border-radius: 999px;
       margin-bottom: 10px;
@@ -84,12 +98,12 @@ function ensureHubStyles() {
       font-weight: 900;
       letter-spacing: -0.025em;
       line-height: 1.12;
-      color: #fafafa;
+      color: #1a1d16;
     }
     .or-home-subtitle {
       margin: 0;
       font-size: 0.98rem;
-      color: var(--fg-muted, #a1a1aa);
+      color: var(--fg-muted, #454a3e);
       font-weight: 600;
       line-height: 1.5;
     }
@@ -107,8 +121,8 @@ function ensureHubStyles() {
       .or-cmd-strip { grid-template-columns: 1fr; }
     }
     .or-cmd-card {
-      background: rgba(18, 18, 25, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(251, 248, 240, 0.85);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       border-radius: 14px;
       padding: 15px 16px;
       display: flex;
@@ -118,8 +132,8 @@ function ensureHubStyles() {
       transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
     }
     .or-cmd-card:hover {
-      border-color: rgba(139, 92, 246, 0.35);
-      background: rgba(24, 24, 34, 0.92);
+      border-color: rgba(30, 77, 56, 0.35);
+      background: rgba(239, 232, 216, 0.92);
     }
     .or-cmd-card-head {
       display: flex;
@@ -130,7 +144,7 @@ function ensureHubStyles() {
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #a1a1aa;
+      color: #454a3e;
     }
     .or-cmd-value-row {
       display: flex;
@@ -141,13 +155,13 @@ function ensureHubStyles() {
     .or-cmd-big {
       font-size: 1.65rem;
       font-weight: 900;
-      color: #fafafa;
+      color: #1a1d16;
       line-height: 1;
       font-variant-numeric: tabular-nums;
     }
     .or-cmd-sub {
       font-size: 12.5px;
-      color: #a1a1aa;
+      color: #454a3e;
       font-weight: 600;
     }
     .or-cmd-btn {
@@ -163,25 +177,25 @@ function ensureHubStyles() {
       border: 1px solid transparent;
       cursor: pointer;
       text-decoration: none;
-      transition: all 0.16s ease;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
     }
     .or-cmd-btn-primary {
-      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      background: #1e4d38;
       color: #fff;
-      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+      box-shadow: 0 4px 14px rgba(30, 77, 56, 0.3);
     }
     .or-cmd-btn-primary:hover {
-      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
-      transform: translateY(-1px);
+      background: #1e4d38;
+      
     }
     .or-cmd-btn-emerald {
-      background: rgba(16, 185, 129, 0.14);
-      border-color: rgba(16, 185, 129, 0.34);
-      color: #6ee7b7;
+      background: rgba(30, 107, 74, 0.14);
+      border-color: rgba(30, 107, 74, 0.34);
+      color: #1e6b4a;
     }
     .or-cmd-btn-emerald:hover {
-      background: rgba(16, 185, 129, 0.24);
-      color: #ecfdf5;
+      background: rgba(30, 107, 74, 0.24);
+      color: #eef4ec;
     }
     .or-streak-dots {
       display: flex;
@@ -201,27 +215,27 @@ function ensureHubStyles() {
       width: 22px;
       height: 22px;
       border-radius: 7px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(26, 29, 22, 0.06);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 10px;
       font-weight: 800;
-      color: #71717a;
+      color: #5c6252;
     }
     .or-streak-dot.active {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(249, 115, 22, 0.35));
-      border-color: rgba(251, 191, 36, 0.65);
-      color: #fde68a;
+      background: rgba(150, 105, 15, 0.3);
+      border-color: rgba(150, 105, 15, 0.65);
+      color: #e8d9ae;
     }
     .or-streak-dot.today {
-      box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.55);
+      box-shadow: none;
     }
     .or-streak-lbl {
       font-size: 10px;
       font-weight: 700;
-      color: #71717a;
+      color: #5c6252;
     }
     .or-progress-mini-meta {
       display: flex;
@@ -229,7 +243,7 @@ function ensureHubStyles() {
       justify-content: space-between;
       gap: 8px;
       font-size: 12px;
-      color: #a1a1aa;
+      color: #454a3e;
       font-weight: 700;
     }
     .or-elo-pill {
@@ -240,18 +254,18 @@ function ensureHubStyles() {
       border-radius: 999px;
       white-space: nowrap;
       flex-shrink: 0;
-      background: rgba(6, 182, 212, 0.14);
-      border: 1px solid rgba(6, 182, 212, 0.32);
-      color: #67e8f9;
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      background: rgba(46, 90, 99, 0.14);
+      border: 1px solid rgba(46, 90, 99, 0.32);
+      color: #2e5a63;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 11.5px;
       font-weight: 600;
     }
 
     /* Filter, Search & Tool Strip */
     .or-controls-wrap {
-      background: var(--surface, #11151e);
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+      background: var(--surface, #fbf8f0);
+      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
       border-radius: 16px;
       padding: 14px 16px;
       margin-bottom: 18px;
@@ -267,8 +281,8 @@ function ensureHubStyles() {
     }
     .or-side-tabs {
       display: inline-flex;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(26, 29, 22, 0.04);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       border-radius: 11px;
       padding: 3px;
       gap: 2px;
@@ -276,7 +290,7 @@ function ensureHubStyles() {
     .or-side-tab {
       background: transparent;
       border: none;
-      color: #a1a1aa;
+      color: #454a3e;
       font-family: inherit;
       font-size: 13px;
       font-weight: 800;
@@ -286,13 +300,13 @@ function ensureHubStyles() {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
-    .or-side-tab:hover { color: #f4f4f5; }
+    .or-side-tab:hover { color: #1a1d16; }
     .or-side-tab.active {
-      background: #7c3aed;
+      background: #1e4d38;
       color: #fff;
-      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.35);
+      box-shadow: 0 2px 8px rgba(30, 77, 56, 0.35);
     }
     .or-tab-count {
       font-size: 11px;
@@ -303,24 +317,23 @@ function ensureHubStyles() {
       font-variant-numeric: tabular-nums;
     }
     .or-select, .or-input {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #f4f4f5;
+      background: rgba(26, 29, 22, 0.04);
+      border: 1px solid rgba(26, 29, 22, 0.1);
+      color: #1a1d16;
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
       border-radius: 10px;
       padding: 8px 12px;
-      outline: none;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
     .or-select option {
-      background: #14141b;
-      color: #f4f4f5;
+      background: #fbf8f0;
+      color: #1a1d16;
     }
     .or-select:focus, .or-input:focus {
-      border-color: #8b5cf6;
-      background: rgba(139, 92, 246, 0.08);
+      border-color: #1e4d38;
+      background: rgba(30, 77, 56, 0.08);
     }
     .or-search-box {
       flex: 1 1 230px;
@@ -333,7 +346,7 @@ function ensureHubStyles() {
       left: 11px;
       width: 16px;
       height: 16px;
-      color: #71717a;
+      color: #5c6252;
       pointer-events: none;
     }
     .or-search-box .or-input {
@@ -349,21 +362,21 @@ function ensureHubStyles() {
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 800;
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      background: rgba(124, 58, 237, 0.14);
-      color: #ddd6fe;
+      border: 1px solid rgba(30, 77, 56, 0.35);
+      background: rgba(30, 77, 56, 0.14);
+      color: #dfe7d8;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
     }
     .or-pos-toggle:hover {
-      background: rgba(124, 58, 237, 0.26);
+      background: rgba(30, 77, 56, 0.26);
       color: #fff;
     }
     .or-pos-toggle.open {
-      background: #7c3aed;
-      border-color: #8b5cf6;
+      background: #1e4d38;
+      border-color: #1e4d38;
       color: #fff;
-      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+      box-shadow: 0 4px 14px rgba(30, 77, 56, 0.35);
     }
     .or-tools-row {
       display: flex;
@@ -371,14 +384,14 @@ function ensureHubStyles() {
       align-items: center;
       gap: 8px;
       padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-top: 1px solid rgba(26, 29, 22, 0.06);
     }
     .or-tools-label {
       font-size: 11.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.07em;
-      color: #71717a;
+      color: #5c6252;
       margin-right: 4px;
     }
     .or-tool-pill {
@@ -390,24 +403,24 @@ function ensureHubStyles() {
       font-size: 12.5px;
       font-weight: 800;
       text-decoration: none;
-      color: #d4d4d8;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      transition: all 0.15s ease;
+      color: #454a3e;
+      background: rgba(26, 29, 22, 0.04);
+      border: 1px solid rgba(26, 29, 22, 0.09);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-tool-pill:hover {
-      border-color: rgba(139, 92, 246, 0.45);
-      background: rgba(124, 58, 237, 0.14);
+      border-color: rgba(30, 77, 56, 0.45);
+      background: rgba(30, 77, 56, 0.14);
       color: #fff;
-      transform: translateY(-1px);
+      
     }
 
     /* Expandable Position + Live Lichess Explorer Panel */
     .or-pos-panel {
       display: none;
       margin-bottom: 22px;
-      background: var(--surface, #11151e);
-      border: 1px solid var(--violet-border, rgba(124, 92, 255, 0.36));
+      background: var(--surface, #fbf8f0);
+      border: 1px solid var(--violet-border, rgba(30, 77, 56, 0.36));
       border-radius: 18px;
       padding: 18px;
       box-shadow: var(--shadow-lg, 0 18px 48px rgba(0, 0, 0, 0.42));
@@ -445,23 +458,23 @@ function ensureHubStyles() {
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 800;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #e4e4e7;
+      background: rgba(26, 29, 22, 0.06);
+      border: 1px solid rgba(26, 29, 22, 0.1);
+      color: #2c3026;
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-btn-sm:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(26, 29, 22, 0.12);
+      border-color: rgba(26, 29, 22, 0.22);
     }
     .or-btn-sm.accent {
-      background: rgba(124, 58, 237, 0.22);
-      border-color: rgba(139, 92, 246, 0.45);
-      color: #ddd6fe;
+      background: rgba(30, 77, 56, 0.22);
+      border-color: rgba(30, 77, 56, 0.45);
+      color: #dfe7d8;
     }
     .or-btn-sm.accent:hover {
-      background: rgba(124, 58, 237, 0.36);
+      background: rgba(30, 77, 56, 0.36);
       color: #fff;
     }
     .or-fen-row {
@@ -470,7 +483,7 @@ function ensureHubStyles() {
     }
     .or-fen-row .or-input {
       flex: 1;
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 11.5px;
       padding: 7px 10px;
     }
@@ -485,15 +498,15 @@ function ensureHubStyles() {
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 800;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.04);
-      color: #d4d4d8;
+      border: 1px solid rgba(26, 29, 22, 0.1);
+      background: rgba(26, 29, 22, 0.04);
+      color: #454a3e;
       cursor: pointer;
     }
     .or-preset-chip:hover {
-      border-color: #8b5cf6;
+      border-color: #1e4d38;
       color: #fff;
-      background: rgba(124, 58, 237, 0.18);
+      background: rgba(30, 77, 56, 0.18);
     }
     .or-pos-right {
       display: flex;
@@ -502,8 +515,8 @@ function ensureHubStyles() {
       min-width: 0;
     }
     .or-pos-section {
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(26, 29, 22, 0.025);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       border-radius: 14px;
       padding: 14px 16px;
     }
@@ -518,17 +531,17 @@ function ensureHubStyles() {
     .or-pos-section-title {
       font-size: 13.5px;
       font-weight: 900;
-      color: #fafafa;
+      color: #1a1d16;
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .or-moves-ribbon {
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 12px;
-      color: #c4b5fd;
-      background: rgba(124, 58, 237, 0.1);
-      border: 1px solid rgba(139, 92, 246, 0.22);
+      color: #1e4d38;
+      background: rgba(30, 77, 56, 0.1);
+      border: 1px solid rgba(30, 77, 56, 0.22);
       border-radius: 9px;
       padding: 7px 11px;
       display: flex;
@@ -548,38 +561,38 @@ function ensureHubStyles() {
       gap: 6px;
       padding: 6px 11px;
       border-radius: 9px;
-      border: 1px solid rgba(139, 92, 246, 0.32);
-      background: rgba(124, 58, 237, 0.12);
-      color: #f4f4f5;
+      border: 1px solid rgba(30, 77, 56, 0.32);
+      background: rgba(30, 77, 56, 0.12);
+      color: #1a1d16;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-next-move-pill:hover {
-      background: #7c3aed;
-      border-color: #a78bfa;
-      transform: translateY(-1px);
+      background: #1e4d38;
+      border-color: #2c6a4c;
+      
     }
     .or-next-move-san {
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-weight: 700;
       color: #fff;
     }
     .or-next-move-meta {
       font-size: 11px;
-      color: #c4b5fd;
+      color: #1e4d38;
       font-weight: 700;
     }
-    .or-next-move-pill:hover .or-next-move-meta { color: #f5f3ff; }
+    .or-next-move-pill:hover .or-next-move-meta { color: #fbf8f0; }
     .or-match-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 10px;
       padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-top: 1px solid rgba(26, 29, 22, 0.06);
     }
     .or-match-chip {
       display: inline-flex;
@@ -590,12 +603,12 @@ function ensureHubStyles() {
       padding: 4px 10px;
       border-radius: 999px;
       text-decoration: none;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      color: #a7f3d0;
+      background: rgba(30, 107, 74, 0.12);
+      border: 1px solid rgba(30, 107, 74, 0.28);
+      color: #cfe0d2;
     }
     .or-match-chip:hover {
-      background: rgba(16, 185, 129, 0.24);
+      background: rgba(30, 107, 74, 0.24);
       color: #fff;
     }
 
@@ -606,9 +619,9 @@ function ensureHubStyles() {
       gap: 6px;
       font-size: 12px;
       font-weight: 800;
-      color: #67e8f9;
-      background: rgba(6, 182, 212, 0.12);
-      border: 1px solid rgba(6, 182, 212, 0.25);
+      color: #2e5a63;
+      background: rgba(46, 90, 99, 0.12);
+      border: 1px solid rgba(46, 90, 99, 0.25);
       padding: 3px 9px;
       border-radius: 8px;
       margin-bottom: 10px;
@@ -625,27 +638,27 @@ function ensureHubStyles() {
       gap: 10px;
       padding: 7px 10px;
       border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(26, 29, 22, 0.06);
+      background: rgba(26, 29, 22, 0.025);
       cursor: pointer;
       text-align: left;
       font-family: inherit;
       color: inherit;
-      transition: all 0.14s ease;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-exp-row:hover {
-      border-color: rgba(139, 92, 246, 0.45);
-      background: rgba(124, 58, 237, 0.12);
+      border-color: rgba(30, 77, 56, 0.45);
+      background: rgba(30, 77, 56, 0.12);
     }
     .or-exp-san {
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 13.5px;
       font-weight: 700;
       color: #fff;
     }
     .or-exp-freq {
       font-size: 11.5px;
-      color: #a1a1aa;
+      color: #454a3e;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
@@ -656,11 +669,11 @@ function ensureHubStyles() {
       overflow: hidden;
       font-size: 10px;
       font-weight: 900;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(26, 29, 22, 0.1);
     }
     .or-wdl-w {
-      background: #e4e4e7;
-      color: #18181b;
+      background: #2c3026;
+      color: #fbf8f0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -668,8 +681,8 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-wdl-d {
-      background: #71717a;
-      color: #fafafa;
+      background: #5c6252;
+      color: #1a1d16;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -677,8 +690,8 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-wdl-b {
-      background: #27272a;
-      color: #e4e4e7;
+      background: #d8cfb6;
+      color: #2c3026;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -699,7 +712,7 @@ function ensureHubStyles() {
       margin: 0;
       font-size: 1.25rem;
       font-weight: 900;
-      color: #fafafa;
+      color: #1a1d16;
       display: flex;
       align-items: center;
       gap: 9px;
@@ -709,9 +722,9 @@ function ensureHubStyles() {
       font-weight: 800;
       padding: 2px 9px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      color: #a1a1aa;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(26, 29, 22, 0.06);
+      color: #454a3e;
+      border: 1px solid rgba(26, 29, 22, 0.08);
     }
     .or-course-grid {
       display: grid;
@@ -722,8 +735,8 @@ function ensureHubStyles() {
       .or-course-grid { grid-template-columns: 1fr; }
     }
     .or-course-card {
-      background: var(--surface, #11151e);
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+      background: var(--surface, #fbf8f0);
+      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
       border-radius: 16px;
       padding: 16px;
       display: flex;
@@ -732,8 +745,8 @@ function ensureHubStyles() {
       transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
     }
     .or-course-card:hover {
-      border-color: var(--violet-border, rgba(124, 92, 255, 0.42));
-      transform: translateY(-2px);
+      border-color: var(--violet-border, rgba(30, 77, 56, 0.42));
+      
       box-shadow: var(--shadow-md, 0 12px 30px rgba(0, 0, 0, 0.35));
     }
     @media (max-width: 520px) {
@@ -769,7 +782,7 @@ function ensureHubStyles() {
       margin: 0;
       font-size: 1.08rem;
       font-weight: 900;
-      color: #fafafa;
+      color: #1a1d16;
       margin-right: auto;
     }
     .or-pill {
@@ -784,49 +797,49 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-pill-white {
-      background: rgba(244, 244, 245, 0.14);
-      border: 1px solid rgba(244, 244, 245, 0.28);
-      color: #fafafa;
+      background: rgba(26, 29, 22, 0.14);
+      border: 1px solid rgba(26, 29, 22, 0.28);
+      color: #1a1d16;
     }
     .or-pill-black {
-      background: rgba(39, 39, 42, 0.85);
-      border: 1px solid rgba(161, 161, 170, 0.3);
-      color: #d4d4d8;
+      background: rgba(216, 207, 182, 0.85);
+      border: 1px solid rgba(92, 98, 82, 0.3);
+      color: #454a3e;
     }
     .or-pill-badge-gm {
-      background: rgba(139, 92, 246, 0.16);
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      color: #c4b5fd;
+      background: rgba(30, 77, 56, 0.16);
+      border: 1px solid rgba(30, 77, 56, 0.35);
+      color: #1e4d38;
     }
     .or-pill-badge-solid {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.34);
-      color: #6ee7b7;
+      background: rgba(30, 107, 74, 0.14);
+      border: 1px solid rgba(30, 107, 74, 0.34);
+      color: #1e6b4a;
     }
     .or-pill-badge-gambit {
-      background: rgba(244, 63, 94, 0.16);
-      border: 1px solid rgba(244, 63, 94, 0.35);
-      color: #fda4af;
+      background: rgba(140, 43, 35, 0.16);
+      border: 1px solid rgba(140, 43, 35, 0.35);
+      color: #8c2b23;
     }
     .or-pill-badge-tactical {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fcd34d;
+      background: rgba(150, 105, 15, 0.16);
+      border: 1px solid rgba(150, 105, 15, 0.35);
+      color: #b07f1a;
     }
     .or-pill-badge-custom {
-      background: rgba(6, 182, 212, 0.16);
-      border: 1px solid rgba(6, 182, 212, 0.35);
-      color: #67e8f9;
+      background: rgba(46, 90, 99, 0.16);
+      border: 1px solid rgba(46, 90, 99, 0.35);
+      color: #2e5a63;
     }
     .or-pill-due {
-      background: rgba(245, 158, 11, 0.18);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
+      background: rgba(150, 105, 15, 0.18);
+      border: 1px solid rgba(150, 105, 15, 0.45);
+      color: #e8d9ae;
     }
     .or-course-desc {
       margin: 0;
       font-size: 13px;
-      color: #a1a1aa;
+      color: #454a3e;
       line-height: 1.48;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -841,27 +854,27 @@ function ensureHubStyles() {
       gap: 8px;
       font-size: 12px;
       font-weight: 700;
-      color: #a1a1aa;
+      color: #454a3e;
     }
     /* 3-Segment Mastery Bar */
     .or-mastery-track {
       width: 100%;
       height: 7px;
       border-radius: 999px;
-      background: #1d1d26;
+      background: #efe8d8;
       overflow: hidden;
       display: flex;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(26, 29, 22, 0.05);
     }
     .or-mastery-seg-mastered {
-      background: linear-gradient(90deg, #10b981, #34d399);
+      background: #1e6b4a;
       height: 100%;
-      transition: width 0.25s ease;
+      
     }
     .or-mastery-seg-discovered {
-      background: linear-gradient(90deg, #7c3aed, #a78bfa);
+      background: #1e4d38;
       height: 100%;
-      transition: width 0.25s ease;
+      
     }
     .or-course-actions {
       display: flex;
@@ -880,13 +893,13 @@ function ensureHubStyles() {
       font-size: 12.5px;
       font-weight: 800;
       text-decoration: none;
-      background: #7c3aed;
+      background: #1e4d38;
       color: #fff;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-act-primary:hover {
-      background: #8b5cf6;
-      transform: translateY(-1px);
+      background: #1e4d38;
+      
     }
     .or-act-soft {
       display: inline-flex;
@@ -898,14 +911,14 @@ function ensureHubStyles() {
       font-size: 12px;
       font-weight: 800;
       text-decoration: none;
-      color: #d4d4d8;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      transition: all 0.15s ease;
+      color: #454a3e;
+      background: rgba(26, 29, 22, 0.05);
+      border: 1px solid rgba(26, 29, 22, 0.09);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-act-soft:hover {
-      background: rgba(255, 255, 255, 0.11);
-      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(26, 29, 22, 0.11);
+      border-color: rgba(26, 29, 22, 0.2);
       color: #fff;
     }
 
@@ -915,9 +928,9 @@ function ensureHubStyles() {
       text-align: center;
       padding: 40px 24px;
       border-radius: 16px;
-      background: var(--bg-surface, #111116);
-      border: 1px dashed rgba(255, 255, 255, 0.14);
-      color: #a1a1aa;
+      background: var(--bg-surface, #fbf8f0);
+      border: 1px dashed rgba(26, 29, 22, 0.14);
+      color: #454a3e;
     }
 
     /* Why OpenReps Grid */
@@ -934,8 +947,8 @@ function ensureHubStyles() {
       .or-why-grid { grid-template-columns: 1fr; }
     }
     .or-why-card {
-      background: var(--bg-surface, #111116);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-surface, #fbf8f0);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       border-radius: 15px;
       padding: 18px;
       display: flex;
@@ -956,13 +969,13 @@ function ensureHubStyles() {
       margin: 0;
       font-size: 0.98rem;
       font-weight: 900;
-      color: #fafafa;
+      color: #1a1d16;
     }
     .or-why-card p {
       margin: 0;
       font-size: 13px;
       line-height: 1.5;
-      color: #a1a1aa;
+      color: #454a3e;
     }
 
     /* Opening Chip Cloud */
@@ -970,8 +983,8 @@ function ensureHubStyles() {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      background: var(--bg-surface, #111116);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-surface, #fbf8f0);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       border-radius: 15px;
       padding: 16px;
       margin-bottom: 28px;
@@ -985,16 +998,16 @@ function ensureHubStyles() {
       text-decoration: none;
       font-size: 12.5px;
       font-weight: 800;
-      color: #e4e4e7;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      transition: all 0.14s ease;
+      color: #2c3026;
+      background: rgba(26, 29, 22, 0.04);
+      border: 1px solid rgba(26, 29, 22, 0.09);
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-opening-chip:hover {
-      border-color: rgba(139, 92, 246, 0.5);
-      background: rgba(124, 58, 237, 0.16);
+      border-color: rgba(30, 77, 56, 0.5);
+      background: rgba(30, 77, 56, 0.16);
       color: #fff;
-      transform: translateY(-1px);
+      
     }
     .or-side-dot {
       width: 9px;
@@ -1003,12 +1016,12 @@ function ensureHubStyles() {
       display: inline-block;
       flex-shrink: 0;
     }
-    .or-side-dot.w { background: #fafafa; border: 1px solid #71717a; }
-    .or-side-dot.b { background: #27272a; border: 1px solid #a1a1aa; }
+    .or-side-dot.w { background: #fbf8f0; border: 1.5px solid #1a1d16; }
+    .or-side-dot.b { background: #1a1d16; border: 1.5px solid #1a1d16; }
     .or-chip-eco {
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 10.5px;
-      color: #a1a1aa;
+      color: #454a3e;
     }
 
     /* FAQ Accordion */
@@ -1019,14 +1032,14 @@ function ensureHubStyles() {
       margin-bottom: 36px;
     }
     .or-faq-item {
-      background: var(--bg-surface, #111116);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-surface, #fbf8f0);
+      border: 1px solid rgba(26, 29, 22, 0.08);
       border-radius: 13px;
       overflow: hidden;
       transition: border-color 0.15s ease;
     }
     .or-faq-item.open {
-      border-color: rgba(139, 92, 246, 0.4);
+      border-color: rgba(30, 77, 56, 0.4);
     }
     .or-faq-btn {
       width: 100%;
@@ -1037,35 +1050,35 @@ function ensureHubStyles() {
       padding: 14px 18px;
       background: transparent;
       border: none;
-      color: #fafafa;
+      color: #1a1d16;
       font-family: inherit;
       font-size: 14.5px;
       font-weight: 800;
       text-align: left;
       cursor: pointer;
     }
-    .or-faq-btn:hover { background: rgba(255, 255, 255, 0.025); }
+    .or-faq-btn:hover { background: rgba(26, 29, 22, 0.025); }
     .or-faq-chev {
       transition: transform 0.2s ease;
-      color: #a1a1aa;
+      color: #454a3e;
       flex-shrink: 0;
     }
     .or-faq-item.open .or-faq-chev {
       transform: rotate(180deg);
-      color: #c4b5fd;
+      color: #1e4d38;
     }
     .or-faq-body {
       display: none;
       padding: 0 18px 15px;
       font-size: 13.5px;
       line-height: 1.62;
-      color: #a1a1aa;
+      color: #454a3e;
     }
     .or-faq-item.open .or-faq-body { display: block; }
 
     /* Footer */
     .or-footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(26, 29, 22, 0.08);
       padding-top: 26px;
       display: flex;
       flex-direction: column;
@@ -1087,7 +1100,7 @@ function ensureHubStyles() {
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #7c3aed, #10b981);
+      background: #1e4d38;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1101,7 +1114,7 @@ function ensureHubStyles() {
       gap: 14px;
     }
     .or-footer-nav a {
-      color: #a1a1aa;
+      color: #454a3e;
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
@@ -1114,17 +1127,17 @@ function ensureHubStyles() {
       justify-content: space-between;
       gap: 12px;
       font-size: 12px;
-      color: #71717a;
+      color: #5c6252;
     }
     .or-kbd {
       display: inline-block;
       padding: 1px 6px;
       border-radius: 5px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      background: rgba(26, 29, 22, 0.07);
+      border: 1px solid rgba(26, 29, 22, 0.14);
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 11px;
-      color: #d4d4d8;
+      color: #454a3e;
     }
   `;
   document.head.appendChild(style);
@@ -1316,14 +1329,15 @@ const POSITION_PRESETS = [
   { label: 'London', moves: ['d4', 'd5', 'Bf4'] },
 ];
 
-export function renderHome(containerEl) {
+export function renderHome(containerEl, route) {
+  const isLearn = route?.segments?.[0] === 'learn';
   ensureHubStyles();
 
   let destroyed = false;
   let explorerReqToken = 0;
 
   // View state
-  let sideFilter = 'all'; // 'all' | 'w' | 'b' | 'custom'
+  let sideFilter = 'w'; // 'all' | 'w' | 'b' | 'custom' — one colour at a time up front
   let styleFilter = 'all';
   let searchQuery = '';
   let positionOpen = false;
@@ -1376,161 +1390,81 @@ export function renderHome(containerEl) {
   const blackCount = allCourses.filter((c) => c.color === 'b').length;
   const customCount = (state.customCourses || []).length;
 
-  const reviewHref = totalDiscovered === 0 ? '#/opening/italian-game' : '#/review';
-  const reviewSub = dueCount > 0
-    ? `${dueCount} ${dueCount === 1 ? 'line' : 'lines'} scheduled by FSRS-5`
-    : (totalDiscovered === 0 ? 'Start Italian Game to build your deck' : 'All discovered lines caught up!');
+  if (totalDiscovered > 0 && lastCourse?.color) sideFilter = lastCourse.color;
+  const hasProgress = totalDiscovered > 0;
+  const primaryHref = `#/opening/${escapeHtml(lastCourse?.slug || 'italian-game')}`;
+  const primaryLabel = hasProgress
+    ? `Continue ${escapeHtml(lastCourse?.title || 'learning')}`
+    : 'Start with the Italian Game';
+  const quietLine = [
+    totalDiscovered > 0 ? `You have learned ${totalDiscovered} ${totalDiscovered === 1 ? 'move line' : 'move lines'}` : '',
+    streakCount > 0 ? `${streakCount}-day streak` : '',
+  ].filter(Boolean).join(' · ');
 
   containerEl.innerHTML = `
     <div class="or-home">
-      <!-- HERO & SMART TRAINING COMMAND STRIP -->
-      <section class="or-home-hero" aria-label="Player Command Hub">
-        <div class="or-home-hero-top">
-          <div>
-            <div class="or-home-eyebrow">
-              <span>♟</span>
-              <span>OpenReps Command Hub</span>
-            </div>
-            <h1 class="or-home-title">Master Chess Openings by Playing Them</h1>
-            <p class="or-home-subtitle">100% Free &amp; Open Source · FSRS-5 Spaced Repetition · Live Lichess Gap Finder · Zero Paywalls</p>
-          </div>
-        </div>
-
-        <div class="or-cmd-strip">
-          <!-- Card 1: Due FSRS Reviews -->
-          <div class="or-cmd-card">
-            <div>
-              <div class="or-cmd-card-head">
-                <span>Due FSRS Reviews</span>
-                <span style="color:${dueCount > 0 ? '#fbbf24' : '#34d399'};">${dueCount > 0 ? '● Ready' : '✓ Clear'}</span>
-              </div>
-              <div class="or-cmd-value-row" style="margin-top:8px;">
-                <span class="or-cmd-big">${dueCount}</span>
-                <span class="or-cmd-sub">${escapeHtml(reviewSub)}</span>
-              </div>
-            </div>
-            <a class="or-cmd-btn or-cmd-btn-primary" href="${reviewHref}">Review Due &rarr;</a>
-          </div>
-
-          <!-- Card 2: Daily Streak -->
-          <div class="or-cmd-card">
-            <div>
-              <div class="or-cmd-card-head">
-                <span>Daily Streak</span>
-                <span style="color:${streakToday ? '#34d399' : '#fbbf24'};">${streakToday ? 'Done today' : 'Keep it alive'}</span>
-              </div>
-              <div class="or-cmd-value-row" style="margin-top:8px;">
-                <span class="or-cmd-big">🔥 ${streakCount}</span>
-                <span class="or-cmd-sub">${streakCount === 1 ? 'day' : 'days'} · Best ${state.streak?.best || 0}</span>
-              </div>
-            </div>
-            <div class="or-streak-dots" aria-label="7-day training activity">
-              ${streakDays.map((d) => `
-                <div class="or-streak-day" title="${escapeHtml(d.key)}: ${d.count} reps">
-                  <span class="or-streak-dot ${d.count > 0 ? 'active' : ''} ${d.isToday ? 'today' : ''}">${d.count > 0 ? '✓' : ''}</span>
-                  <span class="or-streak-lbl">${d.label}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Card 3: Repertoire Progress -->
-          <div class="or-cmd-card">
-            <div>
-              <div class="or-cmd-card-head">
-                <span>Repertoire Progress</span>
-                <span class="or-elo-pill">Arena ${avgArenaElo}</span>
-              </div>
-              <div class="or-cmd-value-row" style="margin-top:8px;">
-                <span class="or-cmd-big">${totalDiscovered}<span style="font-size:1rem;color:#71717a;font-weight:700;">/${totalLines}</span></span>
-                <span class="or-cmd-sub">${totalMastered} mastered</span>
-              </div>
-            </div>
-            <div>
-              <div class="or-mastery-track" style="margin-bottom:6px;">
-                <div class="or-mastery-seg-mastered" style="width:${totalLines ? (totalMastered / totalLines) * 100 : 0}%;"></div>
-                <div class="or-mastery-seg-discovered" style="width:${totalLines ? (Math.max(0, totalDiscovered - totalMastered) / totalLines) * 100 : 0}%;"></div>
-              </div>
-              <div class="or-progress-mini-meta">
-                <span>${totalLines ? Math.round((totalDiscovered / totalLines) * 100) : 0}% discovered</span>
-                <a href="#/leaderboards" style="color:#c4b5fd;text-decoration:none;">Insights &rarr;</a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card 4: Quick Resume -->
-          <div class="or-cmd-card">
-            <div>
-              <div class="or-cmd-card-head">
-                <span>Quick Resume</span>
-                <span class="or-pill ${lastCourse?.color === 'w' ? 'or-pill-white' : 'or-pill-black'}">${lastCourse?.color === 'w' ? 'White' : 'Black'}</span>
-              </div>
-              <div class="or-cmd-value-row" style="margin-top:8px;">
-                <span style="font-size:1.05rem;font-weight:900;color:#fafafa;line-height:1.25;">${escapeHtml(lastCourse?.title || 'The Italian Game')}</span>
-              </div>
-              <div class="or-cmd-sub" style="margin-top:3px;">
-                ${lastCourseStats ? `${lastCourseStats.discovered}/${lastCourseStats.total} discovered · ${lastCourseStats.mastered} mastered` : 'Ready to train'}
-              </div>
-            </div>
-            <a class="or-cmd-btn or-cmd-btn-emerald" href="#/opening/${escapeHtml(lastCourse?.slug || 'italian-game')}">
-              Continue ${escapeHtml(lastCourse?.title || 'Italian Game')} &rarr;
-            </a>
-          </div>
-        </div>
+      <!-- ONE QUESTION, ONE MAIN ACTION -->
+      <section class="or-simple-hero" aria-label="Start learning">
+        <h1 class="or-simple-title">Pick an opening.<br />Learn it move by move.</h1>
+        <p class="or-simple-sub">Tap the big green button. We show you one move at a time. It is free.</p>
+        <a class="or-big-start" href="${primaryHref}">${primaryLabel} &rarr;</a>
+        ${dueCount > 0 ? `<a class="or-review-banner" href="#/review">Time to review ${dueCount} ${dueCount === 1 ? 'move line' : 'move lines'} &rarr;</a>` : ''}
+        ${quietLine ? `<p class="or-quiet-line">${escapeHtml(quietLine)}</p>` : ''}
       </section>
 
-      <!-- FILTER, SEARCH & POSITION EXPLORER BAR -->
-      <section class="or-controls-wrap" aria-label="Course filters and tools">
-        <div class="or-controls-row">
-          <div class="or-side-tabs" role="tablist" aria-label="Filter courses by side">
-            <button type="button" class="or-side-tab active" data-side="all" role="tab" aria-selected="true">
-              All <span class="or-tab-count">${allCourses.length}</span>
-            </button>
-            <button type="button" class="or-side-tab" data-side="w" role="tab" aria-selected="false">
-              White <span class="or-tab-count">${whiteCount}</span>
-            </button>
-            <button type="button" class="or-side-tab" data-side="b" role="tab" aria-selected="false">
-              Black <span class="or-tab-count">${blackCount}</span>
-            </button>
-            <button type="button" class="or-side-tab" data-side="custom" role="tab" aria-selected="false">
-              My Custom <span class="or-tab-count">${customCount}</span>
-            </button>
-          </div>
-
-          <select id="or-style-filter" class="or-select" aria-label="Filter by opening style">
-            <option value="all">All styles</option>
-            <option value="classical">Classical</option>
-            <option value="aggressive">Aggressive</option>
-            <option value="solid">Solid</option>
-            <option value="gambit">Gambit</option>
-            <option value="tactical">Tactical</option>
-          </select>
-
-          <div class="or-search-box">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input id="or-course-search" type="search" class="or-input" placeholder="Search openings, variations, plans..." aria-label="Search openings, variations, plans" />
-          </div>
-
-          <button type="button" id="or-pos-toggle-btn" class="or-pos-toggle" aria-expanded="false" aria-controls="or-pos-explorer-panel">
-            <span>♟</span>
-            <span>Search by Position</span>
-            <span id="or-pos-badge" class="or-tab-count" style="display:none;">0</span>
+      <section class="or-colour-choice" id="or-learn" aria-label="Choose your colour">
+        <h2 class="or-colour-title">Do you want to play as White or Black?</h2>
+        <div class="or-colour-row" role="tablist" aria-label="Play as White or Black">
+          <button type="button" class="or-colour-btn or-side-tab ${sideFilter === 'w' ? 'active' : ''}" data-side="w" role="tab" aria-selected="${sideFilter === 'w'}">
+            <span class="or-colour-glyph" aria-hidden="true">♔</span> Play as White
+          </button>
+          <button type="button" class="or-colour-btn or-side-tab ${sideFilter === 'b' ? 'active' : ''}" data-side="b" role="tab" aria-selected="${sideFilter === 'b'}">
+            <span class="or-colour-glyph" aria-hidden="true">♚</span> Play as Black
           </button>
         </div>
-
-        <div class="or-tools-row">
-          <span class="or-tools-label">Quick Tools</span>
-          <a class="or-tool-pill" href="#/tree"><span>🌳</span> Tree &amp; Gap Finder</a>
-          <a class="or-tool-pill" href="#/analysis"><span>⚡</span> Analysis &amp; Explorer</a>
-          <a class="or-tool-pill" href="#/opening-review"><span>🔎</span> Opening Review</a>
-          <a class="or-tool-pill" href="#/endgames"><span>♔</span> Endgame Lab</a>
-          <a class="or-tool-pill" href="#/course-creator/new"><span>✨</span> Course Studio</a>
-        </div>
       </section>
 
+      <!-- COURSE CATALOG SECTION -->
+      <section aria-label="Opening Course Catalog">
+        <div class="or-section-head">
+          <h2 class="or-section-title">
+            <span>Tap Start on one opening</span>
+            <span id="or-catalog-count" class="or-count-pill">${allCourses.length} courses</span>
+          </h2>
+          <div id="or-active-pos-pill" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#1e4d38;">
+            <span>Filtered by board position</span>
+            <button type="button" id="or-clear-pos-filter" class="or-btn-sm">Clear position</button>
+          </div>
+        </div>
+        <div id="or-course-grid" class="or-course-grid"></div>
+      </section>
+
+      <!-- FIND AN OPENING (grown-up tools, collapsed) -->
+      <details class="or-find">
+        <summary>Find an opening</summary>
+        <div class="or-find-body">
+          <div class="or-controls-row">
+            <div class="or-side-tabs" role="tablist" aria-label="Show more openings">
+              <button type="button" class="or-side-tab" data-side="all" role="tab" aria-selected="false">Show all ${allCourses.length}</button>
+              <button type="button" class="or-side-tab" data-side="custom" role="tab" aria-selected="false">My own courses (${customCount})</button>
+            </div>
+            <select id="or-style-filter" class="or-select" aria-label="Filter by opening style">
+              <option value="all">All styles</option>
+              <option value="classical">Classical</option>
+              <option value="aggressive">Aggressive</option>
+              <option value="solid">Solid</option>
+              <option value="gambit">Gambit</option>
+              <option value="tactical">Tactical</option>
+            </select>
+            <div class="or-search-box">
+              <input id="or-course-search" type="search" class="or-input" placeholder="Type an opening name" aria-label="Search openings by name" />
+            </div>
+            <button type="button" id="or-pos-toggle-btn" class="or-pos-toggle" aria-expanded="false" aria-controls="or-pos-explorer-panel">
+              <span>Find by board position</span>
+              <span id="or-pos-badge" class="or-tab-count" style="display:none;">0</span>
+            </button>
+          </div>
+        </div>
       <!-- EXPANDABLE SEARCH BY POSITION + LIVE LICHESS EXPLORER PANEL -->
       <section id="or-pos-explorer-panel" class="or-pos-panel" aria-label="Search by Position and Live Lichess Explorer">
         <div class="or-pos-grid">
@@ -1540,7 +1474,7 @@ export function renderHome(containerEl) {
               <button type="button" id="or-pos-flip" class="or-btn-sm">⇅ Flip</button>
               <button type="button" id="or-pos-back" class="or-btn-sm">← Back</button>
               <button type="button" id="or-pos-reset" class="or-btn-sm">↺ Reset</button>
-              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#d4d4d8;cursor:pointer;">
+              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#454a3e;cursor:pointer;">
                 <input id="or-pos-filter-toggle" type="checkbox" checked />
                 Filter catalog
               </label>
@@ -1550,7 +1484,7 @@ export function renderHome(containerEl) {
               <button type="button" id="or-pos-fen-load" class="or-btn-sm accent">Load</button>
             </div>
             <div class="or-pos-presets">
-              <span style="font-size:11px;font-weight:800;color:#71717a;text-transform:uppercase;">Try:</span>
+              <span style="font-size:11px;font-weight:800;color:#5c6252;text-transform:uppercase;">Try:</span>
               ${POSITION_PRESETS.map((p, idx) => `
                 <button type="button" class="or-preset-chip" data-preset="${idx}">${escapeHtml(p.label)}</button>
               `).join('')}
@@ -1560,14 +1494,14 @@ export function renderHome(containerEl) {
           <div class="or-pos-right">
             <div class="or-moves-ribbon">
               <span id="or-pos-moves-text">Starting position (play a move on the board)</span>
-              <a id="or-pos-open-analysis" href="#/analysis" style="color:#67e8f9;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
+              <a id="or-pos-open-analysis" href="#/analysis" style="color:#2e5a63;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
             </div>
 
             <!-- Section 1: Matching OpenReps Courses & Next Moves -->
             <div class="or-pos-section">
               <div class="or-pos-section-head">
                 <div class="or-pos-section-title">
-                  <span>📚</span>
+                  <span></span>
                   <span>Matching OpenReps Courses &amp; Next Moves</span>
                 </div>
                 <span id="or-pos-course-count" class="or-count-pill"></span>
@@ -1580,7 +1514,7 @@ export function renderHome(containerEl) {
             <div class="or-pos-section">
               <div class="or-pos-section-head">
                 <div class="or-pos-section-title">
-                  <span>🌐</span>
+                  <span></span>
                   <span>Live Lichess Explorer Stats</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
@@ -1601,67 +1535,40 @@ export function renderHome(containerEl) {
         </div>
       </section>
 
-      <!-- COURSE CATALOG SECTION -->
-      <section aria-label="Opening Course Catalog">
-        <div class="or-section-head">
-          <h2 class="or-section-title">
-            <span>Opening Repertoire Catalog</span>
-            <span id="or-catalog-count" class="or-count-pill">${allCourses.length} courses</span>
-          </h2>
-          <div id="or-active-pos-pill" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#c4b5fd;">
-            <span>Filtered by board position</span>
-            <button type="button" id="or-clear-pos-filter" class="or-btn-sm">Clear position</button>
-          </div>
-        </div>
-        <div id="or-course-grid" class="or-course-grid"></div>
-      </section>
+      </details>
 
+
+      <details class="or-find or-about">
+        <summary>About OpenReps (for grown-ups)</summary>
       <!-- WHY OPENREPS HIGHLIGHTS -->
       <section aria-label="Why OpenReps">
         <div class="or-section-head">
-          <h2 class="or-section-title">Why Players Switch to OpenReps</h2>
-          <span class="or-count-pill">Uniting the best of ChessReps, Chessbook &amp; Chessable — Free</span>
+          <h2 class="or-section-title">About OpenReps</h2>
+          
         </div>
         <div class="or-why-grid">
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(124,58,237,0.18);color:#c4b5fd;">🧠</div>
+            <div class="or-why-icon" style="background:rgba(30,77,56,0.18);color:#1e4d38;"></div>
             <h3>FSRS-5 Spaced Repetition</h3>
             <p>Scientific 19-parameter memory scheduling adapts to your exact recall speed and error rate — locking lines into long-term memory with zero daily limits.</p>
           </article>
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(244,63,94,0.16);color:#fda4af;">🌳</div>
+            <div class="or-why-icon" style="background:rgba(140,43,35,0.16);color:#8c2b23;"></div>
             <h3>Live Coverage Gap Finder</h3>
             <p>Inspect your entire repertoire as an interactive transposition-aware tree, benchmark every branch against live Lichess human stats, and plug gaps in 1 click.</p>
           </article>
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(6,182,212,0.16);color:#67e8f9;">⚡</div>
+            <div class="or-why-icon" style="background:rgba(46,90,99,0.16);color:#2e5a63;"></div>
             <h3>Live Explorer &amp; Engine Lab</h3>
             <p>Built-in local Multi-PV PeSTO engine, live evaluation bar, Lichess/Masters explorer, and automated Chess.com &amp; Lichess opening mistake detection.</p>
           </article>
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(16,185,129,0.16);color:#6ee7b7;">🏆</div>
+            <div class="or-why-icon" style="background:rgba(30,107,74,0.16);color:#1e6b4a;"></div>
             <h3>Model Games &amp; 100% Free</h3>
             <p>Annotated grandmaster model games, Endgame Arena, Time Trials, and custom PGN/Study studio — local-first, privacy-respecting, and MIT open source forever.</p>
           </article>
         </div>
 
-        <!-- OPENING CHIP CLOUD -->
-        <div class="or-section-head" style="margin-top:18px;">
-          <h2 class="or-section-title">Opening Guides &amp; Model Games Directory</h2>
-          <a href="#/openings" style="color:#c4b5fd;font-size:13px;font-weight:800;text-decoration:none;">Browse all guides &rarr;</a>
-        </div>
-        <div class="or-chip-cloud">
-          ${BUILTIN_COURSES.map((c) => {
-            const eco = OPENING_GUIDES[c.id]?.eco || '';
-            return `
-              <a class="or-opening-chip" href="#/openings/${escapeHtml(c.slug)}">
-                <span class="or-side-dot ${c.color === 'w' ? 'w' : 'b'}"></span>
-                <span>${escapeHtml(c.title)}</span>
-                ${eco ? `<span class="or-chip-eco">${escapeHtml(eco)}</span>` : ''}
-              </a>
-            `;
-          }).join('')}
-        </div>
       </section>
 
       <!-- FAQ ACCORDION -->
@@ -1684,31 +1591,26 @@ export function renderHome(containerEl) {
         </div>
       </section>
 
+      </details>
+
       <!-- CLEAN OPEN-SOURCE FOOTER -->
       <footer class="or-footer">
         <div class="or-footer-top">
           <div class="or-footer-brand">
             <div class="or-footer-logo">♞</div>
             <div>
-              <div style="font-weight:900;font-size:1rem;color:#fafafa;">OpenReps</div>
-              <div style="font-size:12px;color:#a1a1aa;">Free Open-Source Chess Opening Mastery</div>
+              <div style="font-weight:900;font-size:1rem;color:#1a1d16;">OpenReps</div>
+              <div style="font-size:12px;color:#454a3e;">Learn chess openings by playing them. Free.</div>
             </div>
           </div>
           <nav class="or-footer-nav" aria-label="Footer navigation">
-            <a href="#/">Courses</a>
-            <a href="#/tree">Repertoire Tree</a>
-            <a href="#/analysis">Analysis</a>
-            <a href="#/opening-review">Opening Review</a>
-            <a href="#/endgames">Endgame Lab</a>
-            <a href="#/course-creator/new">Course Studio</a>
-            <a href="#/openings">Guides</a>
-            <a href="#/leaderboards">Insights</a>
+            <a href="#/more">More things to do</a>
           </nav>
         </div>
         <div class="or-footer-bottom">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <span class="or-pill or-pill-badge-solid">MIT License</span>
-            <span>Local-first storage · Zero paywalls · Powered by FSRS-5 &amp; Lichess Open API</span>
+            <span>Free and open source. Your progress stays on this device.</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
             <span>Shortcuts:</span>
@@ -1778,26 +1680,26 @@ export function renderHome(containerEl) {
     const isFilteringByPos = filterCatalogByPos && posMatchingCourseIds !== null && (
       (posMovesSan !== null && posMovesSan.length > 0) || posMovesSan === null
     );
-    catalogCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'course' : 'courses'}`;
+    catalogCountEl.textContent = `${filtered.length} to choose from`;
     activePosPillEl.style.display = isFilteringByPos ? 'inline-flex' : 'none';
 
     if (!filtered.length) {
       if (sideFilter === 'custom' && customCount === 0) {
         gridEl.innerHTML = `
           <div class="or-empty-state">
-            <div style="font-size:2rem;margin-bottom:8px;">✨</div>
-            <h3 style="margin:0 0 6px;color:#fafafa;font-weight:900;">No custom courses yet</h3>
-            <p style="margin:0 0 16px;font-size:13.5px;">Import a PGN or public Lichess Study, build lines from scratch, or plug a gap in the Repertoire Tree to create your first custom course.</p>
-            <a class="or-act-primary" href="#/course-creator/new" style="display:inline-flex;padding:10px 18px;">Create Custom Course &rarr;</a>
+            <div style="font-size:2rem;margin-bottom:8px;"></div>
+            <h3 style="margin:0 0 6px;color:#1a1d16;font-weight:900;">You have not made a course yet</h3>
+            <p style="margin:0 0 16px;font-size:13.5px;">Make your own set of moves to learn.</p>
+            <a class="or-act-primary" href="#/course-creator/new" style="display:inline-flex;padding:10px 18px;">Make a course &rarr;</a>
           </div>
         `;
       } else {
         gridEl.innerHTML = `
           <div class="or-empty-state">
             <div style="font-size:2rem;margin-bottom:8px;">♟</div>
-            <h3 style="margin:0 0 6px;color:#fafafa;font-weight:900;">No courses match those filters</h3>
-            <p style="margin:0 0 16px;font-size:13.5px;">Try clearing your search query, style filter, or board position filter.</p>
-            <button type="button" id="or-reset-all-filters" class="or-btn-sm accent">Reset Filters</button>
+            <h3 style="margin:0 0 6px;color:#1a1d16;font-weight:900;">No openings found</h3>
+            <p style="margin:0 0 16px;font-size:13.5px;">Try a different name, or tap Show all.</p>
+            <button type="button" id="or-reset-all-filters" class="or-btn-sm accent">Show all openings</button>
           </div>
         `;
         const resetBtn = gridEl.querySelector('#or-reset-all-filters');
@@ -1834,46 +1736,32 @@ export function renderHome(containerEl) {
       );
       const masteredPct = st.total > 0 ? (st.mastered / st.total) * 100 : 0;
       const discoveredOnlyPct = st.total > 0 ? (Math.max(0, st.discovered - st.mastered) / st.total) * 100 : 0;
-      const primaryLabel = st.discovered > 0
-        ? `Continue (${st.discovered}/${st.total}) &rarr;`
-        : 'Start Learning &rarr;';
-      const badgeText = isCustom ? 'Custom' : (course.badge || 'Repertoire');
+      const primaryLabel = st.discovered > 0 ? 'Keep learning' : 'Start';
+      const plainLine = PLAIN_LINES[course.id] || 'Learn this opening move by move.';
+      const progressWords = st.discovered > 0
+        ? `You know ${st.discovered} of ${st.total} move lines`
+        : 'Not started yet';
+      const dots = Array.from({ length: Math.min(st.total, 14) }, (_, i) =>
+        `<span class="or-dot${i < st.discovered ? ' done' : ''}"></span>`).join('');
 
       return `
         <article class="or-course-card">
-          <a class="or-mini-board-wrap" href="#/opening/${escapeHtml(course.slug)}" aria-label="Open ${escapeHtml(course.title)}">
+          <div class="or-mini-board-wrap" aria-hidden="true">
             ${miniHtml}
-          </a>
+          </div>
           <div class="or-course-body">
             <div>
               <div class="or-course-top">
                 <h3 class="or-course-name">${escapeHtml(course.title)}</h3>
-                <span class="or-pill ${course.color === 'w' ? 'or-pill-white' : 'or-pill-black'}">
-                  <span class="or-side-dot ${course.color === 'w' ? 'w' : 'b'}"></span>
-                  ${course.color === 'w' ? 'White' : 'Black'}
-                </span>
-                <span class="or-pill ${getBadgeClass(course, isCustom)}">${escapeHtml(badgeText)}</span>
-                ${st.due > 0 ? `<span class="or-pill or-pill-due">🔔 ${st.due} due</span>` : ''}
+                ${st.due > 0 ? `<span class="or-pill or-pill-due">${st.due} to review</span>` : ''}
               </div>
-              <p class="or-course-desc" style="margin-top:6px;">${escapeHtml(course.description || 'Custom interactive opening repertoire.')}</p>
+              <p class="or-course-desc" style="margin-top:6px;">${escapeHtml(plainLine)}</p>
             </div>
-
-            <div style="display:flex;flex-direction:column;gap:7px;">
-              <div class="or-course-meta">
-                <span>${st.total} lines${course.style ? ` · ${escapeHtml(course.style)}` : ''}</span>
-                <span>
-                  <span style="color:#c4b5fd;">${st.discovered}</span>/${st.total} discovered ·
-                  <span style="color:#34d399;">${st.mastered}</span> mastered
-                </span>
-              </div>
-              <div class="or-mastery-track" role="progressbar" aria-valuenow="${Math.round(masteredPct + discoveredOnlyPct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Course mastery progress">
-                <div class="or-mastery-seg-mastered" style="width:${masteredPct}%;"></div>
-                <div class="or-mastery-seg-discovered" style="width:${discoveredOnlyPct}%;"></div>
-              </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="or-progress-words">${progressWords}</div>
+              <div class="or-dots" aria-hidden="true">${dots}</div>
               <div class="or-course-actions">
-                <a class="or-act-primary" href="#/opening/${escapeHtml(course.slug)}">${primaryLabel}</a>
-                <a class="or-act-soft" href="#/tree/${escapeHtml(course.slug)}" title="Interactive Visual Repertoire Tree & Coverage Gap Finder">🌳 Tree &amp; Gaps</a>
-                <a class="or-act-soft" href="#/openings/${escapeHtml(course.slug)}" title="Opening Guide, Traps & Grandmaster Model Games">📖 Guide &amp; Games</a>
+                <a class="or-act-primary or-start-btn" href="#/opening/${escapeHtml(course.slug)}" aria-label="${primaryLabel}: ${escapeHtml(course.title)}">${primaryLabel} &rarr;</a>
               </div>
             </div>
           </div>
@@ -1971,7 +1859,7 @@ export function renderHome(containerEl) {
         </button>
       `).join('');
     } else {
-      posNextMovesEl.innerHTML = `<span style="font-size:12.5px;color:#71717a;">No further OpenReps course continuations from this exact position. Explore Lichess stats below!</span>`;
+      posNextMovesEl.innerHTML = `<span style="font-size:12.5px;color:#5c6252;">No further OpenReps course continuations from this exact position. Explore Lichess stats below!</span>`;
     }
 
     if (matchingCourses.length) {
@@ -1992,16 +1880,16 @@ export function renderHome(containerEl) {
 
     // 2. Live Lichess Explorer Stats (guarded by async token)
     const token = ++explorerReqToken;
-    expContentEl.innerHTML = `<div style="font-size:12.5px;color:#71717a;padding:8px 0;">Querying Lichess Opening Explorer...</div>`;
+    expContentEl.innerHTML = `<div style="font-size:12.5px;color:#5c6252;padding:8px 0;">Querying Lichess Opening Explorer...</div>`;
     const data = await fetchOpeningExplorer(fen, { source: explorerSource, ratingBand: explorerRating });
     if (destroyed || token !== explorerReqToken) return;
 
     const openingBanner = data.opening
       ? `<div class="or-exp-eco"><span>${escapeHtml(data.opening.eco || '')}</span><span>${escapeHtml(data.opening.name || '')}</span><span style="opacity:0.65;font-weight:700;">· ${data.live ? 'Live' : 'Offline Book'}</span></div>`
-      : `<div style="font-size:11.5px;color:#71717a;margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : 'Offline Book Fallback'} · ${formatCompactCount(data.total)} games</div>`;
+      : `<div style="font-size:11.5px;color:#5c6252;margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : 'Offline Book Fallback'} · ${formatCompactCount(data.total)} games</div>`;
 
     if (!data.moves || !data.moves.length) {
-      expContentEl.innerHTML = `${openingBanner}<div style="font-size:12.5px;color:#71717a;">No database games found for this exact position.</div>`;
+      expContentEl.innerHTML = `${openingBanner}<div style="font-size:12.5px;color:#5c6252;">No database games found for this exact position.</div>`;
       return;
     }
 
@@ -2178,6 +2066,11 @@ export function renderHome(containerEl) {
 
   // Initial catalog render
   renderCourseCatalog();
+  if (isLearn) {
+    requestAnimationFrame(() => {
+      containerEl.querySelector('#or-learn')?.scrollIntoView({ block: 'start' });
+    });
+  }
 
   return function cleanup() {
     destroyed = true;

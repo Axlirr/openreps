@@ -7,7 +7,7 @@ import { parseRoute, onRouteChange, navigate } from './core/router.js';
 import { subscribe, getSettings } from './core/storage.js';
 import { Sound } from './core/sound.js';
 import { renderNavbar } from './components/navbar.js';
-import { openProfileModal, closeModal } from './components/modals.js';
+import { closeModal } from './components/modals.js';
 import { renderHome } from './views/home.js';
 import { renderTrainer } from './views/trainer.js';
 import { renderRepertoireTree } from './views/tree.js';
@@ -17,6 +17,7 @@ import { renderOpeningReview } from './views/opening-review.js';
 import { renderCourseCreator } from './views/course-creator.js';
 import { renderGuides } from './views/guides.js';
 import { renderLeaderboards } from './views/leaderboards.js';
+import { renderMore } from './views/more.js';
 
 const navbarRoot = document.getElementById('navbar-root');
 const progressBarRoot = document.getElementById('trainer-progress-bar-root');
@@ -35,10 +36,7 @@ function applyGlobalSettings() {
 }
 
 function renderChrome() {
-  renderNavbar(navbarRoot, currentRoute, {
-    onOpenProfile: () => openProfileModal(),
-    onOpenDueReview: () => navigate('/review'),
-  });
+  renderNavbar(navbarRoot, currentRoute);
 }
 
 function dispatchRoute(route) {
@@ -59,6 +57,10 @@ function dispatchRoute(route) {
 
   if (!first) {
     activeCleanup = renderHome(pageRoot, route);
+  } else if (first === 'learn') {
+    activeCleanup = renderHome(pageRoot, route);
+  } else if (first === 'more') {
+    activeCleanup = renderMore(pageRoot, route);
   } else if (first === 'opening' && second) {
     activeCleanup = renderTrainer(pageRoot, route);
   } else if (first === 'review') {

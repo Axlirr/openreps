@@ -1,5 +1,5 @@
 /**
- * OpenReps Rated Endgame Lab
+ * OpenReps RatedEndgames
  * Powered by curated theoretical endgames (650–1550+ Elo) & our in-browser PeSTO Engine.
  */
 
@@ -23,58 +23,59 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .eg-page { max-width: 1240px; margin: 0 auto; padding: 20px 20px 60px; color: var(--text-primary, #f4f4f5); }
+    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    .eg-page { max-width: 1240px; margin: 0 auto; padding: 20px 20px 60px; color: var(--text-primary, #1a1d16); }
     .eg-top-grid { display: grid; grid-template-columns: minmax(310px, 560px) minmax(320px, 1fr); gap: 22px; align-items: start; }
     @media (max-width: 960px) { .eg-top-grid { grid-template-columns: 1fr; } }
 
     .eg-board-col { display: flex; flex-direction: column; gap: 10px; }
     .eg-stage { display: flex; gap: 10px; align-items: stretch; }
-    .eg-eval-wrap { width: 34px; min-width: 34px; border-radius: 8px; overflow: hidden; background: #1f1f23; border: 1px solid rgba(255,255,255,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .eg-eval-wrap { width: 34px; min-width: 34px; border-radius: 8px; overflow: hidden; background: #efe8d8; border: 1px solid rgba(26,29,22,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .eg-eval-wrap.flipped { justify-content: flex-start; }
-    .eg-eval-fill { width: 100%; background: linear-gradient(180deg, #fafafa 0%, #e4e4e7 100%); transition: height 280ms cubic-bezier(.22,1,.36,1); }
-    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800; padding: 3px 1px; z-index: 2; }
-    .eg-eval-label.top { top: 2px; color: #f4f4f5; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
-    .eg-eval-label.bot { bottom: 2px; color: #09090b; }
+    .eg-eval-fill { width: 100%; background: #1a1d16;  }
+    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 800; padding: 3px 1px; z-index: 2; }
+    .eg-eval-label.top { top: 2px; color: #1a1d16; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+    .eg-eval-label.bot { bottom: 2px; color: #f4efe3; }
     .eg-board-box { flex: 1; min-width: 0; }
 
-    .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(24,24,27,0.88); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; font-size: 12px; color: #a1a1aa; }
+    .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(251,248,240,0.88); border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; font-size: 12px; color: #454a3e; }
     .eg-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
     .eg-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .eg-cap-adv { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: #a7f3d0; background: rgba(16,185,129,0.16); padding: 1px 6px; border-radius: 999px; }
+    .eg-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; color: #cfe0d2; background: rgba(30,107,74,0.16); padding: 1px 6px; border-radius: 999px; }
 
-    .eg-panel { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
-    .eg-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.07); }
-    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(139,92,246,0.2); border: 1px solid rgba(167,139,250,0.45); color: #ddd6fe; }
-    .eg-solved-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(16,185,129,0.14); border: 1px solid rgba(52,211,153,0.35); color: #6ee7b7; }
+    .eg-panel { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    .eg-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(26,29,22,0.07); }
+    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(30,77,56,0.2); border: 1px solid rgba(30,77,56,0.45); color: #dfe7d8; }
+    .eg-solved-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(30,107,74,0.14); border: 1px solid rgba(44,122,85,0.35); color: #1e6b4a; }
 
-    .eg-obj-card { background: #111114; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .eg-obj-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .eg-goal-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
-    .eg-goal-badge.win { background: rgba(250,204,21,0.15); border: 1px solid rgba(250,204,21,0.4); color: #fde047; }
-    .eg-goal-badge.draw { background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.4); color: #7dd3fc; }
+    .eg-goal-badge.win { background: rgba(150,105,15,0.15); border: 1px solid rgba(150,105,15,0.4); color: #7a5410; }
+    .eg-goal-badge.draw { background: rgba(61,95,125,0.15); border: 1px solid rgba(61,95,125,0.4); color: #2e4a63; }
 
-    .eg-status { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); }
-    .eg-status.win { background: rgba(16,185,129,0.16); border-color: rgba(52,211,153,0.45); color: #6ee7b7; }
-    .eg-status.loss { background: rgba(239,68,68,0.15); border-color: rgba(248,113,113,0.45); color: #fca5a5; }
-    .eg-status.thinking { background: rgba(139,92,246,0.14); border-color: rgba(167,139,250,0.4); color: #ddd6fe; }
+    .eg-status { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid rgba(26,29,22,0.08); background: rgba(26,29,22,0.04); }
+    .eg-status.win { background: rgba(30,107,74,0.16); border-color: rgba(44,122,85,0.45); color: #1e6b4a; }
+    .eg-status.loss { background: rgba(156,50,41,0.15); border-color: rgba(156,50,41,0.45); color: #8c2b23; }
+    .eg-status.thinking { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); color: #dfe7d8; }
 
-    .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.35); color: #cffafe; font-size: 12.5px; line-height: 1.5; }
-    .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: #09090b; border: 1px solid rgba(255,255,255,0.07); font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e4e4e7; line-height: 1.7; }
+    .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(46,106,115,0.1); border: 1px solid rgba(46,106,115,0.35); color: #e8f0f0; font-size: 12.5px; line-height: 1.5; }
+    .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #2c3026; line-height: 1.7; }
 
     .eg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .eg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: #27272a; color: #f4f4f5; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 140ms ease; }
-    .eg-btn:hover { background: #3f3f46; }
+    .eg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+    .eg-btn:hover { background: #8a8271; }
     .eg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .eg-btn.cyan { background: rgba(34,211,238,0.14); border-color: rgba(34,211,238,0.4); color: #67e8f9; }
-    .eg-btn.cyan:hover { background: rgba(34,211,238,0.24); }
-    .eg-btn.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-color: rgba(167,139,250,0.45); color: #fff; }
+    .eg-btn.cyan { background: rgba(46,106,115,0.14); border-color: rgba(46,106,115,0.4); color: #2e5a63; }
+    .eg-btn.cyan:hover { background: rgba(46,106,115,0.24); }
+    .eg-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.45); color: #fff; }
     .eg-btn.primary:hover { filter: brightness(1.08); }
 
     .eg-library { margin-top: 28px; }
     .eg-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; margin-top: 12px; }
-    .eg-lib-card { text-align: left; width: 100%; font-family: inherit; color: inherit; background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: all 140ms ease; display: flex; flex-direction: column; gap: 6px; }
-    .eg-lib-card:hover { border-color: rgba(139,92,246,0.5); transform: translateY(-1px); background: #1d1d22; }
-    .eg-lib-card.active { border-color: #8b5cf6; background: rgba(139,92,246,0.12); box-shadow: 0 0 0 1px rgba(139,92,246,0.35); }
-    .eg-lib-card.solved { border-color: rgba(16,185,129,0.35); }
+    .eg-lib-card { text-align: left; width: 100%; font-family: inherit; color: inherit; background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; display: flex; flex-direction: column; gap: 6px; }
+    .eg-lib-card:hover { border-color: rgba(30,77,56,0.5);  background: #efe8d8; }
+    .eg-lib-card.active { border-color: #1e4d38; background: rgba(30,77,56,0.12); box-shadow: none; }
+    .eg-lib-card.solved { border-color: rgba(30,107,74,0.35); }
   `;
   document.head.appendChild(style);
 }
@@ -116,7 +117,7 @@ function renderCapturedHtml(chess, sideColor, label) {
   const icons = captured.map((t) => getMiniPieceIcon(victimColor, t)).join('');
   return `
     <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-weight:800;color:#e4e4e7;">${escapeHtml(label)}</span>
+      <span style="font-weight:800;color:#2c3026;">${escapeHtml(label)}</span>
       <div class="eg-cap-pieces">${icons}</div>
     </div>
     ${adv > 0 ? `<span class="eg-cap-adv">+${adv}</span>` : '<span></span>'}
@@ -127,7 +128,7 @@ function formatEndgameMoveList(startFen, moveList) {
   if (!moveList.length) {
     const start = new Chess(startFen);
     const prefix = start.turn === 'b' ? `${start.fullmove}. ...` : `${start.fullmove}.`;
-    return `<span style="color:#71717a;">${prefix} Make your first move on the board.</span>`;
+    return `<span style="color:#5c6252;">${prefix} Make your first move on the board.</span>`;
   }
   const start = new Chess(startFen);
   const startIsBlack = start.turn === 'b';
@@ -137,9 +138,9 @@ function formatEndgameMoveList(startFen, moveList) {
     const mv = moveList[i];
     const moveNum = startNum + Math.floor((i + (startIsBlack ? 1 : 0)) / 2);
     if (mv.color === 'w') {
-      parts.push(`<span style="color:#71717a;">${moveNum}.</span> <strong>${escapeHtml(mv.san)}</strong>`);
+      parts.push(`<span style="color:#5c6252;">${moveNum}.</span> <strong>${escapeHtml(mv.san)}</strong>`);
     } else if (i === 0) {
-      parts.push(`<span style="color:#71717a;">${moveNum}. ...</span> <strong>${escapeHtml(mv.san)}</strong>`);
+      parts.push(`<span style="color:#5c6252;">${moveNum}. ...</span> <strong>${escapeHtml(mv.san)}</strong>`);
     } else {
       parts.push(`<strong>${escapeHtml(mv.san)}</strong>`);
     }
@@ -175,6 +176,7 @@ export function renderEndgames(containerEl, route) {
 
   containerEl.innerHTML = `
     <div class="eg-page">
+      <div class="page-intro"><a class="page-back" href="#/more">&larr; Back to More</a><h1 class="page-intro-title">Endgames</h1><p class="page-intro-line">Few pieces are left. Find the winning moves.</p></div>
       <div class="eg-top-grid">
         <!-- Left: Eval Bar + Material + Board -->
         <div class="eg-board-col">
@@ -197,8 +199,8 @@ export function renderEndgames(containerEl, route) {
       <!-- Bottom: Endgame Library Picker -->
       <div class="eg-library">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <h2 style="margin:0;font-size:18px;font-weight:900;">📚 Endgame Library (12 Curated Positions)</h2>
-          <span style="font-size:12.5px;color:#a1a1aa;">Master essential checkmates, pawn breakthroughs, Lucena & Philidor positions</span>
+          <h2 style="margin:0;font-size:18px;font-weight:900;">Pick an endgame</h2>
+          <span style="font-size:12.5px;color:#454a3e;">12 positions to practice</span>
         </div>
         <div class="eg-lib-grid" id="eg-lib-grid"></div>
       </div>
@@ -269,8 +271,8 @@ export function renderEndgames(containerEl, route) {
       checkSq: getCheckSquare(chess),
     });
     const oppColor = endgame.color === 'w' ? 'b' : 'w';
-    const oppLabel = `🤖 PeSTO Engine (${endgame.elo} Elo)`;
-    const meLabel = `👤 You (${endgame.color === 'w' ? 'White' : 'Black'})`;
+    const oppLabel = ` PeSTO Engine (${endgame.elo} Elo)`;
+    const meLabel = ` You (${endgame.color === 'w' ? 'White' : 'Black'})`;
     capTopEl.innerHTML = renderCapturedHtml(chess, oppColor, oppLabel);
     capBotEl.innerHTML = renderCapturedHtml(chess, endgame.color, meLabel);
   }
@@ -486,22 +488,22 @@ export function renderEndgames(containerEl, route) {
 
     if (status === 'thinking') {
       statusClass = 'thinking';
-      statusText = '🤖 PeSTO Engine is responding…';
+      statusText = ' PeSTO Engine is responding…';
     } else if (status === 'won') {
       statusClass = 'win';
-      statusText = `🏆 ${statusMsg}`;
+      statusText = ` ${statusMsg}`;
     } else if (status === 'lost') {
       statusClass = 'loss';
-      statusText = `❌ ${statusMsg}`;
+      statusText = ` ${statusMsg}`;
     }
 
     panelEl.innerHTML = `
       <div class="eg-header">
         <div style="display:flex;align-items:center;gap:8px;">
-          <h1 style="margin:0;font-size:20px;font-weight:900;">⚔️ Endgame Lab</h1>
+          <h1 style="margin:0;font-size:20px;font-weight:900;">Endgames</h1>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="eg-elo-pill">⚡ ${egState.elo} Elo</span>
+          <span class="eg-elo-pill"> ${egState.elo} Elo</span>
           <span class="eg-solved-pill">✓ ${solvedCount} / ${ENDGAMES.length} solved</span>
         </div>
       </div>
@@ -510,14 +512,14 @@ export function renderEndgames(containerEl, route) {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <span class="eg-goal-badge ${endgame.goal === 'draw' ? 'draw' : 'win'}">${escapeHtml(endgame.subtitle)}</span>
-            <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#a1a1aa;background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:999px;">${endgame.elo} Elo</span>
-            ${isSolved ? `<span style="font-size:11.5px;font-weight:800;color:#6ee7b7;">✓ Solved</span>` : ''}
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#454a3e;background:rgba(26,29,22,0.06);padding:3px 8px;border-radius:999px;">${endgame.elo} Elo</span>
+            ${isSolved ? `<span style="font-size:11.5px;font-weight:800;color:#1e6b4a;">✓ Solved</span>` : ''}
           </div>
-          <span style="font-size:12px;color:#71717a;">#${activeIdx + 1} of ${ENDGAMES.length}</span>
+          <span style="font-size:12px;color:#5c6252;">#${activeIdx + 1} of ${ENDGAMES.length}</span>
         </div>
 
         <h2 style="margin:0;font-size:19px;font-weight:900;">${escapeHtml(endgame.title)}</h2>
-        <p style="margin:0;font-size:13.5px;color:#d4d4d8;line-height:1.5;">${escapeHtml(endgame.description)}</p>
+        <p style="margin:0;font-size:13.5px;color:#454a3e;line-height:1.5;">${escapeHtml(endgame.description)}</p>
 
         <div class="eg-moves">${formatEndgameMoveList(endgame.fen, playedMoves)}</div>
 
@@ -525,19 +527,19 @@ export function renderEndgames(containerEl, route) {
           <span>${escapeHtml(statusText)}</span>
           ${
             lastDelta !== null
-              ? `<span style="font-family:'JetBrains Mono',monospace;font-weight:900;white-space:nowrap;">${lastDelta > 0 ? `+${lastDelta}` : lastDelta} Elo</span>`
+              ? `<span style="font-family:'IBM Plex Mono',monospace;font-weight:900;white-space:nowrap;">${lastDelta > 0 ? `+${lastDelta}` : lastDelta} Elo</span>`
               : ''
           }
         </div>
 
-        ${hintBannerText ? `<div class="eg-hint-box">💡 ${hintBannerText}</div>` : ''}
+        ${hintBannerText ? `<div class="eg-hint-box"> ${hintBannerText}</div>` : ''}
       </div>
 
       <div class="eg-actions">
-        <button class="eg-btn cyan" id="eg-btn-hint" ${status !== 'playing' ? 'disabled' : ''}>💡 Engine Hint</button>
+        <button class="eg-btn cyan" id="eg-btn-hint" ${status !== 'playing' ? 'disabled' : ''}> Engine Hint</button>
         <button class="eg-btn" id="eg-btn-retry">↻ Retry</button>
         <button class="eg-btn primary" id="eg-btn-next" style="margin-left:auto;">Next Endgame →</button>
-        <button class="eg-btn" id="eg-btn-analyze" title="Inspect position in Analysis Board">🔬 Analyze</button>
+        <button class="eg-btn" id="eg-btn-analyze" title="Inspect position in Analysis Board"> Analyze</button>
       </div>
     `;
 
@@ -559,12 +561,12 @@ export function renderEndgames(containerEl, route) {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <span class="eg-goal-badge ${eg.goal === 'draw' ? 'draw' : 'win'}" style="font-size:10.5px;padding:2px 7px;">${escapeHtml(eg.subtitle)}</span>
             <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#a1a1aa;">${eg.elo}</span>
-              ${solved ? `<span style="color:#34d399;font-weight:900;font-size:13px;" title="Solved">✓</span>` : ''}
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#454a3e;">${eg.elo}</span>
+              ${solved ? `<span style="color:#2c7a55;font-weight:900;font-size:13px;" title="Solved">✓</span>` : ''}
             </div>
           </div>
-          <div style="font-size:14px;font-weight:800;color:#f4f4f5;">${escapeHtml(eg.title)}</div>
-          <div style="font-size:12px;color:#a1a1aa;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(eg.description)}</div>
+          <div style="font-size:14px;font-weight:800;color:#1a1d16;">${escapeHtml(eg.title)}</div>
+          <div style="font-size:12px;color:#454a3e;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(eg.description)}</div>
         </button>
       `;
     }).join('');
