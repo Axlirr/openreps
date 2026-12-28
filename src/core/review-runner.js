@@ -9,11 +9,11 @@
  * reviewData without re-running the engine.
  */
 
-import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261228-chessrank3';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank3';
-import { classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank3';
-import { analyzeOptions, ENGINE_PRESETS } from './engine-presets.js?v=20261228-chessrank3';
-import { getSettings } from './storage.js?v=20261228-chessrank3';
+import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261228-chessrank4';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank4';
+import { classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank4';
+import { analyzeOptions, ENGINE_PRESETS } from './engine-presets.js?v=20261228-chessrank4';
+import { getSettings } from './storage.js?v=20261228-chessrank4';
 
 const PRESETS = new Set(['fast', 'balanced', 'deep']);
 

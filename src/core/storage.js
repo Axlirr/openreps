@@ -3,8 +3,9 @@
  * Supports full JSON export/import backup — zero mandatory accounts or paywalls.
  */
 
-import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank3';
-import { exportSavedGames, importSavedGames } from './games-store.js?v=20261228-chessrank3';
+import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank4';
+import { exportSavedGames, importSavedGames } from './games-store.js?v=20261228-chessrank4';
+import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js?v=20261228-chessrank4';
 
 const STORAGE_KEY = 'openreps_state_v1';
 
@@ -355,7 +356,7 @@ export function deleteCustomCourse(courseId) {
 
 export function exportAllData() {
   // Saved games live in their own store; ride along in the backup.
-  return JSON.stringify({ ...state, savedGames: exportSavedGames() }, null, 2);
+  return JSON.stringify({ ...state, savedGames: exportSavedGames(), blunderPuzzles: exportBlunderPuzzles() }, null, 2);
 }
 
 export function importAllData(jsonStr) {
@@ -366,7 +367,7 @@ export function importAllData(jsonStr) {
   const base = createEmptyState();
   // Saved games merge into their own store below; keep them out of the
   // main state blob so it never carries a stale duplicate library.
-  const { savedGames, ...rest } = parsed;
+  const { savedGames, blunderPuzzles, ...rest } = parsed;
   state = {
     ...base,
     ...rest,
@@ -384,6 +385,13 @@ export function importAllData(jsonStr) {
       importSavedGames(savedGames);
     } catch {
       // Main import already succeeded; ignore games merge failure.
+    }
+  }
+  if (blunderPuzzles !== undefined) {
+    try {
+      importBlunderPuzzles(blunderPuzzles);
+    } catch {
+      // Main import already succeeded; ignore puzzle merge failure.
     }
   }
   return state;

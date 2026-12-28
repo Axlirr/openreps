@@ -32,6 +32,13 @@
       exportSavedGames, importSavedGames, MAX_SAVED_GAMES,
     } from '../src/core/games-store.js';
     import { storedReviewFromData, reviewDataFromStored } from '../src/core/review-runner.js';
+    import { computeReport, phaseErrorsForGame } from '../src/core/report-stats.js';
+    import {
+      setPuzzlesStorageForTests, resetPuzzlesCacheForTests, extractPuzzlesFromGame,
+      syncBlunderPuzzlesFromGames, dueBlunderPuzzles, gradeBlunderPuzzle,
+      blunderPuzzleCounts, MAX_BLUNDER_PUZZLES,
+    } from '../src/core/blunder-puzzles.js';
+    import { Rating as FsrsRating } from '../src/core/fsrs.js';
 
     const logEl = document.getElementById('log');
     const summaryEl = document.getElementById('summary');
@@ -273,6 +280,109 @@
         'Reviewed games survive cap pruning ahead of unreviewed ones');
       setGamesStorageForTests(null);
       resetGamesCacheForTests();
+    }
+
+
+    // 10. Report stats + blunder puzzles (Phase 3)
+    {
+      const now = Date.now();
+      const mkGame = (i, outcome, acc, rating, opening, userColor = 'w') => ({
+        id: `fixture:${i}`, source: 'pgn',
+        white: userColor === 'w' ? 'Me' : `Opp ${i}`,
+        black: userColor === 'w' ? `Opp ${i}` : 'Me',
+        whiteRating: userColor === 'w' ? rating : rating + 100,
+        blackRating: userColor === 'w' ? rating + 100 : rating,
+        result: outcome === 'win' ? (userColor === 'w' ? '1-0' : '0-1') : (userColor === 'w' ? '0-1' : '1-0'),
+        outcome, userColor,
+        dateTs: now - i * 86400000,
+        timeClass: 'blitz', timeControl: 'Blitz 5+0',
+        openingName: opening, openingEco: 'C50',
+        pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 1-0',
+        review: {
+          whiteAcc: userColor === 'w' ? acc : 80,
+          blackAcc: userColor === 'b' ? acc : 80,
+          counts: {
+            w: { brilliant: 0, best: 1, good: 0, inaccuracy: 1, mistake: 1, blunder: 1 },
+            b: { brilliant: 0, best: 1, good: 1, inaccuracy: 0, mistake: 1, blunder: 0 },
+          },
+          reviewedAt: now, preset: 'balanced',
+          evals: [0, 0, 0, -300, 0, -150, 0],
+          moves: [
+            { san: 'e4', bestSan: 'e4', bestUci: 'e2e4', bestPv: ['e4'], grade: 'best', cpl: 0 },
+            { san: 'e5', bestSan: 'e5', bestUci: 'e7e5', bestPv: ['e5'], grade: 'best', cpl: 0 },
+            { san: 'Nf3', bestSan: 'd4', bestUci: 'd2d4', bestPv: ['d4', 'exd4'], grade: 'blunder', cpl: 320 },
+            { san: 'Nc6', bestSan: 'Nf6', bestUci: 'g8f6', bestPv: ['Nf6'], grade: 'mistake', cpl: 140 },
+            { san: 'Bc4', bestSan: 'd4', bestUci: 'd2d4', bestPv: ['d4'], grade: 'mistake', cpl: 150 },
+            { san: 'Bc5', bestSan: 'Bc5', bestUci: 'f8c5', bestPv: ['Bc5'], grade: 'good', cpl: 10 },
+          ],
+        },
+      });
+      const fixture = [
+        mkGame(1, 'win', 55, 1500, 'Italian Game'),
+        mkGame(2, 'loss', 60, 1520, 'Italian Game'),
+        mkGame(3, 'win', 50, 1540, 'Italian Game'),
+        mkGame(4, 'loss', 85, 1560, 'Sicilian Defense', 'b'),
+        mkGame(5, 'loss', 90, 1580, 'Sicilian Defense', 'b'),
+        mkGame(6, 'loss', 70, 1600, 'Sicilian Defense', 'b'),
+      ];
+      const report = computeReport(fixture, { now });
+      assert(report.total === 6 && report.reviewed === 6 && Math.abs(report.overview.scorePct - 100 / 3) < 0.01,
+        `Report overview aggregates score (got ${report.overview.scorePct?.toFixed(1)}%)`);
+      assert(report.accuracyTrend.length === 6 && Math.abs(report.avgAccuracy - 410 / 6) < 0.01,
+        'Report accuracy trend uses the user side of each review');
+      assert(report.ratingTrend.length === 1 && report.ratingTrend[0].points.length === 6,
+        'Report rating trend groups by time class with enough points');
+      assert(report.openings.rows.length === 2 && report.openings.best.name.includes('Italian')
+        && report.openings.worst.name.includes('Sicilian'),
+        'Report openings respect the minimum sample and rank best/worst');
+      assert(report.splits.color.white.games === 3 && report.splits.color.black.games === 3
+        && report.splits.opponentStrength.higher.games === 6,
+        'Report splits cover colour and opponent strength');
+      assert(report.errors.totals.blunder === 3 && report.errors.totals.mistake === 6,
+        `Report error totals count only the user colour (blunders ${report.errors.totals.blunder})`);
+      const phases = phaseErrorsForGame(fixture[0]);
+      assert(phases && phases.opening.moves === 3 && phases.opening.blunder === 1
+        && phases.middlegame.moves === 0 && phases.endgame.moves === 0,
+        'Phase split puts moves 1-10 in the opening');
+      const filtered = computeReport(fixture, { now, periodDays: 3 });
+      assert(filtered.total === 3, `Report period filter narrows games (got ${filtered.total})`);
+      assert(Array.isArray(report.trainingFocus) && report.trainingFocus.length >= 1
+        && report.trainingFocus.every((f) => f.text && f.href),
+        'Training focus derives takeaways with links from real aggregates');
+
+      // Puzzle extraction: user colour only, mistake+blunder only.
+      const whitePuzzles = extractPuzzlesFromGame(fixture[0]);
+      assert(whitePuzzles.length === 2 && whitePuzzles[0].playedSan === 'Nf3'
+        && whitePuzzles[0].bestUci === 'd2d4' && whitePuzzles[0].fen.includes(' w '),
+        `Puzzle extraction takes user mistakes/blunders with position (got ${whitePuzzles.length})`);
+      const blackPuzzles = extractPuzzlesFromGame(fixture[3]);
+      assert(blackPuzzles.length === 1 && blackPuzzles[0].playedSan === 'Nc6'
+        && blackPuzzles[0].userColor === 'b',
+        'Puzzle extraction respects the user colour as Black');
+
+      const mem = new Map();
+      setPuzzlesStorageForTests({
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+        removeItem: (k) => mem.delete(k),
+      });
+      resetPuzzlesCacheForTests();
+      const sync1 = syncBlunderPuzzlesFromGames(fixture, now);
+      const sync2 = syncBlunderPuzzlesFromGames(fixture, now);
+      assert(sync1.added === 9 && sync2.added === 0 && blunderPuzzleCounts(now).total === 9,
+        `Puzzle queue dedupes by game+ply (added ${sync1.added}, then ${sync2.added})`);
+      assert(dueBlunderPuzzles(now).length === 9, 'New puzzles are due immediately');
+      const firstDue = dueBlunderPuzzles(now)[0];
+      const graded = gradeBlunderPuzzle(firstDue.id, FsrsRating.Good, { solved: true, now });
+      assert(graded.ok && graded.puzzle.card.due > now && graded.puzzle.solves === 1
+        && dueBlunderPuzzles(now).length === 8,
+        'FSRS grading reschedules a solved puzzle out of the due queue');
+      const again = gradeBlunderPuzzle(dueBlunderPuzzles(now)[0].id, FsrsRating.Again, { solved: false, now });
+      assert(again.ok && again.puzzle.card.due <= now + 10 * 60 * 1000,
+        'FSRS Again brings a failed puzzle back within minutes');
+      assert(MAX_BLUNDER_PUZZLES === 500, 'Puzzle queue cap is 500');
+      setPuzzlesStorageForTests(null);
+      resetPuzzlesCacheForTests();
     }
 
     window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };

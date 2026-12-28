@@ -13,9 +13,9 @@ import {
   resetCourseProgress,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261228-chessrank3';
-import { getDepthCounts } from '../data/courses.js?v=20261228-chessrank3';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank3';
+} from '../core/storage.js?v=20261228-chessrank4';
+import { getDepthCounts } from '../data/courses.js?v=20261228-chessrank4';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank4';
 
 // Swatch squares approximate each board theme (real square colours live in
 // tokens.css); these literals are swatch data, not UI colours.

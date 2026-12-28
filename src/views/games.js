@@ -17,11 +17,12 @@ import {
   saveGameReview,
   deleteSavedGame,
   gamesFromPgnText,
-} from '../core/games-store.js?v=20261228-chessrank3';
-import { reviewPgnGame, currentEnginePreset } from '../core/review-runner.js?v=20261228-chessrank3';
-import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261228-chessrank3';
-import { getState, getSettings, updateProfile } from '../core/storage.js?v=20261228-chessrank3';
-import { showToast } from '../components/modals.js?v=20261228-chessrank3';
+} from '../core/games-store.js?v=20261228-chessrank4';
+import { reviewPgnGame, currentEnginePreset } from '../core/review-runner.js?v=20261228-chessrank4';
+import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261228-chessrank4';
+import { getState, getSettings, updateProfile } from '../core/storage.js?v=20261228-chessrank4';
+import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js?v=20261228-chessrank4';
+import { showToast } from '../components/modals.js?v=20261228-chessrank4';
 
 const STYLE_ID = 'or-view-games-css';
 const IMPORT_COUNTS = [10, 25, 50, 100];
@@ -335,6 +336,7 @@ export function renderGames(containerEl, route) {
       <p class="gm-sub">Bring in games you played, then review them here to see
         where they went right and where they went wrong.</p>
       <p class="gm-counts" id="gm-counts"></p>
+      <div id="gm-report-links"></div>
 
       <section class="gm-card" aria-labelledby="gm-import-title">
         <h2 id="gm-import-title">Import your games</h2>
@@ -465,6 +467,15 @@ export function renderGames(containerEl, route) {
     countsEl.textContent = counts.total
       ? `${counts.total} game${counts.total === 1 ? '' : 's'} saved · ${counts.reviewed} reviewed`
       : 'No games saved yet. Import some below to get started.';
+    const linksEl = containerEl.querySelector('#gm-report-links');
+    if (linksEl) {
+      linksEl.innerHTML = counts.reviewed > 0
+        ? `<div class="gm-btn-row" style="margin:0 0 18px;">
+             <a class="gm-btn" href="#/report">My games report</a>
+             <a class="gm-btn" href="#/blunder-puzzles">Blunder puzzles</a>
+           </div>`
+        : '';
+    }
     return counts;
   }
 
@@ -768,6 +779,10 @@ export function renderGames(containerEl, route) {
           continue;
         }
         const saved = saveGameReview(game.id, result.storedReview);
+        if (saved?.ok && saved.game) {
+          // Mistakes/blunders from this review join the puzzle queue.
+          try { syncBlunderPuzzlesFromGames([saved.game]); } catch { /* best-effort */ }
+        }
         if (!saved?.ok) {
           saveError = errorText(saved?.error) || 'storage is full';
           break;

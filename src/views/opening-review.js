@@ -4,17 +4,17 @@
  * & our PeSTO engine, surfacing Win/Draw/Loss opening cards, exact deviations, & 1-click Custom Drill Courses!
  */
 
-import { Chess, START_FEN, parsePgnGames } from '../core/chess.js?v=20261228-chessrank3';
-import { getAllCourses } from '../data/courses.js?v=20261228-chessrank3';
-import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261228-chessrank3';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank3';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank3';
-import { classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank3';
-import { getState, getSettings, updateProfile, saveCustomCourse } from '../core/storage.js?v=20261228-chessrank3';
-import { navigate } from '../core/router.js?v=20261228-chessrank3';
-import { Sound } from '../core/sound.js?v=20261228-chessrank3';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank3';
-import { showToast } from '../components/modals.js?v=20261228-chessrank3';
+import { Chess, START_FEN, parsePgnGames } from '../core/chess.js?v=20261228-chessrank4';
+import { getAllCourses } from '../data/courses.js?v=20261228-chessrank4';
+import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261228-chessrank4';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank4';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank4';
+import { classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank4';
+import { getState, getSettings, updateProfile, saveCustomCourse } from '../core/storage.js?v=20261228-chessrank4';
+import { navigate } from '../core/router.js?v=20261228-chessrank4';
+import { Sound } from '../core/sound.js?v=20261228-chessrank4';
+import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
+import { showToast } from '../components/modals.js?v=20261228-chessrank4';
 
 const STYLE_ID = 'or-view-opening-review-css';
 

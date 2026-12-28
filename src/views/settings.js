@@ -14,11 +14,11 @@ import {
   updateProfile,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261228-chessrank3';
-import { Sound } from '../core/sound.js?v=20261228-chessrank3';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank3';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank3';
-import { showToast } from '../components/modals.js?v=20261228-chessrank3';
+} from '../core/storage.js?v=20261228-chessrank4';
+import { Sound } from '../core/sound.js?v=20261228-chessrank4';
+import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank4';
+import { showToast } from '../components/modals.js?v=20261228-chessrank4';
 
 const STYLE_ID = 'or-view-settings-css';
 

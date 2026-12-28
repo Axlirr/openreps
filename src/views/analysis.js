@@ -8,23 +8,24 @@
  * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank3';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank3';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank3';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank3';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank3';
-import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank3';
-import { Sound } from '../core/sound.js?v=20261228-chessrank3';
-import { navigate } from '../core/router.js?v=20261228-chessrank3';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank3';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank3';
-import { showToast } from '../components/modals.js?v=20261228-chessrank3';
-import { getSavedGame, saveGameReview } from '../core/games-store.js?v=20261228-chessrank3';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank4';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank4';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank4';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank4';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank4';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank4';
+import { Sound } from '../core/sound.js?v=20261228-chessrank4';
+import { navigate } from '../core/router.js?v=20261228-chessrank4';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank4';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank4';
+import { showToast } from '../components/modals.js?v=20261228-chessrank4';
+import { getSavedGame, saveGameReview } from '../core/games-store.js?v=20261228-chessrank4';
+import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js?v=20261228-chessrank4';
 import {
   reviewDataFromStored,
   storedReviewFromData,
   currentEnginePreset,
-} from '../core/review-runner.js?v=20261228-chessrank3';
+} from '../core/review-runner.js?v=20261228-chessrank4';
 
 const SAMPLE_GAMES = [
   {
@@ -1343,6 +1344,10 @@ export function renderAnalysis(containerEl, route) {
         if (!stored) throw new Error('that review data is invalid');
         const result = saveGameReview(savedGameId, stored);
         savedOk = !!result?.ok;
+        if (savedOk && result.game) {
+          // Mistakes/blunders from this review join the puzzle queue.
+          try { syncBlunderPuzzlesFromGames([result.game]); } catch { /* best-effort */ }
+        }
         if (savedOk) {
           savedReviewMeta = result.game?.review || stored;
           if (savedGame) savedGame.review = savedReviewMeta;

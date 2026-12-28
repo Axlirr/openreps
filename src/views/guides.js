@@ -6,16 +6,16 @@
  *                        Interactive Model Game Player ("Guess-the-Master's-Move" Quiz), & Variations directory.
  */
 
-import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank3';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank3';
-import { getGuideForCourse } from '../data/guides.js?v=20261228-chessrank3';
-import { getModelGamesForCourse } from '../data/model-games.js?v=20261228-chessrank3';
-import { getSettings, subscribe } from '../core/storage.js?v=20261228-chessrank3';
-import { Sound } from '../core/sound.js?v=20261228-chessrank3';
-import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank3';
-import { navigate } from '../core/router.js?v=20261228-chessrank3';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank3';
-import { showToast } from '../components/modals.js?v=20261228-chessrank3';
+import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank4';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank4';
+import { getGuideForCourse } from '../data/guides.js?v=20261228-chessrank4';
+import { getModelGamesForCourse } from '../data/model-games.js?v=20261228-chessrank4';
+import { getSettings, subscribe } from '../core/storage.js?v=20261228-chessrank4';
+import { Sound } from '../core/sound.js?v=20261228-chessrank4';
+import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank4';
+import { navigate } from '../core/router.js?v=20261228-chessrank4';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
+import { showToast } from '../components/modals.js?v=20261228-chessrank4';
 
 const STYLE_ID = 'or-view-guides-css';
 

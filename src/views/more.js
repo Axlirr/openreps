@@ -10,18 +10,18 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js?v=20261228-chessrank3';
-import { openProfileModal } from '../components/modals.js?v=20261228-chessrank3';
-import { savedGamesCounts } from '../core/games-store.js?v=20261228-chessrank3';
+} from '../core/storage.js?v=20261228-chessrank4';
+import { openProfileModal } from '../components/modals.js?v=20261228-chessrank4';
+import { savedGamesCounts } from '../core/games-store.js?v=20261228-chessrank4';
+import { blunderPuzzleCounts } from '../core/blunder-puzzles.js?v=20261228-chessrank4';
 
 const STYLE_ID = 'or-view-more-css';
 
-// Note on "Blunder puzzles": the trainer forces global review (#/review)
-// into practice mode and ignores ?mode= there, so this row links to Review
-// and says so plainly instead of pretending to open a puzzle mode.
 // "My games" and "Game review" both open the saved-games page: one is the
-// import/list door, the other the review door. Counts are real, read from
-// the games store; when nothing is saved yet the line says what to do.
+// import/list door, the other the review door. "My games report" is the
+// Phase 3 stats page; "Blunder puzzles" is the real puzzle queue built
+// from reviewed games. Counts are real, read from the stores; when
+// nothing is saved yet the line says what to do.
 function buildRows() {
   let counts = { total: 0, reviewed: 0, unreviewed: 0 };
   try { counts = savedGamesCounts() || counts; } catch { /* store unavailable */ }
@@ -29,8 +29,15 @@ function buildRows() {
     ? `${counts.total} game${counts.total === 1 ? '' : 's'} saved · ${counts.reviewed} reviewed`
     : 'Import your chess.com or lichess games and review them here.';
   const reportLine = counts.reviewed > 0
-    ? `Your streaks, best scores, and how much you have learned · ${counts.reviewed} game${counts.reviewed === 1 ? '' : 's'} reviewed so far.`
-    : 'Your streaks, best scores, and how much you have learned. Only your own numbers.';
+    ? `Accuracy trend, best and weakest openings, error patterns · ${counts.reviewed} game${counts.reviewed === 1 ? '' : 's'} reviewed.`
+    : 'Accuracy trend, openings and error patterns from your reviewed games.';
+  let puzzleCounts = { total: 0, due: 0 };
+  try { puzzleCounts = blunderPuzzleCounts() || puzzleCounts; } catch { /* store unavailable */ }
+  const puzzleLine = puzzleCounts.due > 0
+    ? `${puzzleCounts.due} puzzle${puzzleCounts.due === 1 ? '' : 's'} due now, from your own mistakes.`
+    : puzzleCounts.total > 0
+      ? `${puzzleCounts.total} puzzle${puzzleCounts.total === 1 ? '' : 's'} from your own mistakes. None due right now.`
+      : 'Find the best move in positions where you blundered. Review games to build the queue.';
   return [
     {
       href: '#/games',
@@ -45,16 +52,16 @@ function buildRows() {
       line: 'Review your saved games move by move and see your accuracy for each one.',
     },
     {
-      href: '#/insights',
+      href: '#/report',
       glyph: '♚',
       title: 'My games report',
       line: reportLine,
     },
     {
-      href: '#/review',
+      href: '#/blunder-puzzles',
       glyph: '♟',
       title: 'Blunder puzzles',
-      line: 'Opens Review: practise the moves you missed until they stick.',
+      line: puzzleLine,
     },
     {
       href: '#/analysis',
