@@ -69,3 +69,12 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   *Why:* Ono reported the direction dots were not visible on the live
   board — pale cream dots on cream squares, a leftover from the old
   dark theme. Any board overlay must be checked on both square colours.
+- **2026-12-28** — Board geometry is Lichess/chessground-style (their
+  code is GPL-3.0, so architecture only, no copied code — repo stays
+  MIT): square aspect-ratio frame with NO padding, grid absolutely
+  filling it, pieces/markers absolutely positioned in squares, legal
+  dots ABOVE the arrow layer. *Why:* Ono's iPhone screenshot showed
+  the bottom rank clipped (padding + aspect-ratio + height:100% grid
+  overflows on iOS Safari) and the destination dot hidden under the
+  hint arrow. Bump the CSS ?v= in index.html on board changes so
+  phones don't serve stale board CSS.

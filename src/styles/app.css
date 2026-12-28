@@ -1006,25 +1006,27 @@ body.zen-mode .zen-exit-btn {
   box-shadow: var(--shadow-board);
   border: 2px solid rgba(26, 29, 22, 0.1);
   background: var(--sq-dark);
+  /* Lichess/chessground-style square container: NO padding inside the
+     aspect-ratio box. Padding here made the inner grid overflow and
+     clip the bottom rank on iOS Safari. */
+  padding: 0;
+  box-sizing: border-box;
 }
 
 .chessboard {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   touch-action: none;
 }
 
 .cb-square {
   position: relative;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  overflow: visible;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .cb-square.light {
@@ -1142,12 +1144,9 @@ body.zen-mode .zen-exit-btn {
 
 /* Pieces */
 .cb-piece {
-  position: relative;
+  position: absolute;
+  inset: 5%;
   z-index: 3;
-  width: 88%;
-  height: 88%;
-  display: grid;
-  place-items: center;
   pointer-events: none;
   transition: opacity 220ms var(--ease-out), transform 180ms var(--ease-out);
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.32));
@@ -1167,6 +1166,7 @@ body.zen-mode .zen-exit-btn {
 }
 
 .chess-piece-svg {
+  display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -1193,9 +1193,11 @@ body.zen-mode .zen-exit-btn {
    Dark ink-green core + cream halo: visible on cream and on green. */
 .cb-legal-dot {
   position: absolute;
-  z-index: 4;
-  width: 34%;
-  height: 34%;
+  left: 31%;
+  top: 31%;
+  z-index: 7;
+  width: 38%;
+  height: 38%;
   border-radius: 50%;
   background: rgba(16, 43, 31, 0.88);
   box-shadow:
@@ -1215,7 +1217,7 @@ body.zen-mode .zen-exit-btn {
    over a piece on either square colour. */
 .cb-legal-capture {
   position: absolute;
-  z-index: 4;
+  z-index: 7;
   inset: 3px;
   border-radius: 50%;
   border: 6px solid rgba(140, 43, 35, 0.95);
@@ -3115,7 +3117,7 @@ input[type="email"], input[type="url"], select, textarea {
 /* ---------- Board: the hero, framed like a club board ---------- */
 .chessboard-frame {
   background: var(--ink); border: 3px solid var(--ink); border-radius: 6px;
-  padding: 10px; box-shadow: var(--shadow-board);
+  padding: 0; box-shadow: var(--shadow-board);
 }
 .chessboard { border-radius: 2px; overflow: hidden; }
 .cb-coord { font-family: var(--font-mono); font-weight: 600; }
@@ -3211,7 +3213,7 @@ input[type="email"], input[type="url"], select, textarea {
   .btn-sm, .btn-xs { min-height: 48px; }
   .container, .page, .page-wide { padding: 16px 14px 40px; }
   h1 { font-size: 2rem; }
-  .chessboard-frame { padding: 6px; border-width: 2px; }
+  .chessboard-frame { padding: 0; border-width: 2px; }
   .modal-panel { border-radius: 10px 10px 0 0; }
 }
 @media (max-width: 420px) {
