@@ -4,7 +4,7 @@
  * 2-Column Interactive Course Catalog, Platform Highlights, Opening Chip Cloud, FAQ & Footer.
  */
 
-import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
+import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261228-chessrank2';
 import {
   getState,
   getSettings,
@@ -14,16 +14,16 @@ import {
   getCourseStats,
   getTotalDueCount,
   getLastActiveCourseId,
-} from '../core/storage.js?v=20261228-chessrank1';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank1';
-import { Sound } from '../core/sound.js?v=20261228-chessrank1';
+} from '../core/storage.js?v=20261228-chessrank2';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank2';
+import { Sound } from '../core/sound.js?v=20261228-chessrank2';
 import {
   getAllCourses,
   getCourseBySlug,
   searchCoursesByPosition,
-} from '../data/courses.js?v=20261228-chessrank1';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank1';
-import { showToast } from '../components/modals.js?v=20261228-chessrank1';
+} from '../data/courses.js?v=20261228-chessrank2';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank2';
+import { showToast } from '../components/modals.js?v=20261228-chessrank2';
 
 const HUB_STYLE_ID = 'openreps-home-hub-styles';
 

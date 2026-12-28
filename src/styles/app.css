@@ -789,7 +789,10 @@ body.zen-mode .zen-exit-btn {
 
 /* Segmented Controls */
 .segmented {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
   align-items: center;
   gap: 3px;
   padding: 3px;
@@ -799,6 +802,9 @@ body.zen-mode .zen-exit-btn {
 }
 
 .seg-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1598,11 +1604,14 @@ body.zen-mode .zen-exit-btn {
 
 .theme-swatches {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
   gap: 8px;
 }
 
 .theme-swatch {
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3601,8 +3610,8 @@ select:disabled, input:disabled, textarea:disabled { color: var(--ink-muted); }
   font-size: 0.74rem;
   font-weight: 700;
   background: var(--green-soft);
-  color: var(--green-ink);
-  border: 1px solid var(--green);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
 }
 .or-hero-ctas {
   display: flex;
@@ -3662,7 +3671,7 @@ select:disabled, input:disabled, textarea:disabled { color: var(--ink-muted); }
   color: var(--ink-soft);
 }
 .or-hero-try-link {
-  color: var(--green-deep);
+  color: var(--accent);
   font-weight: 800;
   text-decoration: underline;
 }

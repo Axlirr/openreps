@@ -3,17 +3,17 @@
  * Powered by curated theoretical endgames (650–1550+ Elo) & our in-browser PeSTO Engine.
  */
 
-import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
-import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank1';
-import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261228-chessrank1';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank1';
-import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js?v=20261228-chessrank1';
-import { Sound } from '../core/sound.js?v=20261228-chessrank1';
-import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank1';
-import { navigate } from '../core/router.js?v=20261228-chessrank1';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank1';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank1';
-import { showToast } from '../components/modals.js?v=20261228-chessrank1';
+import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank2';
+import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank2';
+import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261228-chessrank2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank2';
+import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js?v=20261228-chessrank2';
+import { Sound } from '../core/sound.js?v=20261228-chessrank2';
+import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank2';
+import { navigate } from '../core/router.js?v=20261228-chessrank2';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank2';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank2';
+import { showToast } from '../components/modals.js?v=20261228-chessrank2';
 
 const PURE_CHECKMATE_IDS = new Set(['eg-1', 'eg-2', 'eg-8']);
 const STYLE_ID = 'or-view-endgames-css';

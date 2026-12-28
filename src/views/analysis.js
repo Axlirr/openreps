@@ -8,17 +8,17 @@
  * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank1';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank1';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank1';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank1';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank1';
-import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank1';
-import { Sound } from '../core/sound.js?v=20261228-chessrank1';
-import { navigate } from '../core/router.js?v=20261228-chessrank1';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank1';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank1';
-import { showToast } from '../components/modals.js?v=20261228-chessrank1';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank2';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank2';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank2';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank2';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank2';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank2';
+import { Sound } from '../core/sound.js?v=20261228-chessrank2';
+import { navigate } from '../core/router.js?v=20261228-chessrank2';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank2';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank2';
+import { showToast } from '../components/modals.js?v=20261228-chessrank2';
 
 const SAMPLE_GAMES = [
   {

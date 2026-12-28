@@ -142,7 +142,7 @@
   /* Legacy primary + family aliases (follow accent / semantics) */
   --green: var(--accent-strong);
   --green-deep: var(--accent-strong-hover);
-  --green-ink: var(--accent-deep);
+  --green-ink: var(--accent); /* text on --green-soft: accent flips per theme, accent-deep does not */
   --green-soft: var(--accent-soft);
   --violet: var(--accent-strong);
   --violet-light: var(--accent);

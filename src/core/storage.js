@@ -3,7 +3,7 @@
  * Supports full JSON export/import backup — zero mandatory accounts or paywalls.
  */
 
-import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank1';
+import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank2';
 
 const STORAGE_KEY = 'openreps_state_v1';
 

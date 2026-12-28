@@ -3,25 +3,25 @@
  * Application Bootstrap & SPA Router Dispatcher
  */
 
-import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261228-chessrank1';
+import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261228-chessrank2';
 // Every module in the import chain carries the same ?v= cache-bust, so
 // storage/sound resolve to one shared instance and settings changes made
 // in the views apply live here.
-import { subscribe, getSettings } from './core/storage.js?v=20261228-chessrank1';
-import { Sound } from './core/sound.js?v=20261228-chessrank1';
-import { renderNavbar } from './components/navbar.js?v=20261228-chessrank1';
-import { closeModal } from './components/modals.js?v=20261228-chessrank1';
-import { renderHome } from './views/home.js?v=20261228-chessrank1';
-import { renderTrainer } from './views/trainer.js?v=20261228-chessrank1';
-import { renderRepertoireTree } from './views/tree.js?v=20261228-chessrank1';
-import { renderAnalysis } from './views/analysis.js?v=20261228-chessrank1';
-import { renderEndgames } from './views/endgames.js?v=20261228-chessrank1';
-import { renderOpeningReview } from './views/opening-review.js?v=20261228-chessrank1';
-import { renderCourseCreator } from './views/course-creator.js?v=20261228-chessrank1';
-import { renderGuides } from './views/guides.js?v=20261228-chessrank1';
-import { renderLeaderboards } from './views/leaderboards.js?v=20261228-chessrank1';
-import { renderMore } from './views/more.js?v=20261228-chessrank1';
-import { renderSettings } from './views/settings.js?v=20261228-chessrank1';
+import { subscribe, getSettings } from './core/storage.js?v=20261228-chessrank2';
+import { Sound } from './core/sound.js?v=20261228-chessrank2';
+import { renderNavbar } from './components/navbar.js?v=20261228-chessrank2';
+import { closeModal } from './components/modals.js?v=20261228-chessrank2';
+import { renderHome } from './views/home.js?v=20261228-chessrank2';
+import { renderTrainer } from './views/trainer.js?v=20261228-chessrank2';
+import { renderRepertoireTree } from './views/tree.js?v=20261228-chessrank2';
+import { renderAnalysis } from './views/analysis.js?v=20261228-chessrank2';
+import { renderEndgames } from './views/endgames.js?v=20261228-chessrank2';
+import { renderOpeningReview } from './views/opening-review.js?v=20261228-chessrank2';
+import { renderCourseCreator } from './views/course-creator.js?v=20261228-chessrank2';
+import { renderGuides } from './views/guides.js?v=20261228-chessrank2';
+import { renderLeaderboards } from './views/leaderboards.js?v=20261228-chessrank2';
+import { renderMore } from './views/more.js?v=20261228-chessrank2';
+import { renderSettings } from './views/settings.js?v=20261228-chessrank2';
 
 const navbarRoot = document.getElementById('navbar-root');
 const progressBarRoot = document.getElementById('trainer-progress-bar-root');

@@ -10,8 +10,8 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js?v=20261228-chessrank1';
-import { openProfileModal } from '../components/modals.js?v=20261228-chessrank1';
+} from '../core/storage.js?v=20261228-chessrank2';
+import { openProfileModal } from '../components/modals.js?v=20261228-chessrank2';
 
 const STYLE_ID = 'or-view-more-css';
 

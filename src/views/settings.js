@@ -14,11 +14,11 @@ import {
   updateProfile,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261228-chessrank1';
-import { Sound } from '../core/sound.js?v=20261228-chessrank1';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank1';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank1';
-import { showToast } from '../components/modals.js?v=20261228-chessrank1';
+} from '../core/storage.js?v=20261228-chessrank2';
+import { Sound } from '../core/sound.js?v=20261228-chessrank2';
+import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank2';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank2';
+import { showToast } from '../components/modals.js?v=20261228-chessrank2';
 
 const STYLE_ID = 'or-view-settings-css';
 
@@ -102,8 +102,9 @@ function ensureStyles() {
     .set-seg-btn[aria-pressed="true"] { background: var(--accent-strong); color: var(--on-accent);
       border-color: var(--accent); }
 
-    .set-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
-    .set-swatch { min-height: 64px; padding: 10px; font: inherit; font-weight: 700; cursor: pointer;
+    .set-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr)); gap: 10px; }
+    .set-piece-swatches { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); }
+    .set-swatch { min-height: 64px; min-width: 0; box-sizing: border-box; padding: 10px; font: inherit; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; gap: 10px; text-align: left;
       background: var(--surface-2); color: var(--fg);
       border: 2px solid var(--border-strong); border-radius: var(--radius-md); }
@@ -116,7 +117,8 @@ function ensureStyles() {
       grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
       border: 2px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
     .set-piece-preview { display: inline-flex; gap: 2px; flex: 0 0 auto; }
-    .set-piece-preview svg { width: 34px; height: 34px; display: block; }
+    .set-piece-preview svg { width: 30px; height: 30px; display: block; }
+    .set-swatch-label { min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
 
     .set-board-layout { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
       gap: 20px; align-items: start; }
@@ -241,7 +243,7 @@ export function renderSettings(containerEl) {
             <button type="button" class="set-swatch" data-set-key="accent" data-set-val="${a.id}"
               data-focus-key="accent-${a.id}" aria-pressed="${accent === a.id}">
               <span class="set-accent-dot" style="background:${a.color}" aria-hidden="true"></span>
-              <span>${a.label}</span>
+              <span class="set-swatch-label">${a.label}</span>
             </button>`
           ).join('')}
         </div>
@@ -290,13 +292,13 @@ export function renderSettings(containerEl) {
                 <span style="background:${t.light}"></span><span style="background:${t.dark}"></span>
                 <span style="background:${t.dark}"></span><span style="background:${t.light}"></span>
               </span>
-              <span>${t.label}</span>
+              <span class="set-swatch-label">${t.label}</span>
             </button>`
           ).join('')}
         </div>
 
         <span class="set-group-label" id="set-lbl-piece-set">Pieces</span>
-        <div class="set-swatches" role="group" aria-labelledby="set-lbl-piece-set">
+        <div class="set-swatches set-piece-swatches" role="group" aria-labelledby="set-lbl-piece-set">
           ${PIECE_SETS.map(
             (ps) => `
             <button type="button" class="set-swatch" data-set-key="pieceSet" data-set-val="${ps.id}"
@@ -304,7 +306,7 @@ export function renderSettings(containerEl) {
               <span class="set-piece-preview" aria-hidden="true">
                 ${getPieceSvgMarkup('w', 'n', ps.id)}${getPieceSvgMarkup('w', 'q', ps.id)}
               </span>
-              <span>${ps.label}</span>
+              <span class="set-swatch-label">${ps.label}</span>
             </button>`
           ).join('')}
         </div>
