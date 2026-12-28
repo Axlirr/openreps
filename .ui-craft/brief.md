@@ -63,3 +63,9 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   labels; ≥52px word-labelled buttons. *Why:* Ono — the page can be used
   by a 6-year-old or more; too many action buttons stops click-through.
   Club-level depth stays available, one disclosure/tap deeper.
+- **2026-12-28** — Board move hints must be unmistakable: legal-move dots
+  are dark ink-green with a cream halo, capture rings thick oxblood with
+  cream edges, readable on light AND dark squares with no hover (touch).
+  *Why:* Ono reported the direction dots were not visible on the live
+  board — pale cream dots on cream squares, a leftover from the old
+  dark theme. Any board overlay must be checked on both square colours.

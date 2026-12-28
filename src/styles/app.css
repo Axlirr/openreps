@@ -1188,36 +1188,48 @@ body.zen-mode .zen-exit-btn {
   transform: scale(1.12);
 }
 
-/* Legal Move Hints */
+/* Legal Move Hints — must read at a glance on BOTH square colours,
+   on touch screens with no hover, for players from age 6.
+   Dark ink-green core + cream halo: visible on cream and on green. */
 .cb-legal-dot {
   position: absolute;
   z-index: 4;
-  width: 28%;
-  height: 28%;
+  width: 34%;
+  height: 34%;
   border-radius: 50%;
-  background: rgba(251, 248, 240, 0.34);
+  background: rgba(16, 43, 31, 0.88);
+  box-shadow:
+    0 0 0 3px rgba(251, 248, 240, 0.92),
+    0 2px 7px rgba(16, 43, 31, 0.45);
   pointer-events: none;
   transition: transform var(--t-fast) var(--ease-out), background var(--t-fast);
 }
 
-.cb-square:hover .cb-legal-dot {
-  transform: scale(1.22);
-  background: rgba(30, 77, 56, 0.6);
+.cb-square:hover .cb-legal-dot,
+.cb-square:active .cb-legal-dot {
+  transform: scale(1.18);
+  background: var(--green-deep);
 }
 
+/* Capture target: thick oxblood ring with cream edges, so it reads
+   over a piece on either square colour. */
 .cb-legal-capture {
   position: absolute;
   z-index: 4;
-  inset: 4px;
+  inset: 3px;
   border-radius: 50%;
-  border: 5px solid rgba(251, 248, 240, 0.32);
+  border: 6px solid rgba(140, 43, 35, 0.95);
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 248, 240, 0.92),
+    0 0 0 2px rgba(251, 248, 240, 0.92);
   pointer-events: none;
   transition: border-color var(--t-fast), transform var(--t-fast);
 }
 
-.cb-square:hover .cb-legal-capture {
-  border-color: rgba(30, 77, 56, 0.65);
-  
+.cb-square:hover .cb-legal-capture,
+.cb-square:active .cb-legal-capture {
+  border-color: var(--rose-dark);
+  transform: scale(1.04);
 }
 
 /* Blindfold Mode */
