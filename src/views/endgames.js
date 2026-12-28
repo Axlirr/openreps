@@ -3,17 +3,17 @@
  * Powered by curated theoretical endgames (650–1550+ Elo) & our in-browser PeSTO Engine.
  */
 
-import { Chess, idxToSq } from '../core/chess.js';
-import { ENDGAMES } from '../data/endgames.js';
-import { analyzeFen, chooseBotMove } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
-import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js';
-import { Sound } from '../core/sound.js';
-import { fireStarConfetti } from '../core/confetti.js';
-import { navigate } from '../core/router.js';
-import { getMiniPieceIcon } from '../data/pieces.js';
-import { Chessboard } from '../components/chessboard.js';
-import { showToast } from '../components/modals.js';
+import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
+import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank1';
+import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261228-chessrank1';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank1';
+import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js?v=20261228-chessrank1';
+import { Sound } from '../core/sound.js?v=20261228-chessrank1';
+import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank1';
+import { navigate } from '../core/router.js?v=20261228-chessrank1';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank1';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank1';
+import { showToast } from '../components/modals.js?v=20261228-chessrank1';
 
 const PURE_CHECKMATE_IDS = new Set(['eg-1', 'eg-2', 'eg-8']);
 const STYLE_ID = 'or-view-endgames-css';
@@ -23,60 +23,60 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
-    .eg-page { max-width: 1240px; margin: 0 auto; padding: 20px 20px 60px; color: var(--text-primary, #1a1d16); }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    .eg-page { max-width: 1240px; margin: 0 auto; padding: 20px 20px 60px; color: var(--text-primary); }
     .eg-top-grid { display: grid; grid-template-columns: minmax(310px, 560px) minmax(320px, 1fr); gap: 22px; align-items: start; }
     @media (max-width: 960px) { .eg-top-grid { grid-template-columns: 1fr; } }
 
     .eg-board-col { display: flex; flex-direction: column; gap: 10px; }
     .eg-stage { display: flex; gap: 10px; align-items: stretch; }
-    .eg-eval-wrap { width: 32px; min-width: 32px; border-radius: 8px; overflow: hidden; background: #1a1d16; border: 1.5px solid #1a1d16; position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .eg-eval-wrap { width: 32px; min-width: 32px; border-radius: 8px; overflow: hidden; background: var(--eval-black); border: 1.5px solid var(--line-strong); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .eg-eval-wrap.flipped { justify-content: flex-start; }
-    .eg-eval-fill { width: 100%; background: #fbf8f0; transition: height 180ms ease; }
-    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 900; padding: 3px 1px; z-index: 2; background: #fbf8f0; color: #1a1d16; }
+    .eg-eval-fill { width: 100%; background: var(--eval-white); transition: height 180ms ease; }
+    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 900; padding: 3px 1px; z-index: 2; background: var(--eval-white); color: var(--eval-black); }
     .eg-eval-label:empty { display: none; }
-    .eg-eval-label.top { top: 0; border-bottom: 1.5px solid #1a1d16; }
-    .eg-eval-label.bot { bottom: 0; border-top: 1.5px solid #1a1d16; }
+    .eg-eval-label.top { top: 0; border-bottom: 1.5px solid var(--eval-black); }
+    .eg-eval-label.bot { bottom: 0; border-top: 1.5px solid var(--eval-black); }
     .eg-board-box { flex: 1; min-width: 0; }
 
-    .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(251,248,240,0.88); border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; font-size: 12px; color: #454a3e; }
+    .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(var(--paper-raised-rgb), 0.88); border: 1px solid rgba(var(--ink-rgb), 0.07); border-radius: 8px; font-size: 12px; color: var(--ink-muted); }
     .eg-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
     .eg-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .eg-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; color: #124a32; background: rgba(30,107,74,0.16); padding: 1px 6px; border-radius: 999px; }
+    .eg-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; color: var(--good); background: rgba(var(--good-rgb), 0.16); padding: 1px 6px; border-radius: 999px; }
 
-    .eg-panel { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
-    .eg-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(26,29,22,0.07); }
-    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(30,77,56,0.2); border: 1px solid rgba(30,77,56,0.45); color: #102b1f; }
-    .eg-solved-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(30,107,74,0.14); border: 1px solid rgba(44,122,85,0.35); color: #1e6b4a; }
+    .eg-panel { background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    .eg-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
+    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.45); color: var(--accent); }
+    .eg-solved-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(var(--good-rgb), 0.14); border: 1px solid rgba(var(--good-rgb), 0.35); color: var(--good); }
 
-    .eg-obj-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .eg-obj-card { background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .eg-goal-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
-    .eg-goal-badge.win { background: rgba(150,105,15,0.15); border: 1px solid rgba(150,105,15,0.4); color: #7a5410; }
-    .eg-goal-badge.draw { background: rgba(61,95,125,0.15); border: 1px solid rgba(61,95,125,0.4); color: #2e4a63; }
+    .eg-goal-badge.win { background: rgba(var(--warn-rgb), 0.08); border: 1px solid rgba(var(--warn-rgb), 0.4); color: var(--warn); }
+    .eg-goal-badge.draw { background: rgba(var(--info-rgb), 0.15); border: 1px solid rgba(var(--info-rgb), 0.4); color: var(--info); }
 
-    .eg-status { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid rgba(26,29,22,0.08); background: rgba(26,29,22,0.04); }
-    .eg-status.win { background: rgba(30,107,74,0.16); border-color: rgba(44,122,85,0.45); color: #1e6b4a; }
-    .eg-status.loss { background: rgba(156,50,41,0.15); border-color: rgba(156,50,41,0.45); color: #8c2b23; }
-    .eg-status.thinking { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); color: #102b1f; }
+    .eg-status { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid rgba(var(--ink-rgb), 0.08); background: rgba(var(--ink-rgb), 0.04); }
+    .eg-status.win { background: rgba(var(--good-rgb), 0.16); border-color: rgba(var(--good-rgb), 0.45); color: var(--good); }
+    .eg-status.loss { background: rgba(var(--bad-rgb), 0.15); border-color: rgba(var(--bad-rgb), 0.45); color: var(--bad); }
+    .eg-status.thinking { background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.4); color: var(--accent); }
 
-    .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(46,106,115,0.1); border: 1px solid rgba(46,106,115,0.35); color: #1e4a52; font-size: 12.5px; line-height: 1.5; }
-    .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #2c3026; line-height: 1.7; }
+    .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(var(--cyan-rgb), 0.1); border: 1px solid rgba(var(--cyan-rgb), 0.35); color: var(--cyan); font-size: 12.5px; line-height: 1.5; }
+    .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), 0.07); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); line-height: 1.7; }
 
     .eg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .eg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
-    .eg-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
-    .eg-btn:disabled { opacity: 1; color: #454a3e; background: #efe8d8; border-color: #b9ad8e; box-shadow: none; cursor: not-allowed; }
-    .eg-btn.cyan { background: rgba(46,106,115,0.14); border-color: rgba(46,106,115,0.4); color: #2e5a63; }
-    .eg-btn.cyan:hover { background: rgba(46,106,115,0.24); }
-    .eg-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.45); color: #fff; }
+    .eg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: var(--paper-raised); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+    .eg-btn:hover:not(:disabled) { background: var(--paper-sunk); color: var(--ink); }
+    .eg-btn:disabled { opacity: 1; color: var(--ink-muted); background: var(--paper-sunk); border-color: var(--border-strong); box-shadow: none; cursor: not-allowed; }
+    .eg-btn.cyan { background: rgba(var(--cyan-rgb), 0.14); border-color: rgba(var(--cyan-rgb), 0.4); color: var(--cyan); }
+    .eg-btn.cyan:hover { background: rgba(var(--cyan-rgb), 0.24); }
+    .eg-btn.primary { background: var(--accent-strong); border-color: rgba(var(--accent-rgb), 0.45); color: var(--on-solid); }
     .eg-btn.primary:hover { filter: brightness(1.08); }
 
     .eg-library { margin-top: 28px; }
     .eg-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; margin-top: 12px; }
-    .eg-lib-card { text-align: left; width: 100%; font-family: inherit; color: inherit; background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; display: flex; flex-direction: column; gap: 6px; }
-    .eg-lib-card:hover { border-color: rgba(30,77,56,0.5);  background: #efe8d8; }
-    .eg-lib-card.active { border-color: #1e4d38; background: rgba(30,77,56,0.12); box-shadow: none; }
-    .eg-lib-card.solved { border-color: rgba(30,107,74,0.35); }
+    .eg-lib-card { text-align: left; width: 100%; font-family: inherit; color: inherit; background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; display: flex; flex-direction: column; gap: 6px; }
+    .eg-lib-card:hover { border-color: rgba(var(--accent-rgb), 0.5);  background: var(--paper-sunk); }
+    .eg-lib-card.active { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.12); box-shadow: none; }
+    .eg-lib-card.solved { border-color: rgba(var(--good-rgb), 0.35); }
   `;
   document.head.appendChild(style);
 }
@@ -118,7 +118,7 @@ function renderCapturedHtml(chess, sideColor, label) {
   const icons = captured.map((t) => getMiniPieceIcon(victimColor, t)).join('');
   return `
     <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-weight:800;color:#2c3026;">${escapeHtml(label)}</span>
+      <span style="font-weight:800;color:var(--ink-soft);">${escapeHtml(label)}</span>
       <div class="eg-cap-pieces">${icons}</div>
     </div>
     ${adv > 0 ? `<span class="eg-cap-adv">+${adv}</span>` : '<span></span>'}
@@ -129,7 +129,7 @@ function formatEndgameMoveList(startFen, moveList) {
   if (!moveList.length) {
     const start = new Chess(startFen);
     const prefix = start.turn === 'b' ? `${start.fullmove}. ...` : `${start.fullmove}.`;
-    return `<span style="color:#5c6252;">${prefix} Make your first move on the board.</span>`;
+    return `<span style="color:var(--ink-faint);">${prefix} Make your first move on the board.</span>`;
   }
   const start = new Chess(startFen);
   const startIsBlack = start.turn === 'b';
@@ -139,9 +139,9 @@ function formatEndgameMoveList(startFen, moveList) {
     const mv = moveList[i];
     const moveNum = startNum + Math.floor((i + (startIsBlack ? 1 : 0)) / 2);
     if (mv.color === 'w') {
-      parts.push(`<span style="color:#5c6252;">${moveNum}.</span> <strong>${escapeHtml(mv.san)}</strong>`);
+      parts.push(`<span style="color:var(--ink-faint);">${moveNum}.</span> <strong>${escapeHtml(mv.san)}</strong>`);
     } else if (i === 0) {
-      parts.push(`<span style="color:#5c6252;">${moveNum}. ...</span> <strong>${escapeHtml(mv.san)}</strong>`);
+      parts.push(`<span style="color:var(--ink-faint);">${moveNum}. ...</span> <strong>${escapeHtml(mv.san)}</strong>`);
     } else {
       parts.push(`<strong>${escapeHtml(mv.san)}</strong>`);
     }
@@ -201,7 +201,7 @@ export function renderEndgames(containerEl, route) {
       <div class="eg-library">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
           <h2 style="margin:0;font-size:18px;font-weight:900;">Pick an endgame</h2>
-          <span style="font-size:12.5px;color:#454a3e;">12 positions to practice</span>
+          <span style="font-size:12.5px;color:var(--ink-muted);">12 positions to practice</span>
         </div>
         <div class="eg-lib-grid" id="eg-lib-grid"></div>
       </div>
@@ -549,14 +549,14 @@ export function renderEndgames(containerEl, route) {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <span class="eg-goal-badge ${endgame.goal === 'draw' ? 'draw' : 'win'}">${escapeHtml(endgame.subtitle)}</span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#454a3e;background:rgba(26,29,22,0.06);padding:3px 8px;border-radius:999px;">${endgame.elo} Elo</span>
-            ${isSolved ? `<span style="font-size:11.5px;font-weight:800;color:#1e6b4a;">✓ Solved</span>` : ''}
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-muted);background:rgba(var(--ink-rgb), 0.06);padding:3px 8px;border-radius:999px;">${endgame.elo} Elo</span>
+            ${isSolved ? `<span style="font-size:11.5px;font-weight:800;color:var(--good);">✓ Solved</span>` : ''}
           </div>
-          <span style="font-size:12px;color:#5c6252;">#${activeIdx + 1} of ${ENDGAMES.length}</span>
+          <span style="font-size:12px;color:var(--ink-faint);">#${activeIdx + 1} of ${ENDGAMES.length}</span>
         </div>
 
         <h2 style="margin:0;font-size:19px;font-weight:900;">${escapeHtml(endgame.title)}</h2>
-        <p style="margin:0;font-size:13.5px;color:#454a3e;line-height:1.5;">${escapeHtml(endgame.description)}</p>
+        <p style="margin:0;font-size:13.5px;color:var(--ink-muted);line-height:1.5;">${escapeHtml(endgame.description)}</p>
 
         <div class="eg-moves">${formatEndgameMoveList(endgame.fen, playedMoves)}</div>
 
@@ -599,12 +599,12 @@ export function renderEndgames(containerEl, route) {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <span class="eg-goal-badge ${eg.goal === 'draw' ? 'draw' : 'win'}" style="font-size:10.5px;padding:2px 7px;">${escapeHtml(eg.subtitle)}</span>
             <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#454a3e;">${eg.elo}</span>
-              ${solved ? `<span style="color:#2c7a55;font-weight:900;font-size:13px;" title="Solved">✓</span>` : ''}
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-muted);">${eg.elo}</span>
+              ${solved ? `<span style="color:var(--good);font-weight:900;font-size:13px;" title="Solved">✓</span>` : ''}
             </div>
           </div>
-          <div style="font-size:14px;font-weight:800;color:#1a1d16;">${escapeHtml(eg.title)}</div>
-          <div style="font-size:12px;color:#454a3e;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(eg.description)}</div>
+          <div style="font-size:14px;font-weight:800;color:var(--ink);">${escapeHtml(eg.title)}</div>
+          <div style="font-size:12px;color:var(--ink-muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(eg.description)}</div>
         </button>
       `;
     }).join('');

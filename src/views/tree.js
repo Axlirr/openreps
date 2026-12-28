@@ -4,7 +4,7 @@
  * live Lichess human coverage benchmarking, course-wide Auto-Scan, and 1-click engine-assisted Gap Plugging.
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
 import {
   getState,
   getSettings,
@@ -12,21 +12,21 @@ import {
   getCourseProgress,
   getLastActiveCourseId,
   saveCustomCourse,
-} from '../core/storage.js';
-import { navigate } from '../core/router.js';
-import { fetchOpeningExplorer } from '../core/lichess-api.js';
-import { CardState, isCardDue } from '../core/fsrs.js';
-import { Sound } from '../core/sound.js';
+} from '../core/storage.js?v=20261228-chessrank1';
+import { navigate } from '../core/router.js?v=20261228-chessrank1';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank1';
+import { CardState, isCardDue } from '../core/fsrs.js?v=20261228-chessrank1';
+import { Sound } from '../core/sound.js?v=20261228-chessrank1';
 import {
   getAllCourses,
   getCourseBySlug,
   getLinesForDepth,
   buildRepertoireTree,
-} from '../data/courses.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
-import { analyzeFen } from '../engine/engine-client.js';
-import { Chessboard } from '../components/chessboard.js';
-import { showToast } from '../components/modals.js';
+} from '../data/courses.js?v=20261228-chessrank1';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank1';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank1';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank1';
+import { showToast } from '../components/modals.js?v=20261228-chessrank1';
 
 const TREE_STYLE_ID = 'openreps-tree-view-styles';
 
@@ -35,12 +35,12 @@ function ensureTreeStyles() {
   const style = document.createElement('style');
   style.id = TREE_STYLE_ID;
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
     .or-tree-page {
       max-width: 1380px;
       margin: 0 auto;
       padding: 20px 20px 56px;
-      color: var(--fg, #1a1d16);
+      color: var(--fg);
       font-family: var(--font-sans, 'Archivo', system-ui, sans-serif);
     }
 
@@ -52,8 +52,8 @@ function ensureTreeStyles() {
       justify-content: space-between;
       gap: 12px;
       padding: 14px 18px;
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 16px;
       margin-bottom: 18px;
     }
@@ -65,9 +65,9 @@ function ensureTreeStyles() {
       min-width: 0;
     }
     .or-tree-select {
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.14));
-      color: var(--fg, #1a1d16);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--fg);
       font-family: inherit;
       font-size: 14.5px;
       font-weight: 800;
@@ -76,10 +76,10 @@ function ensureTreeStyles() {
       max-width: 300px;
       cursor: pointer;
     }
-    .or-tree-select:focus { border-color: var(--violet, #1e4d38); }
+    .or-tree-select:focus { border-color: var(--accent-strong); }
     .or-tree-select option, .or-tree-select optgroup {
-      background: #fbf8f0;
-      color: #1a1d16;
+      background: var(--paper-raised);
+      color: var(--ink);
     }
     .or-tree-stat-pill {
       display: inline-flex;
@@ -89,29 +89,29 @@ function ensureTreeStyles() {
       border-radius: 999px;
       font-size: 12px;
       font-weight: 800;
-      background: rgba(26, 29, 22, 0.045);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
-      color: var(--fg-soft, #2c3026);
+      background: rgba(var(--ink-rgb), 0.045);
+      border: 1px solid var(--border);
+      color: var(--fg-soft);
       white-space: nowrap;
     }
     .or-tree-stat-pill.side-w {
-      background: #fbf8f0;
-      border: 1.5px solid #1a1d16;
-      color: #1a1d16;
+      background: var(--eval-white);
+      border: 1.5px solid var(--line-strong);
+      color: var(--eval-black);
     }
     .or-tree-stat-pill.side-b {
-      background: #1a1d16;
-      border: 1.5px solid #1a1d16;
-      color: #f4efe3;
+      background: var(--eval-black);
+      border: 1.5px solid var(--line-strong);
+      color: var(--eval-white);
     }
     .or-tree-stat-pill.cyan {
-      background: var(--cyan-bg, rgba(46, 90, 99, 0.15));
-      border-color: var(--cyan-border, rgba(46, 90, 99, 0.36));
-      color: #1f4049;
+      background: var(--cyan-bg);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
       cursor: pointer;
     }
     .or-tree-stat-pill.cyan:hover {
-      background: rgba(46, 90, 99, 0.26);
+      background: rgba(var(--cyan-rgb), 0.26);
     }
     .or-tree-cta {
       display: inline-flex;
@@ -119,12 +119,12 @@ function ensureTreeStyles() {
       gap: 7px;
       padding: 9px 16px;
       border-radius: 11px;
-      background: #1e4d38;
-      color: #fff;
+      background: var(--accent-strong);
+      color: var(--on-accent);
       font-size: 13.5px;
       font-weight: 900;
       text-decoration: none;
-      box-shadow: 0 4px 14px rgba(30, 77, 56, 0.35);
+      box-shadow: 0 4px 14px rgba(var(--accent-strong-rgb), 0.35);
       transition: transform 0.15s ease, filter 0.15s ease;
       white-space: nowrap;
     }
@@ -156,8 +156,8 @@ function ensureTreeStyles() {
 
     /* Board + Vertical Eval Bar Card */
     .or-tree-board-card {
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 12px;
       display: flex;
@@ -174,19 +174,19 @@ function ensureTreeStyles() {
       flex-shrink: 0;
       border-radius: 8px;
       overflow: hidden;
-      background: #fbf8f0;
-      border: 1.5px solid #1a1d16;
+      background: var(--eval-white);
+      border: 1.5px solid var(--line-strong);
       position: relative;
       display: flex;
       flex-direction: column;
     }
     .or-eval-black-fill {
-      background: #1a1d16;
+      background: var(--eval-black);
       width: 100%;
       
     }
     .or-eval-white-fill {
-      background: #fbf8f0;
+      background: var(--eval-white);
       width: 100%;
       flex: 1;
       
@@ -196,19 +196,19 @@ function ensureTreeStyles() {
       left: 0;
       right: 0;
       text-align: center;
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 900;
-      background: #fbf8f0;
-      color: #1a1d16;
+      background: var(--paper-raised);
+      color: var(--ink);
       font-weight: 700;
       line-height: 1;
       padding: 4px 1px;
       pointer-events: none;
       letter-spacing: -0.04em;
     }
-    .or-eval-label.bottom { bottom: 3px; color: #111827; }
-    .or-eval-label.top { top: 3px; color: #1a1d16; }
+    .or-eval-label.bottom { bottom: 3px; color: var(--ink); }
+    .or-eval-label.top { top: 3px; color: var(--ink); }
     .or-tree-board-shell {
       flex: 1;
       min-width: 0;
@@ -222,11 +222,11 @@ function ensureTreeStyles() {
       gap: 8px;
       padding: 8px 11px;
       border-radius: 10px;
-      background: var(--amber-bg, rgba(150, 105, 15, 0.15));
-      border: 1px solid var(--amber-border, rgba(150, 105, 15, 0.36));
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
       font-size: 12px;
       font-weight: 800;
-      color: #6b470d;
+      color: var(--warn);
     }
     .or-preview-banner.visible { display: flex; }
 
@@ -238,29 +238,29 @@ function ensureTreeStyles() {
       gap: 4px;
       padding: 7px 9px;
       border-radius: 10px;
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-subtle, rgba(26, 29, 22, 0.05));
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
       max-height: 76px;
       overflow-y: auto;
     }
     .or-crumb-btn {
       border: none;
       background: transparent;
-      color: #454a3e;
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
       padding: 2px 6px;
       border-radius: 6px;
       cursor: pointer;
     }
-    .or-crumb-btn:hover { background: rgba(26, 29, 22, 0.08); color: #1a1d16; }
+    .or-crumb-btn:hover { background: rgba(var(--ink-rgb), 0.08); color: var(--ink); }
     .or-crumb-btn.active {
-      background: var(--violet-bg, rgba(30, 77, 56, 0.22));
-      color: #102b1f;
-      border: 1px solid var(--violet-border, rgba(30, 77, 56, 0.4));
+      background: var(--accent-strong);
+      color: var(--on-accent);
+      border: 1px solid var(--accent-deep);
     }
-    .or-crumb-sep { color: #454a3e; font-weight: 700; font-size: 11px; }
+    .or-crumb-sep { color: var(--ink-muted); font-weight: 700; font-size: 11px; }
 
     .or-tree-actions {
       display: flex;
@@ -275,9 +275,9 @@ function ensureTreeStyles() {
       gap: 5px;
       padding: 7px 10px;
       border-radius: 9px;
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.1));
-      background: var(--surface-2, #efe8d8);
-      color: var(--fg-soft, #2c3026);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--fg-soft);
       font-family: inherit;
       font-size: 12px;
       font-weight: 800;
@@ -286,36 +286,36 @@ function ensureTreeStyles() {
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-tbtn:hover {
-      background: var(--surface-hover, #ddd2b8);
-      border-color: rgba(26, 29, 22, 0.22);
-      color: #1a1d16;
+      background: var(--surface-hover);
+      border-color: rgba(var(--ink-rgb), 0.22);
+      color: var(--ink);
     }
     .or-tbtn.primary {
-      background: var(--violet-bg, rgba(30, 77, 56, 0.2));
-      border-color: var(--violet-border, rgba(30, 77, 56, 0.45));
-      color: #102b1f;
+      background: var(--violet-bg);
+      border-color: var(--violet-border);
+      color: var(--accent);
     }
     .or-tbtn.primary:hover {
-      background: var(--violet, #1e4d38);
-      color: #fff;
+      background: var(--accent-strong);
+      color: var(--on-accent);
     }
     .or-tbtn.emerald {
-      background: var(--emerald-bg, rgba(30, 107, 74, 0.18));
-      border-color: var(--emerald-border, rgba(30, 107, 74, 0.45));
-      color: #1e6b4a;
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+      color: var(--good);
     }
     .or-tbtn.emerald:hover {
-      background: var(--emerald, #1e6b4a);
-      color: #ffffff;
+      background: var(--good-strong);
+      color: var(--on-solid);
     }
     .or-tbtn.rose {
-      background: var(--rose-bg, rgba(140, 43, 35, 0.18));
-      border-color: var(--rose-border, rgba(140, 43, 35, 0.45));
-      color: #8c2b23;
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+      color: var(--bad);
     }
     .or-tbtn.rose:hover {
-      background: var(--rose, #8c2b23);
-      color: #fff;
+      background: var(--bad-strong);
+      color: var(--on-solid);
     }
     .or-engine-line-bar {
       display: flex;
@@ -323,14 +323,14 @@ function ensureTreeStyles() {
       justify-content: space-between;
       gap: 8px;
       font-size: 11.5px;
-      color: #454a3e;
+      color: var(--ink-muted);
       padding: 4px 2px 0;
     }
     .or-engine-pv {
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 12.5px;
       font-weight: 700;
-      color: #2c3026;
+      color: var(--ink-soft);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -338,8 +338,8 @@ function ensureTreeStyles() {
 
     /* Coach Note & Transposition Panel */
     .or-tree-card {
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 15px;
       padding: 13px 15px;
       display: flex;
@@ -355,7 +355,7 @@ function ensureTreeStyles() {
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
     .or-transpo-alert {
       display: flex;
@@ -364,18 +364,18 @@ function ensureTreeStyles() {
       gap: 10px;
       padding: 9px 11px;
       border-radius: 10px;
-      background: var(--cyan-bg, rgba(46, 90, 99, 0.14));
-      border: 1px solid var(--cyan-border, rgba(46, 90, 99, 0.38));
-      color: #1f4049;
+      background: var(--cyan-bg);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
       font-size: 12px;
       font-weight: 800;
     }
     .or-coach-note-item {
       font-size: 13px;
       line-height: 1.52;
-      color: var(--fg-soft, #2c3026);
-      background: rgba(26, 29, 22, 0.03);
-      border-left: 3px solid var(--violet, #1e4d38);
+      color: var(--fg-soft);
+      background: rgba(var(--ink-rgb), 0.03);
+      border-left: 3px solid var(--accent-strong);
       padding: 7px 10px;
       border-radius: 0 8px 8px 0;
     }
@@ -389,15 +389,15 @@ function ensureTreeStyles() {
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(26, 29, 22, 0.05);
-      border: 1px solid rgba(26, 29, 22, 0.08);
-      color: #454a3e;
+      background: rgba(var(--ink-rgb), 0.05);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
+      color: var(--ink-muted);
     }
 
     /* LIVE COVERAGE GAP FINDER PANEL */
     .or-gap-card {
-      background: var(--surface, #fbf8f0);
-      border: 1px solid rgba(140, 43, 35, 0.28);
+      background: var(--surface);
+      border: 1px solid rgba(var(--bad-rgb), 0.28);
       border-radius: 15px;
       padding: 14px 15px;
       display: flex;
@@ -410,18 +410,18 @@ function ensureTreeStyles() {
       gap: 6px;
     }
     .or-gap-select {
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.12));
-      color: var(--fg, #1a1d16);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--fg);
       font-size: 11.5px;
       font-weight: 800;
       padding: 4px 7px;
       border-radius: 8px;
     }
-    .or-gap-select option { background: #fbf8f0; }
+    .or-gap-select option { background: var(--paper-raised); }
     .or-cov-meter-box {
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-subtle, rgba(26, 29, 22, 0.06));
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
       border-radius: 10px;
       padding: 9px 11px;
       display: flex;
@@ -440,7 +440,7 @@ function ensureTreeStyles() {
       width: 100%;
       height: 8px;
       border-radius: 999px;
-      background: #fbf8f0;
+      background: var(--paper-raised);
       overflow: hidden;
     }
     .or-cov-fill {
@@ -459,22 +459,22 @@ function ensureTreeStyles() {
       gap: 5px;
       padding: 8px 10px;
       border-radius: 10px;
-      border: 1px solid rgba(26, 29, 22, 0.07);
-      background: rgba(26, 29, 22, 0.025);
+      border: 1px solid rgba(var(--ink-rgb), 0.07);
+      background: rgba(var(--ink-rgb), 0.025);
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-gap-row.covered {
-      border-color: rgba(30, 107, 74, 0.25);
-      background: rgba(30, 107, 74, 0.06);
+      border-color: rgba(var(--good-rgb), 0.25);
+      background: rgba(var(--good-rgb), 0.06);
       cursor: pointer;
     }
     .or-gap-row.covered:hover {
-      border-color: rgba(30, 107, 74, 0.55);
-      background: rgba(30, 107, 74, 0.13);
+      border-color: rgba(var(--good-rgb), 0.55);
+      background: rgba(var(--good-rgb), 0.13);
     }
     .or-gap-row.is-gap {
-      border-color: rgba(140, 43, 35, 0.34);
-      background: rgba(140, 43, 35, 0.07);
+      border-color: rgba(var(--bad-rgb), 0.34);
+      background: rgba(var(--bad-rgb), 0.07);
     }
     .or-gap-row-top {
       display: flex;
@@ -483,7 +483,7 @@ function ensureTreeStyles() {
       flex-wrap: wrap;
     }
     .or-gap-san {
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 13.5px;
       font-weight: 800;
       color: var(--ink, #1a1d16);
@@ -494,11 +494,11 @@ function ensureTreeStyles() {
       text-align: left;
       cursor: pointer;
     }
-    .or-gap-san:hover { color: var(--violet-light, #2c6a4c); text-decoration: underline; }
+    .or-gap-san:hover { color: var(--accent); text-decoration: underline; }
     .or-gap-freq {
       font-size: 11.5px;
       font-weight: 800;
-      color: #454a3e;
+      color: var(--ink-muted);
       font-variant-numeric: tabular-nums;
     }
     .or-gap-status-badge {
@@ -513,26 +513,26 @@ function ensureTreeStyles() {
       white-space: nowrap;
     }
     .or-gap-status-badge.covered {
-      background: rgba(30, 107, 74, 0.18);
-      border: 1px solid rgba(30, 107, 74, 0.42);
-      color: #124a32;
+      background: rgba(var(--good-rgb), 0.10);
+      border: 1px solid rgba(var(--good-rgb), 0.42);
+      color: var(--good);
     }
     .or-gap-status-badge.gap {
-      background: rgba(140, 43, 35, 0.2);
-      border: 1px solid rgba(140, 43, 35, 0.48);
-      color: #8c2b23;
+      background: rgba(var(--bad-rgb), 0.2);
+      border: 1px solid rgba(var(--bad-rgb), 0.48);
+      color: var(--bad);
     }
     .or-gap-status-badge.muted {
-      background: rgba(92, 98, 82, 0.12);
-      border: 1px solid rgba(92, 98, 82, 0.25);
-      color: #5c6252;
+      background: rgba(var(--ink-faint-rgb), 0.12);
+      border: 1px solid rgba(var(--ink-faint-rgb), 0.25);
+      color: var(--ink-faint);
     }
     .or-plug-btn {
       padding: 3px 9px;
       border-radius: 8px;
-      border: 1px solid rgba(140, 43, 35, 0.55);
-      background: #8c2b23;
-      color: #fff;
+      border: 1px solid rgba(var(--bad-rgb), 0.55);
+      background: var(--bad-strong);
+      color: var(--on-solid);
       font-family: inherit;
       font-size: 11.5px;
       font-weight: 900;
@@ -542,25 +542,25 @@ function ensureTreeStyles() {
     }
     .or-plug-btn:hover {  filter: brightness(1.1); }
     .or-plug-btn.subtle {
-      background: rgba(26, 29, 22, 0.06);
-      border-color: rgba(26, 29, 22, 0.16);
-      color: #2c3026;
+      background: rgba(var(--ink-rgb), 0.06);
+      border-color: rgba(var(--ink-rgb), 0.16);
+      color: var(--ink-soft);
     }
     .or-gap-wdl {
       display: flex;
       height: 11px;
       border-radius: 5px;
       overflow: hidden;
-      border: 1px solid rgba(26, 29, 22, 0.16);
+      border: 1px solid rgba(var(--ink-rgb), 0.16);
     }
-    .or-gap-wdl-w { background: #fbf8f0; }
+    .or-gap-wdl-w { background: var(--eval-white); }
     .or-gap-wdl-d { background: #8c8a7e; }
-    .or-gap-wdl-b { background: #1a1d16; }
+    .or-gap-wdl-b { background: var(--eval-black); }
 
     /* Inline Plug Gap Studio Drawer */
     .or-plug-drawer {
-      background: rgba(30, 107, 74, 0.11);
-      border: 1px solid rgba(30, 107, 74, 0.45);
+      background: rgba(var(--good-rgb), 0.11);
+      border: 1px solid rgba(var(--good-rgb), 0.45);
       border-radius: 12px;
       padding: 12px;
       display: flex;
@@ -574,7 +574,7 @@ function ensureTreeStyles() {
       gap: 8px;
       font-size: 13px;
       font-weight: 900;
-      color: #1e6b4a;
+      color: var(--good);
     }
     .or-plug-suggestions {
       display: flex;
@@ -587,18 +587,18 @@ function ensureTreeStyles() {
       gap: 6px;
       padding: 5px 10px;
       border-radius: 8px;
-      border: 1px solid rgba(26, 29, 22, 0.14);
-      background: rgba(26, 29, 22, 0.05);
-      color: #1a1d16;
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      border: 1px solid rgba(var(--ink-rgb), 0.14);
+      background: rgba(var(--ink-rgb), 0.05);
+      color: var(--ink);
+      font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
     .or-plug-cand.selected {
-      background: #1e4d38;
-      border-color: #102b1f;
-      color: #ffffff;
+      background: var(--accent-strong);
+      border-color: var(--accent-deep);
+      color: var(--on-solid);
     }
     .or-plug-field {
       display: flex;
@@ -606,24 +606,24 @@ function ensureTreeStyles() {
       gap: 4px;
       font-size: 11.5px;
       font-weight: 800;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
     .or-plug-input {
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.14));
-      color: #1a1d16;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 700;
       padding: 7px 10px;
       border-radius: 8px;
     }
-    .or-plug-input:focus { border-color: #2c7a55; }
+    .or-plug-input:focus { border-color: var(--good); }
 
     /* Right Column: Repertoire Tree Panel */
     .or-tree-right {
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px 18px;
       display: flex;
@@ -639,19 +639,19 @@ function ensureTreeStyles() {
     }
     .or-tree-search {
       flex: 1 1 200px;
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.12));
-      color: var(--fg, #1a1d16);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--fg);
       font-size: 13px;
       font-weight: 700;
       padding: 8px 12px;
       border-radius: 10px;
     }
-    .or-tree-search:focus { border-color: var(--violet, #1e4d38); }
+    .or-tree-search:focus { border-color: var(--accent-strong); }
     .or-depth-tabs {
       display: inline-flex;
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 3px;
       gap: 2px;
@@ -659,7 +659,7 @@ function ensureTreeStyles() {
     .or-depth-tab {
       border: none;
       background: transparent;
-      color: #454a3e;
+      color: var(--ink-muted);
       font-family: inherit;
       font-size: 12px;
       font-weight: 800;
@@ -668,8 +668,8 @@ function ensureTreeStyles() {
       cursor: pointer;
     }
     .or-depth-tab.active {
-      background: var(--violet, #1e4d38);
-      color: #fff;
+      background: var(--accent-strong);
+      color: var(--on-accent);
     }
     .or-legend-bar {
       display: flex;
@@ -679,11 +679,11 @@ function ensureTreeStyles() {
       gap: 10px;
       padding: 8px 12px;
       border-radius: 10px;
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border-subtle, rgba(26, 29, 22, 0.05));
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
       font-size: 11.5px;
       font-weight: 800;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
     .or-legend-items {
       display: flex;
@@ -703,10 +703,10 @@ function ensureTreeStyles() {
       display: inline-block;
       flex-shrink: 0;
     }
-    .or-status-dot.mastered { background: #1e6b4a; box-shadow: none; }
-    .or-status-dot.learning { background: #96690f; box-shadow: none; }
-    .or-status-dot.due { background: #8c2b23; box-shadow: none; }
-    .or-status-dot.undiscovered { background: #5c6252; }
+    .or-status-dot.mastered { background: var(--good-strong); box-shadow: none; }
+    .or-status-dot.learning { background: var(--warn-strong); box-shadow: none; }
+    .or-status-dot.due { background: var(--bad-strong); box-shadow: none; }
+    .or-status-dot.undiscovered { background: var(--eval-draw); }
 
     /* Auto-Scan Course Gaps Report Banner */
     .or-scan-report {
@@ -715,8 +715,8 @@ function ensureTreeStyles() {
       gap: 10px;
       padding: 13px 15px;
       border-radius: 13px;
-      background: var(--rose-bg, #f2ddd8);
-      border: 1px solid rgba(140, 43, 35, 0.34);
+      background: rgba(var(--bad-rgb), 0.14), var(--rose-bg, #f2ddd8);
+      border: 1px solid rgba(var(--bad-rgb), 0.34);
     }
     .or-scan-report.visible { display: flex; }
     .or-scan-item {
@@ -727,8 +727,8 @@ function ensureTreeStyles() {
       gap: 10px;
       padding: 8px 11px;
       border-radius: 10px;
-      background: rgba(251, 248, 240, 0.65);
-      border: 1px solid rgba(26, 29, 22, 0.07);
+      background: rgba(var(--paper-raised-rgb), 0.65);
+      border: 1px solid rgba(var(--ink-rgb), 0.07);
     }
 
     /* Visual Branching Tree with Elbow Connectors */
@@ -746,15 +746,15 @@ function ensureTreeStyles() {
       gap: 10px;
       padding: 9px 13px;
       border-radius: 11px;
-      background: var(--surface-2, #efe8d8);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
-    .or-tree-root-card:hover { border-color: var(--violet-border, rgba(30, 77, 56, 0.45)); }
+    .or-tree-root-card:hover { border-color: var(--violet-border); }
     .or-tree-root-card.selected {
-      border-color: var(--violet, #1e4d38);
-      background: rgba(30, 77, 56, 0.14);
+      border-color: var(--accent-strong);
+      background: rgba(var(--accent-rgb), 0.14);
       box-shadow: none;
     }
 
@@ -774,7 +774,7 @@ function ensureTreeStyles() {
       top: 0;
       bottom: 18px;
       width: 2px;
-      background: rgba(30, 77, 56, 0.45);
+      background: rgba(var(--accent-rgb), 0.45);
       border-radius: 2px;
     }
     .or-branch-item {
@@ -787,7 +787,7 @@ function ensureTreeStyles() {
       top: 20px;
       width: 18px;
       height: 2px;
-      background: rgba(92, 98, 82, 0.28);
+      background: rgba(var(--ink-faint-rgb), 0.28);
     }
     .or-branch-item::after {
       content: '';
@@ -797,12 +797,12 @@ function ensureTreeStyles() {
       width: 8px;
       height: 8px;
       border-radius: 999px;
-      background: var(--surface-3, #e7dec9);
-      border: 2px solid rgba(30, 77, 56, 0.55);
+      background: var(--surface-3);
+      border: 2px solid rgba(var(--accent-rgb), 0.55);
     }
     .or-branch-card {
-      background: rgba(244, 239, 227, 0.72);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: rgba(var(--paper-rgb), 0.72);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 12px;
       padding: 8px 11px;
       display: flex;
@@ -811,12 +811,12 @@ function ensureTreeStyles() {
       transition: border-color 0.14s ease, background 0.14s ease;
     }
     .or-branch-card:hover {
-      border-color: rgba(92, 98, 82, 0.28);
-      background: rgba(231, 222, 201, 0.78);
+      border-color: rgba(var(--ink-faint-rgb), 0.28);
+      background: rgba(var(--paper-deep-rgb), 0.78);
     }
     .or-branch-card.has-selected {
-      border-color: rgba(30, 77, 56, 0.55);
-      background: rgba(30, 77, 56, 0.09);
+      border-color: rgba(var(--accent-rgb), 0.55);
+      background: rgba(var(--accent-rgb), 0.09);
     }
     .or-branch-header {
       display: flex;
@@ -828,9 +828,9 @@ function ensureTreeStyles() {
       width: 22px;
       height: 22px;
       border-radius: 6px;
-      border: 1px solid rgba(26, 29, 22, 0.12);
-      background: rgba(26, 29, 22, 0.05);
-      color: var(--fg-soft, #2c3026);
+      border: 1px solid rgba(var(--ink-rgb), 0.12);
+      background: rgba(var(--ink-rgb), 0.05);
+      color: var(--fg-soft);
       font-size: 11px;
       font-weight: 900;
       display: inline-flex;
@@ -839,7 +839,7 @@ function ensureTreeStyles() {
       cursor: pointer;
       flex-shrink: 0;
     }
-    .or-collapse-btn:hover { background: rgba(30, 77, 56, 0.25); border-color: var(--violet, #1e4d38); }
+    .or-collapse-btn:hover { background: rgba(var(--accent-rgb), 0.25); border-color: var(--accent-strong); }
     .or-ribbon-moves {
       display: flex;
       flex-wrap: wrap;
@@ -854,28 +854,28 @@ function ensureTreeStyles() {
       gap: 5px;
       padding: 4px 8px;
       border-radius: 8px;
-      border: 1px solid rgba(26, 29, 22, 0.09);
-      background: rgba(251, 248, 240, 0.65);
-      color: #1a1d16;
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      border: 1px solid rgba(var(--ink-rgb), 0.09);
+      background: rgba(var(--paper-raised-rgb), 0.65);
+      color: var(--ink);
+      font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       transition: background-color 0.13s ease, color 0.13s ease, border-color 0.13s ease, opacity 0.13s ease;
     }
     .or-move-node-pill:hover {
-      border-color: var(--violet-light, #2c6a4c);
-      background: rgba(30, 77, 56, 0.22);
-      color: #fff;
+      border-color: var(--accent);
+      background: var(--accent-strong);
+      color: var(--on-accent);
     }
     .or-move-node-pill.selected {
-      background: var(--violet, #1e4d38);
-      border-color: #1e4d38;
-      color: #fff;
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: var(--on-solid);
       box-shadow: none;
     }
     .or-move-node-pill.user-move {
-      border-color: rgba(30, 77, 56, 0.28);
+      border-color: rgba(var(--accent-rgb), 0.28);
     }
     .or-move-num {
       font-size: 10.5px;
@@ -888,9 +888,9 @@ function ensureTreeStyles() {
       gap: 2px;
       padding: 1px 5px;
       border-radius: 5px;
-      background: rgba(46, 90, 99, 0.22);
-      border: 1px solid rgba(46, 90, 99, 0.45);
-      color: #2e5a63;
+      background: rgba(var(--cyan-rgb), 0.12);
+      border: 1px solid rgba(var(--cyan-rgb), 0.45);
+      color: var(--cyan);
       font-size: 10px;
       font-weight: 900;
     }
@@ -906,15 +906,15 @@ function ensureTreeStyles() {
       font-weight: 800;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(26, 29, 22, 0.06);
-      border: 1px solid rgba(26, 29, 22, 0.08);
-      color: #454a3e;
+      background: rgba(var(--ink-rgb), 0.06);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
+      color: var(--ink-muted);
       white-space: nowrap;
     }
     .or-leaf-name {
       font-size: 12px;
       font-weight: 800;
-      color: #1e4d38;
+      color: var(--accent);
       padding-left: 2px;
       display: flex;
       align-items: center;
@@ -1192,7 +1192,7 @@ export function renderRepertoireTree(containerEl, route) {
           <section class="or-tree-card" aria-label="Selected node coach notes">
             <div class="or-card-title-row">
               <span>Coach Note &amp; Branch Context</span>
-              <span id="or-node-ply-label" style="font-family:var(--font-mono,monospace);color:#1e4d38;"></span>
+              <span id="or-node-ply-label" style="font-family:var(--font-mono,monospace);color:var(--accent);"></span>
             </div>
             <div id="or-node-notes-body"></div>
           </section>
@@ -1200,7 +1200,7 @@ export function renderRepertoireTree(containerEl, route) {
           <!-- LIVE COVERAGE GAP FINDER PANEL -->
           <section class="or-gap-card" aria-label="Live Coverage Gap Finder">
             <div class="or-card-title-row">
-              <span style="color:#8c2b23;"> Live Coverage Gap Finder</span>
+              <span style="color:var(--bad);"> Live Coverage Gap Finder</span>
               <div class="or-gap-controls">
                 <select id="or-gap-source" class="or-gap-select" aria-label="Explorer source">
                   <option value="lichess" ${explorerSource === 'lichess' ? 'selected' : ''}>Lichess</option>
@@ -1216,7 +1216,7 @@ export function renderRepertoireTree(containerEl, route) {
 
             <div id="or-plug-drawer-slot"></div>
             <div id="or-gap-finder-body">
-              <div style="font-size:12.5px;color:#5c6252;">Loading live human games from Lichess Explorer...</div>
+              <div style="font-size:12.5px;color:var(--ink-faint);">Loading live human games from Lichess Explorer...</div>
             </div>
           </section>
         </aside>
@@ -1243,7 +1243,7 @@ export function renderRepertoireTree(containerEl, route) {
               <span class="or-legend-item"><span class="or-status-dot undiscovered"></span> Undiscovered</span>
               <span class="or-legend-item"><span class="or-transpo-chip">⇄</span> Transposition</span>
             </div>
-            <span style="font-size:11px;color:#5c6252;">Use ← → ↑ ↓ to navigate</span>
+            <span style="font-size:11px;color:var(--ink-faint);">Use ← → ↑ ↓ to navigate</span>
           </div>
 
           <div id="or-scan-report" class="or-scan-report" aria-live="polite"></div>
@@ -1338,7 +1338,7 @@ export function renderRepertoireTree(containerEl, route) {
         const g = new Chess(plugState.afterGapFen);
         const mv = g.move(plugState.selectedReplySan);
         if (mv) {
-          board.setArrows?.([{ from: mv.from, to: mv.to, color: '#1e6b4a' }]);
+          board.setArrows?.([{ from: mv.from, to: mv.to, color: 'var(--good)' }]);
         }
       }
     }
@@ -1390,7 +1390,7 @@ export function renderRepertoireTree(containerEl, route) {
     const whiteAdvantage = (mateIn !== null && mateIn !== undefined) ? mateIn > 0 : evalCp >= 0;
     const labelAtBottom = boardOrientation === 'w' ? whiteAdvantage : !whiteAdvantage;
     evalTextEl.className = `or-eval-label ${labelAtBottom ? 'bottom' : 'top'}`;
-    evalTextEl.style.color = whiteAdvantage ? '#22303c' : '#1a1d16';
+    evalTextEl.style.color = 'var(--ink)';
     evalTextEl.textContent = formatted;
   }
 
@@ -1421,7 +1421,7 @@ export function renderRepertoireTree(containerEl, route) {
       parts.push(`
         <div class="or-transpo-alert">
           <span>⇄ Transposition detected — identical position via another move order!</span>
-          <button type="button" class="or-tbtn" style="padding:4px 8px;font-size:11px;border-color:rgba(46,90,99,0.5);color:#2e5a63;" data-jump-node="${escapeHtml(node.transposesTo)}">
+          <button type="button" class="or-tbtn" style="padding:4px 8px;font-size:11px;border-color:rgba(var(--cyan-rgb), 0.5);color:var(--cyan);" data-jump-node="${escapeHtml(node.transposesTo)}">
             Jump to ${escapeHtml(primaryLabel)} &rarr;
           </button>
         </div>
@@ -1436,7 +1436,7 @@ export function renderRepertoireTree(containerEl, route) {
       parts.push(`<div class="or-coach-note-item"><strong>Core Plan:</strong> ${escapeHtml(currentCourse.middlegamePlans[0])}</div>`);
     } else {
       const turnText = getTurnFromFen(node.fen) === currentCourse.color ? 'Your turn to choose a repertoire reply.' : 'Opponent decision point — check Live Coverage Gaps below!';
-      parts.push(`<div style="font-size:12.5px;color:#5c6252;">${turnText}</div>`);
+      parts.push(`<div style="font-size:12.5px;color:var(--ink-faint);">${turnText}</div>`);
     }
 
     const linesHere = (node.lineIds || []).map((id) => lineById.get(id)).filter(Boolean);
@@ -1473,7 +1473,7 @@ export function renderRepertoireTree(containerEl, route) {
           <button type="button" id="or-plug-cancel-x" class="or-tbtn" style="padding:2px 7px;font-size:11px;">✕</button>
         </div>
 
-        <div style="font-size:11.5px;color:#454a3e;font-weight:700;">
+        <div style="font-size:11.5px;color:var(--ink-muted);font-weight:700;">
           ${plugState.loading
             ? ' PeSTO Engine analyzing top replies...'
             : (plugState.suggestions.length
@@ -1486,7 +1486,7 @@ export function renderRepertoireTree(containerEl, route) {
             ${plugState.suggestions.map((s, idx) => `
               <button type="button" class="or-plug-cand ${s.san === plugState.selectedReplySan ? 'selected' : ''}" data-plug-cand="${escapeHtml(s.san)}">
                 <span>#${idx + 1} ${escapeHtml(s.san)}</span>
-                <span style="color:#1e6b4a;font-size:11px;">${escapeHtml(formatEval(s.evalCp, s.mateIn))}</span>
+                <span style="color:var(--good);font-size:11px;">${escapeHtml(formatEval(s.evalCp, s.mateIn))}</span>
               </button>
             `).join('')}
           </div>
@@ -1679,7 +1679,7 @@ export function renderRepertoireTree(containerEl, route) {
   async function renderGapFinder() {
     const node = getSelectedNode();
     const token = ++explorerReqToken;
-    gapFinderBodyEl.innerHTML = `<div style="font-size:12.5px;color:#5c6252;padding:6px 0;">Querying live Lichess human games...</div>`;
+    gapFinderBodyEl.innerHTML = `<div style="font-size:12.5px;color:var(--ink-faint);padding:6px 0;">Querying live Lichess human games...</div>`;
 
     const data = await fetchOpeningExplorer(node.fen, {
       source: explorerSource,
@@ -1703,7 +1703,7 @@ export function renderRepertoireTree(containerEl, route) {
       else if (hasRealStats && isOpponentTurn && rate >= 0.03) gapCount++;
     }
     const coveragePct = totalWeight > 0 ? Math.min(100, Math.round((coveredWeight / totalWeight) * 100)) : 0;
-    const meterColor = coveragePct >= 80 ? '#124a32' : coveragePct >= 45 ? '#7a5410' : '#8c2b23';
+    const meterColor = coveragePct >= 80 ? 'var(--good)' : coveragePct >= 45 ? 'var(--warn)' : 'var(--bad)';
 
     const offlineNote = data.error === 'auth_required'
       ? 'Live Lichess Explorer requires sign-in/token · showing local book only'
@@ -1712,13 +1712,13 @@ export function renderRepertoireTree(containerEl, route) {
         : 'Offline mode · not in local opening book';
 
     const openingInfo = data.opening
-      ? `<div style="font-size:11.5px;color:#2e5a63;font-weight:800;">${escapeHtml(data.opening.eco || '')} ${escapeHtml(data.opening.name || '')} · ${formatCompactCount(data.total)} games (${data.live ? 'Live' : 'Offline Book'})</div>`
-      : `<div style="font-size:11.5px;color:#5c6252;font-weight:700;">${hasRealStats ? `${formatCompactCount(data.total)} games · ${data.live ? 'Live Lichess Explorer' : 'Offline Book'}` : offlineNote}</div>`;
+      ? `<div style="font-size:11.5px;color:var(--cyan);font-weight:800;">${escapeHtml(data.opening.eco || '')} ${escapeHtml(data.opening.name || '')} · ${formatCompactCount(data.total)} games (${data.live ? 'Live' : 'Offline Book'})</div>`
+      : `<div style="font-size:11.5px;color:var(--ink-faint);font-weight:700;">${hasRealStats ? `${formatCompactCount(data.total)} games · ${data.live ? 'Live Lichess Explorer' : 'Offline Book'}` : offlineNote}</div>`;
 
     const meterHtml = `
       <div class="or-cov-meter-box">
         <div class="or-cov-meter-top">
-          <span style="color:${isOpponentTurn ? '#1a1d16' : '#1e4d38'};">
+          <span style="color:${isOpponentTurn ? 'var(--ink)' : 'var(--accent)'};">
             ${isOpponentTurn ? 'Opponent Decision Point' : 'Your Turn to Move'}
           </span>
           <span style="color:${meterColor};">
@@ -1742,7 +1742,7 @@ export function renderRepertoireTree(containerEl, route) {
       const emptyDetail = !data.live
         ? 'No local book frequencies are stored at this depth. Live Lichess stats are unavailable right now.'
         : 'No human game data available at this depth.';
-      gapFinderBodyEl.innerHTML = `${meterHtml}<div style="font-size:12px;color:#5c6252;">${emptyDetail}</div>`;
+      gapFinderBodyEl.innerHTML = `${meterHtml}<div style="font-size:12px;color:var(--ink-faint);">${emptyDetail}</div>`;
       return;
     }
 
@@ -1916,7 +1916,7 @@ export function renderRepertoireTree(containerEl, route) {
 
     if (matchSet && visibleTopChildren.length === 0) {
       treeCanvasEl.innerHTML = `
-        <div style="text-align:center;padding:34px 16px;color:#5c6252;font-size:13.5px;">
+        <div style="text-align:center;padding:34px 16px;color:var(--ink-faint);font-size:13.5px;">
           No branches match "<strong>${escapeHtml(searchFilter)}</strong>". Try another move or variation keyword.
         </div>
       `;
@@ -1947,7 +1947,7 @@ export function renderRepertoireTree(containerEl, route) {
 
     if (scanState.running) {
       scanReportEl.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:900;color:#8c2b23;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:900;color:var(--bad);">
           <span> Scanning key opponent decision points against Lichess (${scanState.progress}/${scanState.total})...</span>
         </div>
       `;
@@ -1958,14 +1958,14 @@ export function renderRepertoireTree(containerEl, route) {
     if (!topGaps.length) {
       scanReportEl.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <span style="font-size:13px;font-weight:900;color:#1e6b4a;">✓ Impressive! No major unprepared opponent replies (≥3%) found across ${scanState.total} scanned decision points (avg ${scanState.avgCoverage}% coverage).</span>
+          <span style="font-size:13px;font-weight:900;color:var(--good);">✓ Impressive! No major unprepared opponent replies (≥3%) found across ${scanState.total} scanned decision points (avg ${scanState.avgCoverage}% coverage).</span>
           <button type="button" id="or-close-scan" class="or-tbtn" style="padding:3px 8px;font-size:11px;">Dismiss</button>
         </div>
       `;
     } else {
       scanReportEl.innerHTML = `
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="font-size:13px;font-weight:900;color:#8c2b23;">
+          <div style="font-size:13px;font-weight:900;color:var(--bad);">
              Top ${topGaps.length} Biggest Unprepared Opponent Replies (${scanState.total} key nodes · ${scanState.avgCoverage}% avg coverage)
           </div>
           <button type="button" id="or-close-scan" class="or-tbtn" style="padding:3px 8px;font-size:11px;">Dismiss</button>
@@ -1973,11 +1973,11 @@ export function renderRepertoireTree(containerEl, route) {
         ${topGaps.map((g, idx) => `
           <div class="or-scan-item">
             <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="font-size:13px;font-weight:900;color:#1a1d16;">
-                #${idx + 1} <span style="font-family:var(--font-mono,monospace);color:#8c2b23;">${escapeHtml(formatPlyLabel(g.parentNode.ply + 1, g.gapSan))}</span>
-                <span style="font-size:11.5px;color:#6b470d;margin-left:6px;">${(g.playRate * 100).toFixed(1)}% play rate (${formatCompactCount(g.games)} games)</span>
+              <div style="font-size:13px;font-weight:900;color:var(--ink);">
+                #${idx + 1} <span style="font-family:var(--font-mono,monospace);color:var(--bad);">${escapeHtml(formatPlyLabel(g.parentNode.ply + 1, g.gapSan))}</span>
+                <span style="font-size:11.5px;color:var(--warn);margin-left:6px;">${(g.playRate * 100).toFixed(1)}% play rate (${formatCompactCount(g.games)} games)</span>
               </div>
-              <div style="font-size:11.5px;color:#5c6252;font-family:var(--font-mono,monospace);">After: ${escapeHtml(g.contextMoves || 'Start')}</div>
+              <div style="font-size:11.5px;color:var(--ink-faint);font-family:var(--font-mono,monospace);">After: ${escapeHtml(g.contextMoves || 'Start')}</div>
             </div>
             <button type="button" class="or-plug-btn" data-scan-jump-node="${escapeHtml(g.parentNode.id)}" data-scan-plug-san="${escapeHtml(g.gapSan)}" data-scan-plug-rate="${g.playRate}">
               Jump &amp; Plug &rarr;

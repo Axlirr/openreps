@@ -6,16 +6,16 @@
  *                        Interactive Model Game Player ("Guess-the-Master's-Move" Quiz), & Variations directory.
  */
 
-import { Chess, idxToSq } from '../core/chess.js';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js';
-import { getGuideForCourse } from '../data/guides.js';
-import { getModelGamesForCourse } from '../data/model-games.js';
-import { getSettings, subscribe } from '../core/storage.js';
-import { Sound } from '../core/sound.js';
-import { fireStarConfetti } from '../core/confetti.js';
-import { navigate } from '../core/router.js';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js';
-import { showToast } from '../components/modals.js';
+import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank1';
+import { getGuideForCourse } from '../data/guides.js?v=20261228-chessrank1';
+import { getModelGamesForCourse } from '../data/model-games.js?v=20261228-chessrank1';
+import { getSettings, subscribe } from '../core/storage.js?v=20261228-chessrank1';
+import { Sound } from '../core/sound.js?v=20261228-chessrank1';
+import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank1';
+import { navigate } from '../core/router.js?v=20261228-chessrank1';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank1';
+import { showToast } from '../components/modals.js?v=20261228-chessrank1';
 
 const STYLE_ID = 'or-view-guides-css';
 
@@ -24,36 +24,36 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
-    .gd-page { max-width: 1220px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary, #1a1d16); }
-    .gd-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    .gd-page { max-width: 1220px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary); }
+    .gd-card { background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
     .gd-search-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 24px; }
-    .gd-input { flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 10px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.12); color: #1a1d16; font-family: inherit; font-size: 14px; }
-    .gd-input:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
+    .gd-input { flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 10px; background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.12); color: var(--ink); font-family: inherit; font-size: 14px; }
+    .gd-input:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
 
-    .gd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-decoration: none; }
-    .gd-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
-    .gd-btn:disabled { opacity: 1; color: #454a3e; background: #efe8d8; border-color: #b9ad8e; box-shadow: none; cursor: not-allowed; }
-    .gd-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
+    .gd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: var(--paper-raised); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-decoration: none; }
+    .gd-btn:hover:not(:disabled) { background: var(--paper-sunk); color: var(--ink); }
+    .gd-btn:disabled { opacity: 1; color: var(--ink-muted); background: var(--paper-sunk); border-color: var(--border-strong); box-shadow: none; cursor: not-allowed; }
+    .gd-btn.primary { background: var(--accent-strong); border-color: rgba(var(--accent-rgb), 0.5); color: var(--on-solid); }
     .gd-btn.primary:hover { filter: brightness(1.08); }
-    .gd-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
-    .gd-btn.cyan { background: rgba(46,106,115,0.15); border-color: rgba(46,106,115,0.4); color: #2e5a63; }
-    .gd-btn.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
+    .gd-btn.emerald { background: var(--good-strong); border-color: rgba(var(--good-rgb), 0.5); color: var(--on-solid); }
+    .gd-btn.cyan { background: rgba(var(--cyan-rgb), 0.15); border-color: rgba(var(--cyan-rgb), 0.4); color: var(--cyan); }
+    .gd-btn.active { background: var(--accent-strong); border-color: var(--accent-deep); color: var(--on-solid); }
     .gd-btn.sm { padding: 5px 10px; font-size: 12px; }
 
     .gd-group-title { font-size: 18px; font-weight: 900; margin: 22px 0 12px; display: flex; align-items: center; gap: 8px; }
     .gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-    .gd-dir-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; transition: border-color 140ms ease, transform 140ms ease; }
-    .gd-dir-card:hover { border-color: rgba(30,77,56,0.45);  }
+    .gd-dir-card { background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; transition: border-color 140ms ease, transform 140ms ease; }
+    .gd-dir-card:hover { border-color: rgba(var(--accent-rgb), 0.45);  }
     .gd-mini-box { width: 104px; height: 104px; cursor: pointer; }
 
-    .gd-badge { display: inline-flex; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(30,77,56,0.2); border: 1px solid rgba(30,77,56,0.35); color: #1e4d38; }
-    .gd-badge.neutral { background: rgba(26,29,22,0.06); border-color: rgba(26,29,22,0.1); color: #454a3e; }
-    .gd-badge.gold { background: rgba(150,105,15,0.15); border-color: rgba(150,105,15,0.4); color: #7a5410; }
+    .gd-badge { display: inline-flex; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.35); color: var(--accent); }
+    .gd-badge.neutral { background: rgba(var(--ink-rgb), 0.06); border-color: rgba(var(--ink-rgb), 0.1); color: var(--ink-muted); }
+    .gd-badge.gold { background: rgba(var(--warn-rgb), 0.15); border-color: rgba(var(--warn-rgb), 0.4); color: var(--warn); }
 
     /* Guide detail layout */
-    .gd-breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #454a3e; margin-bottom: 14px; }
-    .gd-breadcrumb a { color: #1e4d38; text-decoration: none; font-weight: 700; cursor: pointer; }
+    .gd-breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted); margin-bottom: 14px; }
+    .gd-breadcrumb a { color: var(--accent); text-decoration: none; font-weight: 700; cursor: pointer; }
     .gd-breadcrumb a:hover { text-decoration: underline; }
 
     .gd-hero-grid { display: grid; grid-template-columns: 1fr minmax(290px, 380px); gap: 22px; align-items: start; }
@@ -61,30 +61,30 @@ function ensureStyles() {
     .gd-try-board { width: 100%; }
 
     .gd-band-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; margin-bottom: 9px; }
-    .gd-wdl-bar { display: flex; height: 24px; border-radius: 7px; overflow: hidden; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; border: 1px solid rgba(26,29,22,0.1); }
-    .gd-wdl-w { background: #1a1d16; color: #f4efe3; display: flex; align-items: center; justify-content: center; }
-    .gd-wdl-d { background: #5c6252; color: #fff; display: flex; align-items: center; justify-content: center; }
-    .gd-wdl-b { background: #d8cfb6; color: #1a1d16; display: flex; align-items: center; justify-content: center; }
+    .gd-wdl-bar { display: flex; height: 24px; border-radius: 7px; overflow: hidden; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; border: 1px solid rgba(var(--ink-rgb), 0.1); }
+    .gd-wdl-w { background: var(--eval-white); color: var(--eval-black); display: flex; align-items: center; justify-content: center; }
+    .gd-wdl-d { background: var(--eval-draw); color: var(--on-solid); display: flex; align-items: center; justify-content: center; }
+    .gd-wdl-b { background: var(--eval-black); color: var(--eval-white); display: flex; align-items: center; justify-content: center; }
 
     .gd-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
     @media (max-width: 820px) { .gd-two-col { grid-template-columns: 1fr; } }
 
-    .gd-trap-item { padding: 11px 12px; border-radius: 10px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.07); margin-bottom: 10px; }
+    .gd-trap-item { padding: 11px 12px; border-radius: 10px; background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.07); margin-bottom: 10px; }
     .gd-trap-item:last-child { margin-bottom: 0; }
 
     /* Model Games section */
     .gd-mg-grid { display: grid; grid-template-columns: minmax(290px, 430px) 1fr; gap: 20px; align-items: start; margin-top: 14px; }
     @media (max-width: 900px) { .gd-mg-grid { grid-template-columns: 1fr; } }
     .gd-mg-board { width: 100%; }
-    .gd-mg-moves { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); border-radius: 9px; max-height: 150px; overflow-y: auto; }
-    .gd-mg-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #454a3e; cursor: pointer; }
-    .gd-mg-chip:hover { background: rgba(26,29,22,0.08); }
-    .gd-mg-chip.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
-    .gd-mg-chip.quiz { color: #7a5410; }
-    .gd-mg-chip.solved { color: #1e6b4a; }
+    .gd-mg-moves { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), 0.07); border-radius: 9px; max-height: 150px; overflow-y: auto; }
+    .gd-mg-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--ink-muted); cursor: pointer; }
+    .gd-mg-chip:hover { background: rgba(var(--ink-rgb), 0.08); }
+    .gd-mg-chip.active { background: var(--accent-strong); border-color: var(--accent-deep); color: var(--on-solid); }
+    .gd-mg-chip.quiz { color: var(--warn); }
+    .gd-mg-chip.solved { color: var(--good); }
 
     .gd-var-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 11px; margin-top: 12px; }
-    .gd-var-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 11px; padding: 13px; display: flex; flex-direction: column; gap: 7px; }
+    .gd-var-card { background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 11px; padding: 13px; display: flex; flex-direction: column; gap: 7px; }
     .gd-mono { font-family: 'IBM Plex Mono', monospace; }
   `;
   document.head.appendChild(style);
@@ -163,8 +163,8 @@ function renderDirectory(containerEl) {
             <span class="gd-badge neutral">${c.lines.length} lines</span>
           </div>
           <div style="font-size:16px;font-weight:900;cursor:pointer;" data-go-guide="${escapeHtml(c.slug)}">${escapeHtml(c.title)}</div>
-          <div style="font-size:11.5px;color:#1e4d38;font-weight:700;">${escapeHtml(c.style || '')}</div>
-          <div style="font-size:12.5px;color:#454a3e;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+          <div style="font-size:11.5px;color:var(--accent);font-weight:700;">${escapeHtml(c.style || '')}</div>
+          <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
             ${escapeHtml(c.description)}
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
@@ -185,7 +185,7 @@ function renderDirectory(containerEl) {
         <a class="page-back" href="#/more">&larr; Back to More</a>
         <div>
           <h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.02em;">Guides</h1>
-          <p style="margin:5px 0 0;font-size:14px;color:#454a3e;">
+          <p style="margin:5px 0 0;font-size:14px;color:var(--ink-muted);">
             Pick an opening to read about it and try the moves.
           </p>
         </div>
@@ -215,7 +215,7 @@ function renderDirectory(containerEl) {
 
         ${
           !filtered.length
-            ? `<div class="gd-card" style="text-align:center;color:#454a3e;padding:32px;">No openings matched "${escapeHtml(query)}".</div>`
+            ? `<div class="gd-card" style="text-align:center;color:var(--ink-muted);padding:32px;">No openings matched "${escapeHtml(query)}".</div>`
             : ''
         }
       </div>
@@ -265,7 +265,7 @@ function renderGuideDetail(containerEl, slug) {
       <div class="gd-page">
         <div class="gd-card" style="text-align:center;padding:36px;">
           <h2 style="margin:0 0 8px;">Opening Guide Not Found</h2>
-          <p style="color:#454a3e;margin:0 0 16px;">We couldn’t find an opening matching "${escapeHtml(slug)}".</p>
+          <p style="color:var(--ink-muted);margin:0 0 16px;">We couldn’t find an opening matching "${escapeHtml(slug)}".</p>
           <button class="gd-btn primary" id="gd-back-dir">← Back to all guides</button>
         </div>
       </div>
@@ -310,7 +310,7 @@ function renderGuideDetail(containerEl, slug) {
       <div class="gd-breadcrumb">
         <a id="gd-crumb-home">Openings</a>
         <span>/</span>
-        <span style="color:#1a1d16;font-weight:800;">${escapeHtml(course.title)}</span>
+        <span style="color:var(--ink);font-weight:800;">${escapeHtml(course.title)}</span>
       </div>
 
       <!-- Hero + Quick Try Board -->
@@ -324,9 +324,9 @@ function renderGuideDetail(containerEl, slug) {
               <span class="gd-badge neutral">${course.lines.length} Lines</span>
             </div>
             <h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.02em;line-height:1.2;">${escapeHtml(guide.headline)}</h1>
-            <p style="margin:0;font-size:14.5px;color:#2c3026;line-height:1.6;">${escapeHtml(guide.intro)}</p>
-            <div style="padding:12px 14px;border-radius:10px;background:#fbf8f0;border:1px solid rgba(26,29,22,0.07);font-size:13.5px;color:#454a3e;line-height:1.55;">
-              <strong style="color:#1e4d38;">Why Play It:</strong> ${escapeHtml(guide.whyPlay)}
+            <p style="margin:0;font-size:14.5px;color:var(--ink-soft);line-height:1.6;">${escapeHtml(guide.intro)}</p>
+            <div style="padding:12px 14px;border-radius:10px;background:var(--paper-raised);border:1px solid rgba(var(--ink-rgb), 0.07);font-size:13.5px;color:var(--ink-muted);line-height:1.55;">
+              <strong style="color:var(--accent);">Why Play It:</strong> ${escapeHtml(guide.whyPlay)}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:4px;">
               <button class="gd-btn primary" id="gd-open-trainer">Start learning →</button>
@@ -335,13 +335,13 @@ function renderGuideDetail(containerEl, slug) {
           </div>
 
           <!-- Interactive Quick Try Board -->
-          <div style="background:#fbf8f0;border:1px solid rgba(26,29,22,0.08);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
+          <div style="background:var(--paper-raised);border:1px solid rgba(var(--ink-rgb), 0.08);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-size:12.5px;font-weight:900;color:#1e4d38;"> Quick Try: ${escapeHtml(firstLine.name)}</span>
-              <span class="gd-mono" id="gd-try-progress" style="font-size:11.5px;color:#454a3e;">0/${firstLine.moves.length}</span>
+              <span style="font-size:12.5px;font-weight:900;color:var(--accent);"> Quick Try: ${escapeHtml(firstLine.name)}</span>
+              <span class="gd-mono" id="gd-try-progress" style="font-size:11.5px;color:var(--ink-muted);">0/${firstLine.moves.length}</span>
             </div>
             <div class="gd-try-board" id="gd-try-board-mount"></div>
-            <div id="gd-try-msg" style="font-size:12.5px;color:#2c3026;background:#fbf8f0;border:1px solid rgba(26,29,22,0.07);border-radius:8px;padding:8px 10px;line-height:1.45;">
+            <div id="gd-try-msg" style="font-size:12.5px;color:var(--ink-soft);background:var(--paper-raised);border:1px solid rgba(var(--ink-rgb), 0.07);border-radius:8px;padding:8px 10px;line-height:1.45;">
               ${escapeHtml(tryMsg)}
             </div>
             <div style="display:flex;gap:7px;">
@@ -357,12 +357,12 @@ function renderGuideDetail(containerEl, slug) {
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <div>
             <h2 style="margin:0;font-size:18px;font-weight:900;"> Rating-Band Win / Draw / Loss Statistics</h2>
-            <div style="font-size:12.5px;color:#454a3e;margin-top:2px;">How ${escapeHtml(course.title)} performs from 800 Elo up to Master level</div>
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-top:2px;">How ${escapeHtml(course.title)} performs from 800 Elo up to Master level</div>
           </div>
           <div style="display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;">
             <span> White Win</span>
-            <span style="color:#454a3e;">▫ Draw</span>
-            <span style="color:#454a3e;"> Black Win</span>
+            <span style="color:var(--ink-muted);">▫ Draw</span>
+            <span style="color:var(--ink-muted);"> Black Win</span>
           </div>
         </div>
         <div>
@@ -370,7 +370,7 @@ function renderGuideDetail(containerEl, slug) {
             .map(
               (rb) => `
             <div class="gd-band-row">
-              <span class="gd-mono" style="font-size:12.5px;font-weight:800;color:#454a3e;">${escapeHtml(rb.band)}</span>
+              <span class="gd-mono" style="font-size:12.5px;font-weight:800;color:var(--ink-muted);">${escapeHtml(rb.band)}</span>
               <div class="gd-wdl-bar" title="${escapeHtml(rb.band)}: White ${rb.white}% · Draw ${rb.draw}% · Black ${rb.black}%">
                 <div class="gd-wdl-w" style="width:${rb.white}%;">${rb.white}%</div>
                 <div class="gd-wdl-d" style="width:${rb.draw}%;">${rb.draw >= 8 ? `${rb.draw}%` : ''}</div>
@@ -387,11 +387,11 @@ function renderGuideDetail(containerEl, slug) {
       <div class="gd-two-col">
         <div class="gd-card">
           <h2 style="margin:0 0 12px;font-size:18px;font-weight:900;"> Key Middlegame Plans</h2>
-          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:9px;font-size:13.5px;color:#2c3026;line-height:1.55;">
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:9px;font-size:13.5px;color:var(--ink-soft);line-height:1.55;">
             ${(course.middlegamePlans || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}
           </ul>
-          <div style="margin-top:14px;padding:11px 13px;border-radius:10px;background:#fbf8f0;border:1px solid rgba(26,29,22,0.07);font-size:13px;color:#454a3e;line-height:1.5;">
-            <strong style="color:#6b470d;"> How to Counter:</strong> ${escapeHtml(guide.howToCounter)}
+          <div style="margin-top:14px;padding:11px 13px;border-radius:10px;background:var(--paper-raised);border:1px solid rgba(var(--ink-rgb), 0.07);font-size:13px;color:var(--ink-muted);line-height:1.5;">
+            <strong style="color:var(--warn);"> How to Counter:</strong> ${escapeHtml(guide.howToCounter)}
           </div>
         </div>
 
@@ -402,11 +402,11 @@ function renderGuideDetail(containerEl, slug) {
               (t, idx) => `
             <div class="gd-trap-item">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
-                <strong style="font-size:14px;color:#7a5410;">${escapeHtml(t.name)}</strong>
+                <strong style="font-size:14px;color:var(--warn);">${escapeHtml(t.name)}</strong>
                 <button class="gd-btn sm" data-trap-idx="${idx}"> Inspect</button>
               </div>
-              <div class="gd-mono" style="font-size:12px;color:#1e4d38;margin-bottom:5px;">${escapeHtml(t.moves)}</div>
-              <div style="font-size:12.5px;color:#454a3e;line-height:1.45;">${escapeHtml(t.tip)}</div>
+              <div class="gd-mono" style="font-size:12px;color:var(--accent);margin-bottom:5px;">${escapeHtml(t.moves)}</div>
+              <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.45;">${escapeHtml(t.tip)}</div>
             </div>
           `
             )
@@ -419,7 +419,7 @@ function renderGuideDetail(containerEl, slug) {
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div>
             <h2 style="margin:0;font-size:19px;font-weight:900;"> Interactive Grandmaster Model Games</h2>
-            <div style="font-size:13px;color:#454a3e;margin-top:2px;">Step through legendary games or toggle Guess-the-Move Quiz to find the Master’s winning ideas!</div>
+            <div style="font-size:13px;color:var(--ink-muted);margin-top:2px;">Step through legendary games or toggle Guess-the-Move Quiz to find the Master’s winning ideas!</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;" id="gd-mg-selector"></div>
         </div>
@@ -456,10 +456,10 @@ function renderGuideDetail(containerEl, slug) {
                 <strong style="font-size:14px;">${escapeHtml(line.name)}</strong>
                 <span class="gd-badge neutral" style="text-transform:capitalize;">${escapeHtml(line.tier || 'essentials')}</span>
               </div>
-              <div class="gd-mono" style="font-size:11.5px;color:#1e4d38;line-height:1.5;">
+              <div class="gd-mono" style="font-size:11.5px;color:var(--accent);line-height:1.5;">
                 ${escapeHtml(line.moves.map((m, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}.${m}` : m)).join(' '))}
               </div>
-              <div style="font-size:12.5px;color:#454a3e;line-height:1.45;flex:1;">${escapeHtml(line.plan || '')}</div>
+              <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.45;flex:1;">${escapeHtml(line.plan || '')}</div>
               <div style="margin-top:4px;">
                 <button class="gd-btn sm primary" data-practice-line="${escapeHtml(line.id)}">Practice this line →</button>
               </div>
@@ -498,7 +498,7 @@ function renderGuideDetail(containerEl, slug) {
       }
       if (mv.san !== expectedSan) {
         Sound.wrong();
-        tryMsgEl.innerHTML = `<span style="color:#8c2b23;">Not quite (${escapeHtml(mv.san)}). Try again or click <strong> Hint</strong>!</span>`;
+        tryMsgEl.innerHTML = `<span style="color:var(--bad);">Not quite (${escapeHtml(mv.san)}). Try again or click <strong> Hint</strong>!</span>`;
         syncTryBoard();
         return false;
       }
@@ -512,8 +512,8 @@ function renderGuideDetail(containerEl, slug) {
       playMoveSfx(played, tryChess);
       syncTryBoard();
       tryMsgEl.innerHTML = note
-        ? `<strong style="color:#1e6b4a;">✓ ${escapeHtml(played.san)}</strong> — ${escapeHtml(note)}`
-        : `<strong style="color:#1e6b4a;">✓ ${escapeHtml(played.san)}!</strong> Great move.`;
+        ? `<strong style="color:var(--good);">✓ ${escapeHtml(played.san)}</strong> — ${escapeHtml(note)}`
+        : `<strong style="color:var(--good);">✓ ${escapeHtml(played.san)}!</strong> Great move.`;
 
       advanceTryOpponent();
       return true;
@@ -532,7 +532,7 @@ function renderGuideDetail(containerEl, slug) {
     if (tryPly >= firstLine.moves.length) {
       tryDone = true;
       Sound.complete();
-      tryMsgEl.innerHTML = `<strong style="color:#7a5410;"> Mainline complete!</strong> Ready to master all ${course.lines.length} lines in the full FSRS Trainer?`;
+      tryMsgEl.innerHTML = `<strong style="color:var(--warn);"> Mainline complete!</strong> Ready to master all ${course.lines.length} lines in the full FSRS Trainer?`;
       return;
     }
     if (tryChess.turn !== course.color) {
@@ -575,7 +575,7 @@ function renderGuideDetail(containerEl, slug) {
     tryBoard.clearAnnotations();
     tryBoard.setArrows([{ from: mv.from, to: mv.to, color: 'cyan' }]);
     tryBoard.setHighlights({ [mv.from]: 'hint' });
-    tryMsgEl.innerHTML = `<span style="color:#2e5a63;"> Hint: Try <strong>${escapeHtml(mv.san)}</strong>!</span>`;
+    tryMsgEl.innerHTML = `<span style="color:var(--cyan);"> Hint: Try <strong>${escapeHtml(mv.san)}</strong>!</span>`;
   }
 
   // --- Mount Model Game Player Board ---
@@ -740,7 +740,7 @@ function renderGuideDetail(containerEl, slug) {
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         <div>
           <div style="font-size:17px;font-weight:900;">${escapeHtml(game.title)}</div>
-          <div style="font-size:12.5px;color:#454a3e;">
+          <div style="font-size:12.5px;color:var(--ink-muted);">
              ${escapeHtml(game.white)} vs  ${escapeHtml(game.black)} · ${game.year} · <strong>${escapeHtml(game.result)}</strong>
           </div>
         </div>
@@ -751,26 +751,26 @@ function renderGuideDetail(containerEl, slug) {
         }
       </div>
 
-      <p style="margin:0;font-size:13px;color:#454a3e;line-height:1.5;">${escapeHtml(game.summary)}</p>
+      <p style="margin:0;font-size:13px;color:var(--ink-muted);line-height:1.5;">${escapeHtml(game.summary)}</p>
 
       ${
         mgQuizMode
-          ? `<div style="padding:11px 13px;border-radius:10px;background:${awaiting ? 'rgba(150,105,15,0.12)' : 'rgba(30,107,74,0.14)'};border:1px solid ${awaiting ? 'rgba(150,105,15,0.4)' : 'rgba(44,122,85,0.4)'};font-size:13px;line-height:1.5;">
+          ? `<div style="padding:11px 13px;border-radius:10px;background:${awaiting ? 'rgba(var(--warn-rgb), 0.12)' : 'rgba(var(--good-rgb), 0.14)'};border:1px solid ${awaiting ? 'rgba(var(--warn-rgb), 0.4)' : 'rgba(var(--good-rgb), 0.4)'};font-size:13px;line-height:1.5;">
                <div>${escapeHtml(mgFeedback || 'Click "Next Quiz Moment" to test yourself!')}</div>
                <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;">
                  ${awaiting ? `<button class="gd-btn cyan sm" id="gd-mg-hint"> Hint</button>` : ''}
                  ${
                    mgSolvedPlies.size < game.quizPlies.length
                      ? `<button class="gd-btn primary sm" id="gd-mg-next-q">${awaiting ? 'Skip / Next Quiz' : 'Next Quiz Moment →'}</button>`
-                     : `<span style="color:#1e6b4a;font-weight:800;font-size:12.5px;"> All ${game.quizPlies.length} key GM moves mastered!</span>`
+                     : `<span style="color:var(--good);font-weight:800;font-size:12.5px;"> All ${game.quizPlies.length} key GM moves mastered!</span>`
                  }
                </div>
              </div>`
           : currentNote
-            ? `<div style="padding:11px 13px;border-radius:10px;background:rgba(30,77,56,0.14);border:1px solid rgba(30,77,56,0.4);font-size:13px;color:#102b1f;line-height:1.5;">
+            ? `<div style="padding:11px 13px;border-radius:10px;background:rgba(var(--accent-rgb), 0.14);border:1px solid rgba(var(--accent-rgb), 0.4);font-size:13px;color:var(--accent);line-height:1.5;">
                  <strong> Master Note:</strong> ${escapeHtml(currentNote)}
                </div>`
-            : `<div style="padding:10px 12px;border-radius:10px;background:#fbf8f0;border:1px solid rgba(26,29,22,0.07);font-size:12.5px;color:#454a3e;">
+            : `<div style="padding:10px 12px;border-radius:10px;background:var(--paper-raised);border:1px solid rgba(var(--ink-rgb), 0.07);font-size:12.5px;color:var(--ink-muted);">
                  Step through the moves below (starred ★ moves have Master Notes) or switch on <strong> Guess-the-Move Quiz</strong>!
                </div>`
       }
@@ -783,7 +783,7 @@ function renderGuideDetail(containerEl, slug) {
             const isSolved = mgSolvedPlies.has(i);
             const hiddenInQuiz = mgQuizMode && isQuiz && !isSolved && i >= mgPly;
             const label = hiddenInQuiz ? '???' : san;
-            const numHtml = i % 2 === 0 ? `<span style="color:#5c6252;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 2px;">${Math.floor(i / 2) + 1}.</span>` : '';
+            const numHtml = i % 2 === 0 ? `<span style="color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 2px;">${Math.floor(i / 2) + 1}.</span>` : '';
             const cls = `${mgPly === ply ? 'active' : ''} ${isSolved ? 'solved' : isQuiz ? 'quiz' : ''}`;
             return `${numHtml}<button class="gd-mg-chip ${cls}" data-mg-ply="${ply}">${escapeHtml(label)}${isQuiz ? '★' : ''}</button>`;
           })

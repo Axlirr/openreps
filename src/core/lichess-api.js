@@ -6,7 +6,7 @@
  * Includes in-memory caching & deterministic graceful fallback when offline.
  */
 
-import { Chess } from './chess.js';
+import { Chess } from './chess.js?v=20261228-chessrank1';
 
 const explorerCache = new Map();
 

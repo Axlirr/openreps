@@ -1,13 +1,34 @@
 /* ==========================================================================
-   OpenReps — "The Club Scorebook" design tokens
-   Printed tournament scorebook x chess-club noticeboard.
-   Paper, ink, club green, oxblood annotation, ochre pencil marks.
-   Legacy variable names are kept (views reference them) but every value
-   now belongs to the scorebook palette. No colour washes, no frosted panels, no glow.
+   OpenReps design tokens — "The Club Scorebook" (light) + charcoal (dark)
+
+   Theme contract (set on <html> by app.js / the pre-paint script):
+     data-theme       resolved "light" | "dark"   (choice may be "system")
+     data-theme-choice raw choice "light" | "dark" | "system"
+     data-accent      "green" | "blue" | "teal" | "amber" | "rose" | "violet"
+     data-board-theme board theme id (12 ids, see bottom of this file)
+     data-board-size  "small" | "medium" | "large" | "full"
+     data-reduce-motion "true" | "false"
+
+   Colour rules that hold in BOTH themes:
+     --accent          accent TEXT on any surface (>= 4.5:1)
+     --accent-strong   solid accent FILL; --on-accent text on it (>= 4.5:1)
+     --good/--bad/--warn/--info (+ --cyan hint teal)
+                       semantic TEXT on surfaces and on their -bg tint
+     *-strong          solid semantic FILL; white (--on-solid) text on it
+     *-bg / *-border   tint surface / border for that family
+   Legacy family names (--green, --violet, --emerald, --blue, --amber,
+   --rose, --cyan, --paper-*, --ink-*) are aliases onto the tokens above,
+   so older views flip with the theme. --green/--violet are the primary
+   fill (accent-strong): use --accent, not --green, for accent-coloured
+   text. *-deep shades are for shadows only, never text.
+   No gradients, no glass, no neon glow.
    ========================================================================== */
 
 :root {
-  /* Paper & ink */
+  color-scheme: light;
+
+  /* Paper & ink (light). In dark these same names hold charcoal + chalk,
+     so every legacy var(--paper-*)/var(--ink-*) usage flips automatically. */
   --paper: #f4efe3;
   --paper-raised: #fbf8f0;
   --paper-sunk: #efe8d8;
@@ -16,6 +37,13 @@
   --ink-soft: #2c3026;
   --ink-muted: #454a3e;   /* 7.95:1 on paper */
   --ink-faint: #5c6252;   /* 5.51:1 on paper — smallest text only */
+  --ink-rgb: 26, 29, 22;
+  --ink-faint-rgb: 92, 98, 82;
+  --paper-rgb: 244, 239, 227;
+  --paper-raised-rgb: 251, 248, 240;
+  --paper-sunk-rgb: 239, 232, 216;
+  --paper-deep-rgb: 231, 222, 201;
+  --shadow-rgb: 26, 29, 22;
 
   /* Canvas & surfaces (legacy names) */
   --bg: var(--paper);
@@ -25,14 +53,19 @@
   --surface-2: var(--paper-sunk);
   --surface-3: var(--paper-deep);
   --surface-hover: #ddd2b8;
+  --input-bg: var(--paper-raised);
 
-  /* Borders: printed rules, not specular rims */
+  /* Borders: printed rules in light, charcoal seams in dark.
+     --line-strong is the old "1.5px solid ink" frame colour: ink on paper,
+     a mid grey on charcoal (never a near-white frame in dark). */
   --border: #d8cfb6;
   --border-subtle: #e3dac4;
   --border-strong: #b9ad8e;
-  --rule: #1a1d16;
+  --line-strong: #1a1d16;
+  --rule: var(--line-strong);
   --rim: none;
   --rim-soft: none;
+  --focus-ring: #8c2b23;
 
   /* Text (legacy names) */
   --fg: var(--ink);
@@ -43,56 +76,117 @@
   --fg-subtle: var(--ink-faint);
   --fg-dim: var(--ink-faint);
 
-  /* Club green — the one primary colour. White on it: 9.66:1 */
-  --green: #1e4d38;
-  --green-deep: #163a2a;
-  --green-ink: #102b1f;
-  --green-soft: #dfe7d8;
-  --violet: var(--green);
-  --violet-light: #2c6a4c;
-  --violet-dark: var(--green-deep);
-  --violet-deep: var(--green-ink);
-  --violet-bg: var(--green-soft);
-  --violet-border: #9db8a4;
+  /* Inverted solid (toast / skip link): dark slab on paper, raised
+     charcoal slab in dark. Eval/WDL white-black semantics never flip. */
+  --ink-solid: #1a1d16;
+  --on-ink-solid: #f4efe3;
+  --on-solid: #ffffff;
+  --eval-white: #fbf8f0;
+  --eval-black: #1a1d16;
+  --eval-draw: #5c6252;
 
-  --emerald: #1e6b4a;
-  --emerald-light: #2c7a55;
-  --emerald-dark: #185c3e;
-  --emerald-deep: #124a32;
-  --emerald-bg: #e2ecdd;
-  --emerald-border: #9db8a4;
+  /* Accent — default green (club green). Variants below. */
+  --accent: #1e4d38;
+  --accent-strong: #1e4d38;
+  --accent-strong-hover: #163a2a;
+  --accent-deep: #102b1f;
+  --accent-soft: #dfe7d8;
+  --accent-border: #9db8a4;
+  --on-accent: #ffffff;
+  --accent-rgb: 30, 77, 56;
+  --accent-strong-rgb: 30, 77, 56;
 
-  /* Slate ink-blue — information / engine */
-  --blue: #2e4a63;
-  --blue-light: #3d5f7d;
-  --blue-dark: #27405a;
-  --blue-deep: #1f3449;
-  --blue-bg: #dde5ea;
-  --blue-border: #a3b6c4;
+  /* Semantic families (light): text / strong fill / hover / tint / border */
+  --good: #1e6b4a;
+  --good-strong: #1e6b4a;
+  --good-strong-hover: #185c3e;
+  --good-bg: #e2ecdd;
+  --good-border: #9db8a4;
+  --good-rgb: 30, 107, 74;
+  --good-strong-rgb: 30, 107, 74;
 
-  /* Ochre pencil — warnings, streaks, highlights. On paper: 5.9:1 */
-  --amber: #96690f;
-  --amber-dark: #7a5410;
-  --amber-deep: #6b470d;
-  --gold: #96690f;
-  --amber-bg: #f0e4c4;
-  --amber-border: #cbb27a;
+  --bad: #8c2b23;
+  --bad-strong: #8c2b23;
+  --bad-strong-hover: #73221c;
+  --bad-bg: #f2ddd8;
+  --bad-border: #cf9d94;
+  --bad-rgb: 140, 43, 35;
+  --bad-strong-rgb: 140, 43, 35;
 
-  /* Oxblood annotation — errors, due, danger. On paper: 7.37:1 */
-  --rose: #8c2b23;
-  --rose-light: #a03a30;
-  --rose-dark: #7c241d;
-  --rose-deep: #6b1f19;
-  --rose-bg: #f2ddd8;
-  --rose-border: #cf9d94;
+  --warn: #7a5410;
+  --warn-strong: #7a5410;
+  --warn-strong-hover: #65450c;
+  --warn-bg: #f0e4c4;
+  --warn-bg-hover: #e8d9ae;
+  --warn-border: #cbb27a;
+  --warn-rgb: 122, 84, 16;
+  --warn-strong-rgb: 122, 84, 16;
+
+  --info: #2e4a63;
+  --info-strong: #2e4a63;
+  --info-strong-hover: #27405a;
+  --info-bg: #dde5ea;
+  --info-border: #a3b6c4;
+  --info-rgb: 46, 74, 99;
+  --info-strong-rgb: 46, 74, 99;
 
   /* Deep teal-slate — hints (never neon cyan) */
   --cyan: #2e5a63;
-  --cyan-light: #2e6a73;
-  --cyan-dark: #274e57;
-  --cyan-deep: #1f4049;
+  --cyan-strong: #2e5a63;
+  --cyan-strong-hover: #274e57;
   --cyan-bg: #dde8e8;
   --cyan-border: #a3bcbc;
+  --cyan-rgb: 46, 90, 99;
+  --cyan-strong-rgb: 46, 90, 99;
+
+  /* Legacy primary + family aliases (follow accent / semantics) */
+  --green: var(--accent-strong);
+  --green-deep: var(--accent-strong-hover);
+  --green-ink: var(--accent-deep);
+  --green-soft: var(--accent-soft);
+  --violet: var(--accent-strong);
+  --violet-light: var(--accent);
+  --violet-dark: var(--accent-strong-hover);
+  --violet-deep: var(--accent-deep);
+  --violet-bg: var(--accent-soft);
+  --violet-border: var(--accent-border);
+
+  --emerald: var(--good);
+  --emerald-light: var(--good);
+  --emerald-dark: var(--good-strong-hover);
+  --emerald-deep: #124a32; /* shadow shade only */
+  --emerald-bg: var(--good-bg);
+  --emerald-border: var(--good-border);
+
+  --blue: var(--info);
+  --blue-light: var(--info);
+  --blue-dark: var(--info-strong-hover);
+  --blue-deep: #1f3449; /* shadow shade only */
+  --blue-bg: var(--info-bg);
+  --blue-border: var(--info-border);
+
+  --amber: var(--warn);
+  --amber-dark: var(--warn-strong-hover);
+  --amber-deep: var(--warn);
+  --gold: var(--warn);
+  --amber-bg: var(--warn-bg);
+  --amber-border: var(--warn-border);
+
+  --rose: var(--bad);
+  --rose-light: var(--bad);
+  --rose-dark: var(--bad);
+  --rose-deep: #6b1f19; /* shadow shade only */
+  --rose-bg: var(--bad-bg);
+  --rose-border: var(--bad-border);
+
+  --cyan-light: var(--cyan);
+  --cyan-dark: var(--cyan-strong-hover);
+  --cyan-deep: #1f4049; /* shadow shade only */
+
+  /* Activity heatmap steps (good-family tints, not accent) */
+  --heat-1: #c9d6c5;
+  --heat-2: #8fae94;
+  --heat-3: #4f7a5c;
 
   /* Type: Fraunces (printed manual display), Archivo (plain UI grotesque),
      IBM Plex Mono (notation, coordinates, numbers) */
@@ -100,7 +194,7 @@
   --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Radii: cut paper, not jelly. Pills only for true pills (counts/tags). */
+  /* Radii: pills for primary buttons and chips, cut paper elsewhere. */
   --radius-xs: 3px;
   --radius-sm: 5px;
   --radius-md: 7px;
@@ -136,7 +230,9 @@
   --z-drag: 900;
   --z-confetti: 950;
 
-  /* Board: cream + club green, like a club vinyl board */
+  /* Board: cream + club green, like a club vinyl board.
+     Square/highlight colours are board semantics: they do not flip
+     with the UI theme. */
   --sq-light: #ece3cb;
   --sq-dark: #5c7355;
   --sq-coord-on-light: #3f5238;
@@ -151,11 +247,185 @@
   --sq-user-amber: rgba(150, 105, 15, 0.6);
   --sq-user-emerald: rgba(30, 107, 74, 0.6);
   --sq-user-rose: rgba(140, 43, 35, 0.6);
+  /* Legal-move markers: dark core + cream halo (dot) and oxblood ring
+     with cream edges (capture) read on light AND dark squares of every
+     board theme, with no hover. Do not pale these down. */
+  --sq-dot: rgba(16, 43, 31, 0.88);
+  --sq-dot-hover: #163a2a;
+  --sq-dot-halo: rgba(251, 248, 240, 0.92);
+  --sq-capture: rgba(140, 43, 35, 0.95);
+  --sq-capture-hover: #73221c;
+  --sq-capture-edge: rgba(251, 248, 240, 0.92);
 }
 
-:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
-/* Board themes (user setting; names preserved) */
+/* ==========================================================================
+   Accent variants — light theme
+   accent = text on paper surfaces; accent-strong = fill under white text.
+   ========================================================================== */
+:root[data-accent="green"] {
+  --accent: #1e4d38; --accent-strong: #1e4d38; --accent-strong-hover: #163a2a;
+  --accent-deep: #102b1f; --accent-soft: #dfe7d8; --accent-border: #9db8a4;
+  --on-accent: #ffffff; --accent-rgb: 30, 77, 56; --accent-strong-rgb: 30, 77, 56;
+}
+:root[data-accent="blue"] {
+  --accent: #1d4e7a; --accent-strong: #1d4e7a; --accent-strong-hover: #173f63;
+  --accent-deep: #122f4a; --accent-soft: #dde5ea; --accent-border: #a3b6c4;
+  --on-accent: #ffffff; --accent-rgb: 29, 78, 122; --accent-strong-rgb: 29, 78, 122;
+}
+:root[data-accent="teal"] {
+  --accent: #14565f; --accent-strong: #14565f; --accent-strong-hover: #0f454d;
+  --accent-deep: #0b353c; --accent-soft: #d9e8e8; --accent-border: #a3bcbc;
+  --on-accent: #ffffff; --accent-rgb: 20, 86, 95; --accent-strong-rgb: 20, 86, 95;
+}
+:root[data-accent="amber"] {
+  --accent: #7a5410; --accent-strong: #7a5410; --accent-strong-hover: #65450c;
+  --accent-deep: #4d3608; --accent-soft: #f0e4c4; --accent-border: #cbb27a;
+  --on-accent: #ffffff; --accent-rgb: 122, 84, 16; --accent-strong-rgb: 122, 84, 16;
+}
+:root[data-accent="rose"] {
+  --accent: #8c2b23; --accent-strong: #8c2b23; --accent-strong-hover: #73221c;
+  --accent-deep: #571a15; --accent-soft: #f2ddd8; --accent-border: #cf9d94;
+  --on-accent: #ffffff; --accent-rgb: 140, 43, 35; --accent-strong-rgb: 140, 43, 35;
+}
+:root[data-accent="violet"] {
+  --accent: #4f3380; --accent-strong: #4f3380; --accent-strong-hover: #402a68;
+  --accent-deep: #332052; --accent-soft: #e6def2; --accent-border: #b3a0d1;
+  --on-accent: #ffffff; --accent-rgb: 79, 51, 128; --accent-strong-rgb: 79, 51, 128;
+}
+
+/* ==========================================================================
+   Dark theme — charcoal cards on a near-black page.
+   Surfaces #1c1e22 (page) / #24262c (card) / #2b2e35 (sunk, inputs,
+   disabled). Text #f2f3f5 / muted #c3c8d1 / faint #a7aebc are all
+   >= 4.5:1 on every surface including hover #383d47.
+   ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #1c1e22;
+  --paper-raised: #24262c;
+  --paper-sunk: #2b2e35;
+  --paper-deep: #343943;
+  --ink: #f2f3f5;
+  --ink-soft: #e3e6ec;
+  --ink-muted: #c3c8d1;
+  --ink-faint: #a7aebc;
+  --ink-rgb: 242, 243, 245;
+  --ink-faint-rgb: 167, 174, 188;
+  --paper-rgb: 28, 30, 34;
+  --paper-raised-rgb: 36, 38, 44;
+  --paper-sunk-rgb: 43, 46, 53;
+  --paper-deep-rgb: 52, 57, 67;
+  --shadow-rgb: 0, 0, 0;
+  --surface-hover: #383d47;
+  --input-bg: #2b2e35;
+
+  --border: #3a3e47;
+  --border-subtle: #30333b;
+  --border-strong: #4a4f5a;
+  --line-strong: #565d6a;
+  --focus-ring: #f59a8c;
+
+  --ink-solid: #2b2e35;
+  --on-ink-solid: #f2f3f5;
+
+  /* Default accent in dark: green. accent is the light text version,
+     accent-strong stays dark enough for white text. */
+  --accent: #6fc48f; --accent-strong: #1e6b4a; --accent-strong-hover: #247a55;
+  --accent-deep: #12291d; --accent-soft: #1d3327; --accent-border: #3f7a58;
+  --on-accent: #ffffff; --accent-rgb: 111, 196, 143; --accent-strong-rgb: 30, 107, 74;
+
+  --good: #6fc48f;
+  --good-strong: #1e6b4a;
+  --good-strong-hover: #247a55;
+  --good-bg: #1d3327;
+  --good-border: #3f7a58;
+  --good-rgb: 111, 196, 143;
+  --good-strong-rgb: 30, 107, 74;
+
+  --bad: #f59a8c;
+  --bad-strong: #9c352b;
+  --bad-strong-hover: #a83e33;
+  --bad-bg: #3a2320;
+  --bad-border: #8a4a42;
+  --bad-rgb: 245, 154, 140;
+  --bad-strong-rgb: 156, 53, 43;
+
+  --warn: #e8b64c;
+  --warn-strong: #8a5a00;
+  --warn-strong-hover: #96690f;
+  --warn-bg: #332b14;
+  --warn-bg-hover: #40371c;
+  --warn-border: #8a7030;
+  --warn-rgb: 232, 182, 76;
+  --warn-strong-rgb: 138, 90, 0;
+
+  --info: #8ab8e6;
+  --info-strong: #245a8f;
+  --info-strong-hover: #2a679f;
+  --info-bg: #1e2e40;
+  --info-border: #4a7296;
+  --info-rgb: 138, 184, 230;
+  --info-strong-rgb: 36, 90, 143;
+
+  --cyan: #5fc2c9;
+  --cyan-strong: #14616b;
+  --cyan-strong-hover: #18707c;
+  --cyan-bg: #18333a;
+  --cyan-border: #3d7f88;
+  --cyan-rgb: 95, 194, 201;
+  --cyan-strong-rgb: 20, 97, 107;
+
+  --heat-1: #23402e;
+  --heat-2: #2f5c3e;
+  --heat-3: #3f7a58;
+
+  /* Flat dark offset shadows, no glow */
+  --shadow-sm: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  --shadow-md: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  --shadow-lg: 5px 5px 0 rgba(0, 0, 0, 0.55);
+  --shadow-board: 6px 6px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* Accent variants — dark theme (explicit for every accent so a light
+   accent block can never leak into dark). */
+:root[data-theme="dark"][data-accent="green"] {
+  --accent: #6fc48f; --accent-strong: #1e6b4a; --accent-strong-hover: #247a55;
+  --accent-deep: #12291d; --accent-soft: #1d3327; --accent-border: #3f7a58;
+  --on-accent: #ffffff; --accent-rgb: 111, 196, 143; --accent-strong-rgb: 30, 107, 74;
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --accent: #8ab8e6; --accent-strong: #245a8f; --accent-strong-hover: #2a679f;
+  --accent-deep: #16283c; --accent-soft: #1e2e40; --accent-border: #4a7296;
+  --on-accent: #ffffff; --accent-rgb: 138, 184, 230; --accent-strong-rgb: 36, 90, 143;
+}
+:root[data-theme="dark"][data-accent="teal"] {
+  --accent: #5fc2c9; --accent-strong: #14616b; --accent-strong-hover: #18707c;
+  --accent-deep: #10282d; --accent-soft: #18333a; --accent-border: #3d7f88;
+  --on-accent: #ffffff; --accent-rgb: 95, 194, 201; --accent-strong-rgb: 20, 97, 107;
+}
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #e8b64c; --accent-strong: #8a5a00; --accent-strong-hover: #96690f;
+  --accent-deep: #2a1f08; --accent-soft: #332b14; --accent-border: #8a7030;
+  --on-accent: #ffffff; --accent-rgb: 232, 182, 76; --accent-strong-rgb: 138, 90, 0;
+}
+:root[data-theme="dark"][data-accent="rose"] {
+  --accent: #f59a8c; --accent-strong: #9c352b; --accent-strong-hover: #a83e33;
+  --accent-deep: #2e1714; --accent-soft: #3a2320; --accent-border: #8a4a42;
+  --on-accent: #ffffff; --accent-rgb: 245, 154, 140; --accent-strong-rgb: 156, 53, 43;
+}
+:root[data-theme="dark"][data-accent="violet"] {
+  --accent: #cba6e8; --accent-strong: #5b3a8e; --accent-strong-hover: #6845a0;
+  --accent-deep: #211736; --accent-soft: #2c2340; --accent-border: #6f5a96;
+  --on-accent: #ffffff; --accent-rgb: 203, 166, 232; --accent-strong-rgb: 91, 58, 142;
+}
+
+/* ==========================================================================
+   Board themes (user setting). Coordinate colours read on their square
+   in every theme; legal dot/capture tokens above stay constant.
+   ========================================================================== */
 :root[data-board-theme="default"],
 [data-board-theme="default"],
 .board-theme-default {
@@ -196,6 +466,62 @@
   --sq-coord-on-light: #24405a;
   --sq-coord-on-dark: #ededde;
 }
+:root[data-board-theme="grey"],
+[data-board-theme="grey"],
+.board-theme-grey {
+  --sq-light: #e8e8e6;
+  --sq-dark: #6e747f;
+  --sq-coord-on-light: #4a4f57;
+  --sq-coord-on-dark: #f4f4f2;
+}
+:root[data-board-theme="purple"],
+[data-board-theme="purple"],
+.board-theme-purple {
+  --sq-light: #e6def0;
+  --sq-dark: #7a5fa0;
+  --sq-coord-on-light: #4f3380;
+  --sq-coord-on-dark: #f2ecfa;
+}
+:root[data-board-theme="coral"],
+[data-board-theme="coral"],
+.board-theme-coral {
+  --sq-light: #f7e3d8;
+  --sq-dark: #a9513d;
+  --sq-coord-on-light: #8a3b28;
+  --sq-coord-on-dark: #fff3ec;
+}
+:root[data-board-theme="teal"],
+[data-board-theme="teal"],
+.board-theme-teal {
+  --sq-light: #dcebe8;
+  --sq-dark: #37727c;
+  --sq-coord-on-light: #1f4d54;
+  --sq-coord-on-dark: #eef7f5;
+}
+:root[data-board-theme="walnut"],
+[data-board-theme="walnut"],
+.board-theme-walnut {
+  --sq-light: #e8d5b8;
+  --sq-dark: #7a5230;
+  --sq-coord-on-light: #54371e;
+  --sq-coord-on-dark: #f7ead2;
+}
+:root[data-board-theme="ice"],
+[data-board-theme="ice"],
+.board-theme-ice {
+  --sq-light: #eaf2f7;
+  --sq-dark: #48748f;
+  --sq-coord-on-light: #33566b;
+  --sq-coord-on-dark: #ffffff;
+}
+:root[data-board-theme="rose"],
+[data-board-theme="rose"],
+.board-theme-rose {
+  --sq-light: #f6e3e0;
+  --sq-dark: #a94f5e;
+  --sq-coord-on-light: #7c2d3a;
+  --sq-coord-on-dark: #fdf0f1;
+}
 
 /* User preferences (board size & coach text scale) */
 :root[data-board-size="small"] { --board-max: 420px; }
@@ -205,3 +531,22 @@
 :root[data-coach-text-size="default"] { --coach-font-size: 0.98rem; --coach-line-height: 1.6; }
 :root[data-coach-text-size="large"] { --coach-font-size: 1.1rem; --coach-line-height: 1.62; }
 :root[data-coach-text-size="xl"] { --coach-font-size: 1.24rem; --coach-line-height: 1.65; }
+
+/* Reduced motion: OS preference or the in-app setting kills transitions
+   and animations everywhere, including view style blocks. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

@@ -1,16 +1,19 @@
 /**
- * OpenReps Personal Mastery Analytics (FSRS-5) & Community Leaderboards
- * Two crisp top tabs:
- * - Tab 1: Personal Mastery & FSRS Analytics (KPI cards, 28-Day Emerald Activity Heatmap,
- *          Course Mastery Matrix, & Data Portability Backup/Restore/Copy Summary)
- * - Tab 2: Leaderboards (Drill Mode / Time Trial, Weekly / Monthly / All Time,
- *          live-merged user rank, Gold/Silver/Bronze Podium, & Ranked Table)
+ * "My progress" — an honest report of your own training.
+ *
+ * OpenReps is local-first: there is no server and no other players to rank
+ * against, so this page shows only numbers from your own saved state —
+ * personal bests, streaks, lines learned, endgames won. Anything you have
+ * not done yet says so plainly and offers the next step. No invented
+ * scores, no fake rivals. (Routes #/insights and #/leaderboards both land
+ * here; the export name is kept for the router.)
+ * Colours are design tokens only, so the page follows theme and accent.
  */
 
-import { getAllCourses } from '../data/courses.js';
-import { ENDGAMES } from '../data/endgames.js';
-import { BENCHMARK_LEADERBOARD } from '../data/leaderboards.js';
-import { getRetrievability } from '../core/fsrs.js';
+import { getAllCourses } from '../data/courses.js?v=20261228-chessrank1';
+import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank1';
+import { PERSONAL_BESTS } from '../data/leaderboards.js?v=20261228-chessrank1';
+import { getRetrievability } from '../core/fsrs.js?v=20261228-chessrank1';
 import {
   getState,
   getCourseStats,
@@ -18,85 +21,104 @@ import {
   getLastActiveCourseId,
   exportAllData,
   importAllData,
-} from '../core/storage.js';
-import { navigate } from '../core/router.js';
-import { showToast } from '../components/modals.js';
+} from '../core/storage.js?v=20261228-chessrank1';
+import { navigate } from '../core/router.js?v=20261228-chessrank1';
+import { showToast } from '../components/modals.js?v=20261228-chessrank1';
 
-const STYLE_ID = 'or-view-leaderboards-css';
+const STYLE_ID = 'or-view-progress-css';
 
 function ensureStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
-    .lb-page { max-width: 1160px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary, #1a1d16); }
-    .lb-top-tabs { display: inline-flex; gap: 6px; padding: 5px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; margin-bottom: 20px; }
-    .lb-top-tab { padding: 9px 18px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #454a3e; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
-    .lb-top-tab:hover { color: #1a1d16; }
-    .lb-top-tab.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
+    .pg-page { max-width: 1040px; margin: 0 auto; padding: 24px 18px 72px; color: var(--fg); }
+    .pg-back { display: inline-flex; align-items: center; min-height: 48px; font-weight: 800;
+      color: var(--accent); text-decoration: none; }
+    .pg-title { font-size: clamp(1.9rem, 4.5vw, 2.6rem); margin: 0 0 6px; color: var(--fg); }
+    .pg-sub { font-size: 1.05rem; color: var(--fg-muted); margin: 0 0 24px; line-height: 1.5; }
+    .pg-card { background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px; margin-bottom: 18px; }
+    .pg-card h2 { margin: 0 0 4px; font-size: 1.25rem; color: var(--fg); }
+    .pg-card-sub { margin: 0 0 16px; color: var(--fg-muted); line-height: 1.5; }
 
-    .lb-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
-    .lb-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .lb-kpi { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 13px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-    .lb-kpi-val { font-family: 'IBM Plex Mono', monospace; font-size: 25px; font-weight: 900; line-height: 1.1; }
-    .lb-kpi-lbl { font-size: 12px; font-weight: 700; color: #454a3e; }
-    .lb-kpi-sub { font-size: 11.5px; color: #5c6252; margin-top: 2px; }
+    .pg-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 18px; }
+    .pg-kpi { background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px; }
+    .pg-kpi-val { font-size: 1.7rem; font-weight: 900; line-height: 1.1; color: var(--fg); }
+    .pg-kpi-val .pg-kpi-of { font-size: 1rem; color: var(--fg-subtle); font-weight: 700; }
+    .pg-kpi-lbl { font-weight: 800; color: var(--fg); margin-top: 4px; }
+    .pg-kpi-sub { color: var(--fg-muted); margin-top: 2px; line-height: 1.45; }
+    .pg-kpi-sub a { color: var(--accent); font-weight: 800; }
+    .pg-good { color: var(--good); }
+    .pg-bad { color: var(--bad); }
+    .pg-warn { color: var(--warn); }
 
-    /* 28-Day Heatmap */
-    .lb-heat-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
-    @media (max-width: 640px) { .lb-heat-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
-    .lb-heat-cell { aspect-ratio: 1 / 1; border-radius: 6px; border: 1px solid rgba(26,29,22,0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 800; position: relative; transition: transform 120ms ease; }
-    .lb-heat-cell:hover {  z-index: 2; border-color: rgba(26,29,22,0.28); }
-    .lb-heat-0 { background: #fbf8f0; color: #5c6252; }
-    .lb-heat-1 { background: rgba(30,107,74,0.22); color: #124a32; border-color: rgba(30,107,74,0.35); }
-    .lb-heat-2 { background: rgba(30,107,74,0.45); color: #102b1f; border-color: rgba(44,122,85,0.5); }
-    .lb-heat-3 { background: #1e6b4a; color: #ffffff; border-color: rgba(44,122,85,0.7); }
-    .lb-heat-4 { background: #1e4d38; color: #ffffff; border-color: #1e6b4a; box-shadow: none; }
+    .pg-best-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .pg-best { background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .pg-best-title { font-weight: 900; color: var(--fg); }
+    .pg-best-val { font-size: 2rem; font-weight: 900; line-height: 1.1; color: var(--fg); }
+    .pg-best-unit { color: var(--fg-muted); line-height: 1.45; }
+    .pg-best-empty { color: var(--fg-muted); line-height: 1.5; flex: 1; }
+    .pg-best .pg-btn { margin-top: 10px; align-self: flex-start; }
 
-    /* Matrix Table */
-    .lb-matrix { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    .lb-matrix th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; padding: 9px 10px; border-bottom: 1px solid rgba(26,29,22,0.08); }
-    .lb-matrix td { padding: 11px 10px; border-bottom: 1px solid rgba(26,29,22,0.05); vertical-align: middle; }
-    .lb-matrix tr:hover td { background: rgba(26,29,22,0.025); }
-    .lb-prog-track { width: 130px; height: 8px; border-radius: 999px; background: #efe8d8; border: 1px solid #b9ad8e; overflow: hidden; position: relative; }
-    .lb-prog-disc { position: absolute; left: 0; top: 0; bottom: 0; background: #1e4d38; border-radius: 999px; }
-    .lb-prog-mast { position: absolute; left: 0; top: 0; bottom: 0; background: #1e6b4a; border-radius: 999px; }
+    .pg-btn { min-height: 52px; padding: 10px 18px; font: inherit; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface-2); color: var(--fg); text-decoration: none;
+      border: 2px solid var(--border-strong); border-radius: var(--radius-md); }
+    .pg-btn:hover { background: var(--surface-3); }
+    .pg-btn-primary { background: var(--accent-strong); color: var(--on-accent);
+      border-color: var(--accent); }
+    .pg-btn-primary:hover { background: var(--accent-strong, var(--accent)); color: var(--on-accent); }
+    .pg-btn-sm { min-height: 48px; padding: 8px 14px; }
+    .pg-btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
-    .lb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
-    .lb-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
-    .lb-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
-    .lb-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
-    .lb-btn.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
-    .lb-btn.sm { padding: 5px 9px; font-size: 12px; }
+    .pg-heat-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 640px) { .pg-heat-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+    .pg-heat-cell { aspect-ratio: 1 / 1; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; }
+    .pg-heat-0 { background: var(--surface-2); color: var(--fg-subtle); }
+    .pg-heat-1 { background: var(--accent-soft); color: var(--fg); }
+    .pg-heat-2 { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); }
+    .pg-heat-3 { background: var(--accent-strong); color: var(--on-accent); border-color: var(--accent); }
+    .pg-heat-4 { background: var(--accent-strong, var(--accent)); color: var(--on-accent);
+      border-color: var(--accent); }
+    .pg-heat-legend { display: flex; align-items: center; gap: 6px; color: var(--fg-muted);
+      font-size: 0.85rem; margin-top: 12px; }
+    .pg-heat-key { width: 14px; height: 14px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); display: inline-block; }
 
-    /* Leaderboard Podium */
-    .lb-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
-    .lb-podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; margin: 18px 0 24px; }
-    @media (max-width: 680px) { .lb-podium { grid-template-columns: 1fr; } }
-    .lb-pod-card { background: var(--bg-surface, #fbf8f0); border-radius: 15px; padding: 18px 14px; text-align: center; border: 1px solid rgba(26,29,22,0.1); display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
-    .lb-pod-1 { order: 2; padding: 24px 16px; background: rgba(150,105,15,0.16); border-color: rgba(150,105,15,0.55); box-shadow: 0 10px 30px rgba(150,105,15,0.12); }
-    .lb-pod-2 { order: 1; background: rgba(216,207,182,0.12); border-color: rgba(216,207,182,0.4); }
-    .lb-pod-3 { order: 3; background: rgba(122,84,16,0.14); border-color: rgba(122,84,16,0.45); }
-    @media (max-width: 680px) { .lb-pod-1, .lb-pod-2, .lb-pod-3 { order: initial; } }
-    .lb-pod-card.is-me { box-shadow: none; }
+    .pg-table-wrap { overflow-x: auto; }
+    .pg-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    .pg-table th { text-align: left; color: var(--fg-muted); padding: 10px;
+      border-bottom: 2px solid var(--border-strong); }
+    .pg-table td { padding: 12px 10px; border-bottom: 1px solid var(--border);
+      color: var(--fg); vertical-align: middle; }
+    .pg-course-title { font-weight: 800; }
+    .pg-course-sub { color: var(--fg-subtle); font-size: 0.85rem; }
+    .pg-prog-track { width: 130px; height: 10px; border-radius: var(--radius-pill);
+      background: var(--surface-3); border: 1px solid var(--border-strong);
+      overflow: hidden; position: relative; display: inline-block; vertical-align: middle; }
+    .pg-prog-disc { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); }
+    .pg-prog-mast { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+    .pg-empty { color: var(--fg-muted); line-height: 1.55; margin: 0 0 14px; }
 
-    .lb-rank-table { width: 100%; border-collapse: collapse; }
-    .lb-rank-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; padding: 10px 12px; border-bottom: 1px solid rgba(26,29,22,0.08); }
-    .lb-rank-table td { padding: 11px 12px; border-bottom: 1px solid rgba(26,29,22,0.05); font-size: 13.5px; }
-    .lb-rank-row.is-me td { background: #dfe7d8; color: #102b1f; font-weight: 800; }
-    .lb-you-pill { font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: #1e4d38; color: #fff; margin-left: 6px; vertical-align: middle; }
-    .lb-mono { font-family: 'IBM Plex Mono', monospace; }
+    .pg-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    :root[data-reduce-motion="true"] .pg-page * { transition: none !important; animation: none !important; }
   `;
   document.head.appendChild(style);
 }
 
 function escapeHtml(str) {
   return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 function formatDateKey(date) {
@@ -114,17 +136,11 @@ function heatLevel(count) {
   return 4;
 }
 
-export function renderLeaderboards(containerEl, route) {
+export function renderLeaderboards(containerEl) {
   ensureStyles();
-
-  const tabParam = route?.params?.get('tab');
-  let activeTab = tabParam === 'leaderboards' ? 'leaderboards' : 'analytics';
-
   let showAllCourses = false;
-  let lbMode = 'drill'; // 'drill' | 'time'
-  let lbTimeframe = 'weekly'; // 'weekly' | 'monthly' | 'all'
 
-  function computeAnalytics() {
+  function compute() {
     const state = getState();
     const allCourses = getAllCourses();
     const now = Date.now();
@@ -133,8 +149,8 @@ export function renderLeaderboards(containerEl, route) {
     let totalDiscovered = 0;
     let totalMastered = 0;
     let totalDue = 0;
+    let puzzlesSolved = 0;
     const retentions = [];
-    const arenaElos = [];
 
     const courseRows = allCourses.map((course) => {
       const stats = getCourseStats(course);
@@ -143,37 +159,28 @@ export function renderLeaderboards(containerEl, route) {
       totalDiscovered += stats.discovered;
       totalMastered += stats.mastered;
       totalDue += stats.due;
-
+      puzzlesSolved += Object.keys(cp?.puzzlesSolved || {}).length;
       if (cp?.cards) {
         for (const card of Object.values(cp.cards)) {
           const r = getRetrievability(card, now);
           if (r > 0) retentions.push(r);
         }
       }
-      if (cp && (cp.arenaGames > 0 || stats.discovered > 0)) {
-        arenaElos.push(cp.arenaElo || 950);
-      }
-
       return {
         course,
         stats,
-        started: stats.discovered > 0 || (cp?.arenaGames || 0) > 0 || (cp?.drillBest || 0) > 0 || (cp?.timeBest || 0) > 0,
+        started:
+          stats.discovered > 0 ||
+          (cp?.arenaGames || 0) > 0 ||
+          (cp?.drillBest || 0) > 0 ||
+          (cp?.timeBest || 0) > 0,
         drillBest: cp?.drillBest || 0,
         timeBest: cp?.timeBest || 0,
+        arenaGames: cp?.arenaGames || 0,
+        arenaElo: cp?.arenaElo || null,
       };
     });
 
-    const avgRetention = retentions.length
-      ? Math.round((retentions.reduce((a, b) => a + b, 0) / retentions.length) * 100)
-      : null;
-
-    const avgArenaElo = arenaElos.length
-      ? Math.round(arenaElos.reduce((a, b) => a + b, 0) / arenaElos.length)
-      : 950;
-
-    const solvedEndgames = ENDGAMES.filter((e) => state.endgames?.solved?.[e.id]).length;
-
-    // 28-Day Heatmap data
     const days = [];
     let totalReps28 = 0;
     const history = state.streak?.history || {};
@@ -192,6 +199,7 @@ export function renderLeaderboards(containerEl, route) {
       });
     }
 
+    const endgameAttempts = state.endgames?.attempts || 0;
     return {
       state,
       streak: getActiveStreak(),
@@ -200,412 +208,289 @@ export function renderLeaderboards(containerEl, route) {
       totalDiscovered,
       totalMastered,
       totalDue,
-      avgRetention,
-      avgArenaElo,
-      endgameElo: state.endgames?.elo || 800,
-      solvedEndgames,
+      puzzlesSolved,
+      avgRetention: retentions.length
+        ? Math.round((retentions.reduce((a, b) => a + b, 0) / retentions.length) * 100)
+        : null,
+      drillBest: state.leaderboard?.drillBest || 0,
+      drillBestCourse: state.leaderboard?.drillBestCourse || '',
+      timeBest: state.leaderboard?.timeBest || 0,
+      timeBestCourse: state.leaderboard?.timeBestCourse || '',
+      endgameAttempts,
+      endgameWins: state.endgames?.wins || 0,
+      // The stored endgame Elo starts at a default before any game is played;
+      // only present it once it reflects real games.
+      endgameElo: endgameAttempts > 0 ? state.endgames?.elo || null : null,
+      solvedEndgames: ENDGAMES.filter((e) => state.endgames?.solved?.[e.id]).length,
       days,
       totalReps28,
       courseRows,
     };
   }
 
-  function renderAnalyticsTab() {
-    const a = computeAnalytics();
-    const startedRows = a.courseRows.filter((r) => r.started).sort((x, y) => y.stats.discovered - x.stats.discovered);
-    const matrixRows = showAllCourses
-      ? [...a.courseRows].sort((x, y) => y.stats.discovered - x.stats.discovered)
-      : (startedRows.length ? startedRows : a.courseRows.slice(0, 6));
+  function bestCard(def, a) {
+    let value = null;
+    let detail = '';
+    if (def.id === 'drill' && a.drillBest > 0) {
+      value = a.drillBest;
+      detail = a.drillBestCourse ? `Best run: ${escapeHtml(a.drillBestCourse)}` : '';
+    } else if (def.id === 'time' && a.timeBest > 0) {
+      value = a.timeBest;
+      detail = a.timeBestCourse ? `Best run: ${escapeHtml(a.timeBestCourse)}` : '';
+    } else if (def.id === 'streak' && (a.streak > 0 || a.bestStreak > 0)) {
+      value = a.streak;
+      detail = `Longest streak: ${a.bestStreak} ${a.bestStreak === 1 ? 'day' : 'days'}`;
+    } else if (def.id === 'endgames' && a.endgameAttempts > 0) {
+      value = a.endgameWins;
+      detail =
+        `${a.solvedEndgames} of ${ENDGAMES.length} endgames solved` +
+        (a.endgameElo ? ` · rating ${a.endgameElo}` : '');
+    }
 
-    const retColor = a.avgRetention === null ? '#454a3e' : a.avgRetention >= 85 ? '#124a32' : a.avgRetention >= 70 ? '#7a5410' : '#9c3229';
+    const action = def.mode
+      ? `<button type="button" class="pg-btn pg-btn-sm" data-best-mode="${def.mode}">${def.actionLabel}</button>`
+      : `<a class="pg-btn pg-btn-sm" href="${def.href}">${def.actionLabel}</a>`;
 
+    if (value === null) {
+      return `
+        <div class="pg-best">
+          <div class="pg-best-title">${def.title}</div>
+          <p class="pg-best-empty">${def.emptyLine}</p>
+          ${action}
+        </div>`;
+    }
     return `
-      <!-- KPI Cards -->
-      <div class="lb-kpi-grid">
-        <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:#1a1d16;"> ${a.streak}d</div>
-          <div class="lb-kpi-lbl">Active Streak</div>
-          <div class="lb-kpi-sub">Best: ${a.bestStreak} ${a.bestStreak === 1 ? 'day' : 'days'}</div>
-        </div>
-        <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:#1e4d38;">${a.totalDiscovered}<span style="font-size:15px;color:#5c6252;">/${a.totalLines}</span></div>
-          <div class="lb-kpi-lbl">Lines Discovered</div>
-          <div class="lb-kpi-sub" style="color:#1e6b4a;">${a.totalMastered} learned well</div>
-        </div>
-        <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:${a.totalDue > 0 ? '#8c2b23' : '#124a32'};">${a.totalDue}</div>
-          <div class="lb-kpi-lbl">Moves to review</div>
-          <div class="lb-kpi-sub">
-            ${a.totalDue > 0 ? `<a href="#/review" style="color:#1e4d38;font-weight:800;text-decoration:none;">Review Due Now →</a>` : 'All caught up!'}
-          </div>
-        </div>
-        <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:${retColor};">${a.avgRetention !== null ? `${a.avgRetention}%` : '—'}</div>
-          <div class="lb-kpi-lbl">How well you remember</div>
-          <div class="lb-kpi-sub">Target: 90% recall</div>
-        </div>
-        <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:#1a1d16;">${a.avgArenaElo}</div>
-          <div class="lb-kpi-lbl">Avg Arena Elo</div>
-          <div class="lb-kpi-sub">Opening sparring rating</div>
-        </div>
-        <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:#1a1d16;">${a.endgameElo}</div>
-          <div class="lb-kpi-lbl">Endgame Elo</div>
-          <div class="lb-kpi-sub">${a.solvedEndgames} / ${ENDGAMES.length} solved</div>
-        </div>
-      </div>
-
-      <!-- 28-Day Activity Heatmap -->
-      <div class="lb-card" style="margin-bottom:20px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h2 style="margin:0;font-size:17px;font-weight:900;"> 28-Day Training Activity Heatmap</h2>
-            <div style="font-size:12.5px;color:#454a3e;margin-top:2px;">${a.totalReps28} completed reps over the last 4 weeks</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#454a3e;">
-            <span>Less</span>
-            <span style="width:13px;height:13px;border-radius:3px;display:inline-block;" class="lb-heat-0"></span>
-            <span style="width:13px;height:13px;border-radius:3px;display:inline-block;" class="lb-heat-1"></span>
-            <span style="width:13px;height:13px;border-radius:3px;display:inline-block;" class="lb-heat-2"></span>
-            <span style="width:13px;height:13px;border-radius:3px;display:inline-block;" class="lb-heat-3"></span>
-            <span style="width:13px;height:13px;border-radius:3px;display:inline-block;" class="lb-heat-4"></span>
-            <span>More</span>
-          </div>
-        </div>
-        <div class="lb-heat-grid">
-          ${a.days
-            .map(
-              (d) => `
-            <div class="lb-heat-cell lb-heat-${d.level}" title="${escapeHtml(d.shortLabel)} (${d.key}): ${d.count} ${d.count === 1 ? 'rep' : 'reps'}">
-              <span>${d.dayNum}</span>
-              ${d.count > 0 ? `<span style="font-size:10px;font-weight:800;">${d.count}</span>` : ''}
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      </div>
-
-      <!-- Course Mastery Matrix -->
-      <div class="lb-card" style="margin-bottom:20px;overflow-x:auto;">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h2 style="margin:0;font-size:17px;font-weight:900;"> Course Mastery Matrix</h2>
-            <div style="font-size:12.5px;color:#454a3e;margin-top:2px;">
-              ${startedRows.length ? `Showing ${showAllCourses ? a.courseRows.length : startedRows.length} courses (${startedRows.length} started)` : 'Start any course below to start learning'}
-            </div>
-          </div>
-          <button class="lb-btn sm" id="lb-toggle-all-courses">
-            ${showAllCourses ? 'Show Started Only' : `Show All Courses (${a.courseRows.length})`}
-          </button>
-        </div>
-
-        <table class="lb-matrix">
-          <thead>
-            <tr>
-              <th>Course</th>
-              <th>Discovered / Mastered</th>
-              <th>Due</th>
-              <th>Arena Elo</th>
-              <th> Drill</th>
-              <th>⏱ Time</th>
-              <th style="text-align:right;">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${matrixRows
-              .map(({ course, stats, drillBest, timeBest }) => {
-                const discPct = stats.total > 0 ? Math.round((stats.discovered / stats.total) * 100) : 0;
-                const mastPct = stats.total > 0 ? Math.round((stats.mastered / stats.total) * 100) : 0;
-                return `
-                  <tr>
-                    <td>
-                      <div style="font-weight:800;color:#1a1d16;">${course.color === 'w' ? '' : ''} ${escapeHtml(course.title)}</div>
-                      <div style="font-size:11px;color:#5c6252;">${escapeHtml(course.style || '')}</div>
-                    </td>
-                    <td>
-                      <div style="display:flex;align-items:center;gap:9px;">
-                        <div class="lb-prog-track" title="Discovered: ${stats.discovered}/${stats.total} · Mastered: ${stats.mastered}">
-                          <div class="lb-prog-disc" style="width:${discPct}%;"></div>
-                          <div class="lb-prog-mast" style="width:${mastPct}%;"></div>
-                        </div>
-                        <span class="lb-mono" style="font-size:11.5px;color:#454a3e;">${stats.discovered}/${stats.total} <span style="color:#1a1d16;">(${stats.mastered}★)</span></span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="lb-mono" style="font-weight:800;color:${stats.due > 0 ? '#8c2b23' : '#5c6252'};">${stats.due}</span>
-                    </td>
-                    <td class="lb-mono" style="color:#2e4a63;font-weight:700;">${stats.arenaElo}</td>
-                    <td class="lb-mono" style="color:#6b470d;font-weight:700;">${drillBest || '—'}</td>
-                    <td class="lb-mono" style="color:#1e4d38;font-weight:700;">${timeBest || '—'}</td>
-                    <td style="text-align:right;white-space:nowrap;">
-                      <button class="lb-btn emerald sm" data-m-train="${escapeHtml(course.slug)}">Train</button>
-                      <button class="lb-btn sm" data-m-tree="${escapeHtml(course.slug)}">Tree</button>
-                    </td>
-                  </tr>
-                `;
-              })
-              .join('')}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Data Portability Bar -->
-      <div class="lb-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div>
-          <div style="font-size:15px;font-weight:900;"> Local-First Data Portability</div>
-          <div style="font-size:12.5px;color:#454a3e;">Your progress is saved on this device.</div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button class="lb-btn primary sm" id="lb-dl-backup"> Download JSON Backup</button>
-          <label class="lb-btn sm" style="cursor:pointer;">
-             Restore Backup
-            <input type="file" id="lb-restore-file" accept=".json" style="display:none;" />
-          </label>
-          <button class="lb-btn sm" id="lb-copy-stats"> Copy Stats Summary</button>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderLeaderboardTab() {
-    const state = getState();
-    const profile = state.profile || {};
-    const myScore = lbMode === 'drill' ? (state.leaderboard?.drillBest || 0) : (state.leaderboard?.timeBest || 0);
-    const myCourse =
-      lbMode === 'drill'
-        ? (state.leaderboard?.drillBestCourse || 'No Drill runs yet')
-        : (state.leaderboard?.timeBestCourse || 'No Time Trial runs yet');
-
-    const baseRows = (BENCHMARK_LEADERBOARD[lbMode]?.[lbTimeframe] || []).map((r) => ({ ...r, isMe: false }));
-    const meEntry = {
-      name: profile.name || 'Guest Player',
-      badge: profile.avatar || '♞',
-      score: myScore,
-      course: myCourse,
-      isMe: true,
-    };
-
-    const merged = [...baseRows, meEntry].sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      return a.isMe ? -1 : b.isMe ? 1 : 0;
-    });
-
-    const ranked = merged.map((entry, idx) => ({ ...entry, rank: idx + 1 }));
-    const myRow = ranked.find((r) => r.isMe);
-    const top3 = ranked.slice(0, 3);
-    const scoreUnit = lbMode === 'drill' ? 'streak' : 'pts';
-    const scoreIcon = lbMode === 'drill' ? '' : '⏱';
-
-    const podiumOrder = [
-      { item: top3[1], cls: 'lb-pod-2', medal: ' #2', color: '#2c3026' },
-      { item: top3[0], cls: 'lb-pod-1', medal: ' #1', color: '#7a5410' },
-      { item: top3[2], cls: 'lb-pod-3', medal: ' #3', color: '#9c4a12' },
-    ].filter((p) => p.item);
-
-    return `
-      <div class="lb-controls">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="lb-btn ${lbMode === 'drill' ? 'active' : ''}" data-lb-mode="drill"> Drill Mode</button>
-          <button class="lb-btn ${lbMode === 'time' ? 'active' : ''}" data-lb-mode="time">⏱ Time Trial</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="lb-btn sm ${lbTimeframe === 'weekly' ? 'active' : ''}" data-lb-tf="weekly">Weekly</button>
-          <button class="lb-btn sm ${lbTimeframe === 'monthly' ? 'active' : ''}" data-lb-tf="monthly">Monthly</button>
-          <button class="lb-btn sm ${lbTimeframe === 'all' ? 'active' : ''}" data-lb-tf="all">All Time</button>
-        </div>
-      </div>
-
-      <!-- Your Current Rank Banner -->
-      <div class="lb-card" style="margin-bottom:16px;background:rgba(30,77,56,0.18);border-color:rgba(30,77,56,0.4);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <div style="font-size:28px;">${escapeHtml(meEntry.badge)}</div>
-          <div>
-            <div style="font-size:15.5px;font-weight:900;">
-              ${escapeHtml(meEntry.name)} <span class="lb-you-pill">YOU</span>
-            </div>
-            <div style="font-size:12.5px;color:#454a3e;">
-              Current Rank: <strong class="lb-mono" style="color:#7a5410;">#${myRow?.rank || '—'}</strong> · Best: <strong class="lb-mono">${scoreIcon} ${myScore} ${scoreUnit}</strong> (${escapeHtml(myCourse)})
-            </div>
-          </div>
-        </div>
-        <button class="lb-btn primary sm" id="lb-play-challenge">
-          ${lbMode === 'drill' ? ' Beat Your Drill Best →' : '⏱ Beat Your Time Trial Best →'}
-        </button>
-      </div>
-
-      <!-- Gold / Silver / Bronze Top 3 Podium -->
-      <div class="lb-podium">
-        ${podiumOrder
-          .map(
-            ({ item, cls, medal, color }) => `
-          <div class="lb-pod-card ${cls} ${item.isMe ? 'is-me' : ''}">
-            <div style="font-size:13px;font-weight:900;color:${color};letter-spacing:0.04em;">${medal}</div>
-            <div style="font-size:32px;line-height:1;">${escapeHtml(item.badge)}</div>
-            <div style="font-size:16px;font-weight:900;">
-              ${escapeHtml(item.name)}${item.isMe ? '<span class="lb-you-pill">YOU</span>' : ''}
-            </div>
-            <div style="font-size:12px;color:#454a3e;">${escapeHtml(item.course)}</div>
-            <div class="lb-mono" style="font-size:24px;font-weight:900;color:${color};margin-top:4px;">
-              ${scoreIcon} ${item.score}
-            </div>
-          </div>
-        `
-          )
-          .join('')}
-      </div>
-
-      <!-- Full Ranked Table -->
-      <div class="lb-card" style="overflow-x:auto;">
-        <table class="lb-rank-table">
-          <thead>
-            <tr>
-              <th style="width:68px;">Rank</th>
-              <th>Player</th>
-              <th>Best Course</th>
-              <th style="text-align:right;">${lbMode === 'drill' ? 'Best Streak' : 'Best Score'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ranked
-              .map(
-                (row) => `
-              <tr class="lb-rank-row ${row.isMe ? 'is-me' : ''}">
-                <td class="lb-mono" style="font-weight:900;color:${row.rank === 1 ? '#7a5410' : row.rank === 2 ? '#2c3026' : row.rank === 3 ? '#9c4a12' : '#454a3e'};">
-                  #${row.rank}
-                </td>
-                <td>
-                  <span style="margin-right:8px;">${escapeHtml(row.badge)}</span>
-                  <span>${escapeHtml(row.name)}</span>
-                  ${row.isMe ? '<span class="lb-you-pill">YOU</span>' : ''}
-                </td>
-                <td style="color:#454a3e;">${escapeHtml(row.course)}</td>
-                <td class="lb-mono" style="text-align:right;font-weight:900;">${scoreIcon} ${row.score}</td>
-              </tr>
-            `
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
+      <div class="pg-best">
+        <div class="pg-best-title">${def.title}</div>
+        <div class="pg-best-val">${value}</div>
+        <div class="pg-best-unit">${def.unit}${detail ? `<br />${detail}` : ''}</div>
+        ${action}
+      </div>`;
   }
 
   function render() {
-    containerEl.innerHTML = `
-      <div class="lb-page">
-        <a class="page-back" href="#/more">&larr; Back to More</a>
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-          <div>
-            <h1 style="margin:0;font-size:25px;font-weight:900;letter-spacing:-0.02em;">
-              ${activeTab === 'analytics' ? 'My progress' : 'Ranks'}
-            </h1>
-            <div style="font-size:13.5px;color:#454a3e;margin-top:2px;">
-              ${
-                activeTab === 'analytics'
-                  ? 'See how much you have learned.'
-                  : 'See how you compare with other players.'
-              }
-            </div>
-          </div>
+    const a = compute();
+    const startedRows = a.courseRows
+      .filter((r) => r.started)
+      .sort((x, y) => y.stats.discovered - x.stats.discovered);
+    const matrixRows = showAllCourses
+      ? [...a.courseRows].sort((x, y) => y.stats.discovered - x.stats.discovered)
+      : startedRows;
+    const hasAnyProgress =
+      a.totalDiscovered > 0 || a.drillBest > 0 || a.timeBest > 0 ||
+      a.endgameAttempts > 0 || a.bestStreak > 0;
+    const retentionClass =
+      a.avgRetention === null ? '' : a.avgRetention >= 85 ? 'pg-good' : a.avgRetention >= 70 ? 'pg-warn' : 'pg-bad';
 
-          <div class="lb-top-tabs" style="margin-bottom:0;">
-            <button class="lb-top-tab ${activeTab === 'analytics' ? 'active' : ''}" data-top-tab="analytics">My progress</button>
-            <button class="lb-top-tab ${activeTab === 'leaderboards' ? 'active' : ''}" data-top-tab="leaderboards">Ranks</button>
+    containerEl.innerHTML = `
+      <div class="pg-page">
+        <a class="pg-back" href="#/more">&larr; Back to More</a>
+        <h1 class="pg-title">My progress</h1>
+        <p class="pg-sub">Your own numbers, saved on this device. OpenReps has no
+          leaderboard of other players, so there is nobody here but you —
+          and that is the only comparison that helps.</p>
+
+        ${
+          hasAnyProgress
+            ? ''
+            : `<section class="pg-card">
+                 <h2>Nothing here yet — and that is fine</h2>
+                 <p class="pg-empty">You have not trained yet, so there are no scores to show.
+                   Learn your first opening line and this page starts filling in:
+                   streaks, best scores, and lines you know by heart.</p>
+                 <a class="pg-btn pg-btn-primary" href="#/">Start training</a>
+               </section>`
+        }
+
+        <div class="pg-kpi-grid">
+          <div class="pg-kpi">
+            <div class="pg-kpi-val">${a.streak}<span class="pg-kpi-of"> ${a.streak === 1 ? 'day' : 'days'}</span></div>
+            <div class="pg-kpi-lbl">Current streak</div>
+            <div class="pg-kpi-sub">Longest: ${a.bestStreak} ${a.bestStreak === 1 ? 'day' : 'days'}</div>
+          </div>
+          <div class="pg-kpi">
+            <div class="pg-kpi-val">${a.totalDiscovered}<span class="pg-kpi-of"> / ${a.totalLines}</span></div>
+            <div class="pg-kpi-lbl">Lines discovered</div>
+            <div class="pg-kpi-sub">${a.totalMastered} learned well across ${startedRows.length} ${startedRows.length === 1 ? 'course' : 'courses'} started</div>
+          </div>
+          <div class="pg-kpi">
+            <div class="pg-kpi-val ${a.totalDue > 0 ? 'pg-bad' : 'pg-good'}">${a.totalDue}</div>
+            <div class="pg-kpi-lbl">Moves to review</div>
+            <div class="pg-kpi-sub">${
+              a.totalDue > 0
+                ? '<a href="#/review">Review them now &rarr;</a>'
+                : a.totalDiscovered > 0
+                  ? 'All caught up. Nice.'
+                  : 'Nothing due — nothing learned yet.'
+            }</div>
+          </div>
+          <div class="pg-kpi">
+            <div class="pg-kpi-val ${retentionClass}">${a.avgRetention !== null ? `${a.avgRetention}%` : '—'}</div>
+            <div class="pg-kpi-lbl">How well you remember</div>
+            <div class="pg-kpi-sub">${a.avgRetention !== null ? 'Estimated from your review schedule' : 'Appears after your first reviews'}</div>
+          </div>
+          <div class="pg-kpi">
+            <div class="pg-kpi-val">${a.puzzlesSolved}</div>
+            <div class="pg-kpi-lbl">Puzzles solved</div>
+            <div class="pg-kpi-sub">${a.puzzlesSolved > 0 ? 'Tactical puzzles from your courses' : 'Find them inside any course'}</div>
+          </div>
+          <div class="pg-kpi">
+            <div class="pg-kpi-val">${a.endgameElo !== null ? a.endgameElo : '—'}</div>
+            <div class="pg-kpi-lbl">Endgame rating</div>
+            <div class="pg-kpi-sub">${
+              a.endgameAttempts > 0
+                ? `${a.endgameWins} won of ${a.endgameAttempts} played · ${a.solvedEndgames}/${ENDGAMES.length} solved`
+                : 'Play an endgame to earn a rating'
+            }</div>
           </div>
         </div>
 
-        ${activeTab === 'analytics' ? renderAnalyticsTab() : renderLeaderboardTab()}
+        <section class="pg-card" aria-labelledby="pg-h-bests">
+          <h2 id="pg-h-bests">Your personal bests</h2>
+          <p class="pg-card-sub">The only records to beat are your own.</p>
+          <div class="pg-best-grid">
+            ${PERSONAL_BESTS.map((def) => bestCard(def, a)).join('')}
+          </div>
+        </section>
+
+        <section class="pg-card" aria-labelledby="pg-h-activity">
+          <h2 id="pg-h-activity">Last 28 days</h2>
+          <p class="pg-card-sub">${
+            a.totalReps28 > 0
+              ? `${a.totalReps28} completed ${a.totalReps28 === 1 ? 'rep' : 'reps'} in the last 4 weeks.`
+              : 'No training in the last 4 weeks yet. One line today lights up the first square.'
+          }</p>
+          <div class="pg-heat-grid">
+            ${a.days
+              .map(
+                (d) => `
+              <div class="pg-heat-cell pg-heat-${d.level}" title="${escapeHtml(d.shortLabel)}: ${d.count} ${d.count === 1 ? 'rep' : 'reps'}">
+                <span>${d.dayNum}</span>
+                ${d.count > 0 ? `<span>${d.count}</span>` : ''}
+              </div>`
+              )
+              .join('')}
+          </div>
+          <div class="pg-heat-legend" aria-hidden="true">
+            <span>Less</span>
+            <span class="pg-heat-key pg-heat-0"></span>
+            <span class="pg-heat-key pg-heat-1"></span>
+            <span class="pg-heat-key pg-heat-2"></span>
+            <span class="pg-heat-key pg-heat-3"></span>
+            <span class="pg-heat-key pg-heat-4"></span>
+            <span>More</span>
+          </div>
+        </section>
+
+        <section class="pg-card" aria-labelledby="pg-h-courses">
+          <h2 id="pg-h-courses">Your courses</h2>
+          <p class="pg-card-sub">${
+            startedRows.length
+              ? `${startedRows.length} ${startedRows.length === 1 ? 'course' : 'courses'} started. The bar shows lines discovered, with the solid part learned well.`
+              : 'No courses started yet. Pick an opening you like and learn its first line.'
+          }</p>
+          ${
+            matrixRows.length
+              ? `<div class="pg-table-wrap">
+                  <table class="pg-table">
+                    <thead>
+                      <tr>
+                        <th>Course</th><th>Lines</th><th>Due</th>
+                        <th>Drill best</th><th>Time best</th><th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${matrixRows
+                        .map(({ course, stats, drillBest, timeBest }) => {
+                          const discPct = stats.total > 0 ? Math.round((stats.discovered / stats.total) * 100) : 0;
+                          const mastPct = stats.total > 0 ? Math.round((stats.mastered / stats.total) * 100) : 0;
+                          return `
+                            <tr>
+                              <td>
+                                <div class="pg-course-title">${escapeHtml(course.title)}</div>
+                                <div class="pg-course-sub">${escapeHtml(course.style || '')}</div>
+                              </td>
+                              <td>
+                                <span class="pg-prog-track" aria-hidden="true">
+                                  <span class="pg-prog-disc" style="width:${discPct}%"></span>
+                                  <span class="pg-prog-mast" style="width:${mastPct}%"></span>
+                                </span>
+                                ${stats.discovered}/${stats.total} (${stats.mastered} learned well)
+                              </td>
+                              <td class="${stats.due > 0 ? 'pg-bad' : ''}"><strong>${stats.due}</strong></td>
+                              <td>${drillBest || '—'}</td>
+                              <td>${timeBest || '—'}</td>
+                              <td>
+                                <button type="button" class="pg-btn pg-btn-sm" data-train="${escapeHtml(course.slug)}">Train</button>
+                              </td>
+                            </tr>`;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+              : `<a class="pg-btn pg-btn-primary" href="#/">Choose an opening</a>`
+          }
+          <div class="pg-btn-row" style="margin-top:14px;">
+            <button type="button" class="pg-btn pg-btn-sm" id="pg-toggle-all">
+              ${showAllCourses ? 'Show started courses only' : `Show all ${a.courseRows.length} courses`}
+            </button>
+          </div>
+        </section>
+
+        <section class="pg-card" aria-labelledby="pg-h-backup">
+          <h2 id="pg-h-backup">Your data</h2>
+          <p class="pg-card-sub">Everything above lives on this device only.
+            Download a backup to keep it safe or move it.</p>
+          <div class="pg-btn-row">
+            <button type="button" class="pg-btn" id="pg-download">Download backup</button>
+            <label class="pg-btn" for="pg-restore">Import backup</label>
+            <input type="file" id="pg-restore" accept=".json,application/json" hidden />
+          </div>
+        </section>
       </div>
     `;
 
-    // Bind top tabs
-    containerEl.querySelectorAll('[data-top-tab]').forEach((btn) => {
+    containerEl.querySelectorAll('[data-best-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeTab = btn.dataset.topTab;
-        render();
+        navigate(`/opening/${getLastActiveCourseId()}?mode=${btn.dataset.bestMode}`);
       });
     });
-
-    // Analytics tab events
-    containerEl.querySelector('#lb-toggle-all-courses')?.addEventListener('click', () => {
+    containerEl.querySelectorAll('[data-train]').forEach((btn) => {
+      btn.addEventListener('click', () => navigate(`/opening/${btn.dataset.train}`));
+    });
+    containerEl.querySelector('#pg-toggle-all')?.addEventListener('click', () => {
       showAllCourses = !showAllCourses;
       render();
     });
-
-    containerEl.querySelectorAll('[data-m-train]').forEach((btn) => {
-      btn.addEventListener('click', () => navigate(`/opening/${btn.dataset.mTrain}`));
-    });
-    containerEl.querySelectorAll('[data-m-tree]').forEach((btn) => {
-      btn.addEventListener('click', () => navigate(`/tree/${btn.dataset.mTree}`));
-    });
-
-    containerEl.querySelector('#lb-dl-backup')?.addEventListener('click', () => {
-      const json = exportAllData();
-      const blob = new Blob([json], { type: 'application/json' });
+    containerEl.querySelector('#pg-download')?.addEventListener('click', () => {
+      const blob = new Blob([exportAllData()], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `openreps-backup-${formatDateKey(new Date())}.json`;
-      a.click();
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `openreps-backup-${formatDateKey(new Date())}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
       URL.revokeObjectURL(url);
-      showToast('Downloaded OpenReps JSON backup!', 'success');
+      showToast('Backup downloaded.', 'success');
     });
-
-    containerEl.querySelector('#lb-restore-file')?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
+    const restoreEl = containerEl.querySelector('#pg-restore');
+    restoreEl?.addEventListener('change', async () => {
+      const file = restoreEl.files?.[0];
       if (!file) return;
-      file.text().then((txt) => {
-        try {
-          importAllData(txt);
-          showToast('Backup restored successfully!', 'success');
-          render();
-        } catch (err) {
-          showToast(err.message || 'Invalid backup file.', 'error');
-        }
-      });
-    });
-
-    containerEl.querySelector('#lb-copy-stats')?.addEventListener('click', async () => {
-      const a = computeAnalytics();
-      const summary = [
-        ` OpenReps Mastery Summary — ${a.state.profile?.name || 'Player'}`,
-        ` Streak: ${a.streak} days (Best: ${a.bestStreak})`,
-        ` Lines: ${a.totalDiscovered}/${a.totalLines} discovered (${a.totalMastered} FSRS mastered)`,
-        ` Avg Retention: ${a.avgRetention !== null ? `${a.avgRetention}%` : 'N/A'} · Due: ${a.totalDue}`,
-        ` Arena Elo: ${a.avgArenaElo} · Endgame Elo: ${a.endgameElo} (${a.solvedEndgames}/${ENDGAMES.length} solved)`,
-        ` Bests: Drill ${a.state.leaderboard?.drillBest || 0} | Time Trial ${a.state.leaderboard?.timeBest || 0}`,
-      ].join('\n');
       try {
-        await navigator.clipboard.writeText(summary);
-        showToast('Stats summary copied to clipboard!', 'success');
-      } catch {
-        showToast('Could not access clipboard.', 'error');
+        importAllData(await file.text());
+        showToast('Backup imported. Everything is restored.', 'success');
+        render();
+      } catch (err) {
+        showToast(err?.message || 'That file is not an OpenReps backup.', 'error');
+      } finally {
+        restoreEl.value = '';
       }
-    });
-
-    // Leaderboard tab events
-    containerEl.querySelectorAll('[data-lb-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        lbMode = btn.dataset.lbMode;
-        render();
-      });
-    });
-    containerEl.querySelectorAll('[data-lb-tf]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        lbTimeframe = btn.dataset.lbTf;
-        render();
-      });
-    });
-    containerEl.querySelector('#lb-play-challenge')?.addEventListener('click', () => {
-      const lastId = getLastActiveCourseId();
-      const modeQuery = lbMode === 'drill' ? 'drill' : 'time';
-      navigate(`/opening/${lastId}?mode=${modeQuery}`);
     });
   }
 
   render();
-
   return () => {};
 }

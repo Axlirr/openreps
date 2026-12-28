@@ -27,7 +27,7 @@ function playTone(freq, duration, type = 'sine', gainVal = 0.12, slideTo = null,
   osc.frequency.setValueAtTime(freq, t0);
   if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + duration);
   gain.gain.setValueAtTime(0.001, t0);
-  gain.gain.linearRampToValueAtTime(gainVal, t0 + 0.008);
+  gain.gain.linearRampToValueAtTime(Math.max(0.0001, gainVal * Sound.volume), t0 + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -53,7 +53,7 @@ function playNoiseBurst(duration = 0.045, cutoff = 1100, gainVal = 0.18, delay =
   filter.frequency.setValueAtTime(cutoff, t0);
   filter.Q.setValueAtTime(1.8, t0);
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(gainVal, t0);
+  gain.gain.setValueAtTime(Math.max(0.0001, gainVal * Sound.volume), t0);
   gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
   src.connect(filter);
   filter.connect(gain);
@@ -63,6 +63,7 @@ function playNoiseBurst(duration = 0.045, cutoff = 1100, gainVal = 0.18, delay =
 
 export const Sound = {
   enabled: true,
+  volume: 0.7, // 0..1 multiplier applied to every gain below
 
   move() {
     if (!this.enabled) return;

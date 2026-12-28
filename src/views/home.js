@@ -4,7 +4,7 @@
  * 2-Column Interactive Course Catalog, Platform Highlights, Opening Chip Cloud, FAQ & Footer.
  */
 
-import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js';
+import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
 import {
   getState,
   getSettings,
@@ -14,16 +14,16 @@ import {
   getCourseStats,
   getTotalDueCount,
   getLastActiveCourseId,
-} from '../core/storage.js';
-import { fetchOpeningExplorer } from '../core/lichess-api.js';
-import { Sound } from '../core/sound.js';
+} from '../core/storage.js?v=20261228-chessrank1';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank1';
+import { Sound } from '../core/sound.js?v=20261228-chessrank1';
 import {
   getAllCourses,
   getCourseBySlug,
   searchCoursesByPosition,
-} from '../data/courses.js';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js';
-import { showToast } from '../components/modals.js';
+} from '../data/courses.js?v=20261228-chessrank1';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank1';
+import { showToast } from '../components/modals.js?v=20261228-chessrank1';
 
 const HUB_STYLE_ID = 'openreps-home-hub-styles';
 
@@ -50,12 +50,12 @@ function ensureHubStyles() {
   const style = document.createElement('style');
   style.id = HUB_STYLE_ID;
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
     .or-home {
       max-width: var(--container-max, 1260px);
       margin: 0 auto;
       padding: 26px 24px 64px;
-      color: var(--fg, #1a1d16);
+      color: var(--fg);
       font-family: var(--font-sans, 'Archivo', system-ui, -apple-system, sans-serif);
     }
 
@@ -64,8 +64,8 @@ function ensureHubStyles() {
       position: relative;
       padding: 28px 28px 26px;
       border-radius: 20px;
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       margin-bottom: 24px;
       overflow: hidden;
     }
@@ -85,9 +85,9 @@ function ensureHubStyles() {
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #1e4d38;
-      background: rgba(30, 77, 56, 0.16);
-      border: 1px solid rgba(30, 77, 56, 0.32);
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+      border: 1px solid rgba(var(--accent-rgb), 0.32);
       padding: 4px 11px;
       border-radius: 999px;
       margin-bottom: 10px;
@@ -98,12 +98,12 @@ function ensureHubStyles() {
       font-weight: 900;
       letter-spacing: -0.025em;
       line-height: 1.12;
-      color: #1a1d16;
+      color: var(--ink);
     }
     .or-home-subtitle {
       margin: 0;
       font-size: 0.98rem;
-      color: var(--fg-muted, #454a3e);
+      color: var(--fg-muted);
       font-weight: 600;
       line-height: 1.5;
     }
@@ -121,8 +121,8 @@ function ensureHubStyles() {
       .or-cmd-strip { grid-template-columns: 1fr; }
     }
     .or-cmd-card {
-      background: rgba(251, 248, 240, 0.85);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: rgba(var(--paper-raised-rgb), 0.85);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 14px;
       padding: 15px 16px;
       display: flex;
@@ -132,8 +132,8 @@ function ensureHubStyles() {
       transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
     }
     .or-cmd-card:hover {
-      border-color: rgba(30, 77, 56, 0.35);
-      background: rgba(239, 232, 216, 0.92);
+      border-color: rgba(var(--accent-rgb), 0.35);
+      background: rgba(var(--paper-sunk-rgb), 0.92);
     }
     .or-cmd-card-head {
       display: flex;
@@ -144,7 +144,7 @@ function ensureHubStyles() {
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
     .or-cmd-value-row {
       display: flex;
@@ -155,13 +155,13 @@ function ensureHubStyles() {
     .or-cmd-big {
       font-size: 1.65rem;
       font-weight: 900;
-      color: #1a1d16;
+      color: var(--ink);
       line-height: 1;
       font-variant-numeric: tabular-nums;
     }
     .or-cmd-sub {
       font-size: 12.5px;
-      color: #454a3e;
+      color: var(--ink-muted);
       font-weight: 600;
     }
     .or-cmd-btn {
@@ -180,22 +180,22 @@ function ensureHubStyles() {
       transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
     }
     .or-cmd-btn-primary {
-      background: #1e4d38;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(30, 77, 56, 0.3);
+      background: var(--accent-strong);
+      color: var(--on-solid);
+      box-shadow: 0 4px 14px rgba(var(--accent-strong-rgb), 0.3);
     }
     .or-cmd-btn-primary:hover {
-      background: #1e4d38;
+      background: var(--accent-strong);
       
     }
     .or-cmd-btn-emerald {
-      background: rgba(30, 107, 74, 0.14);
-      border-color: rgba(30, 107, 74, 0.34);
-      color: #1e6b4a;
+      background: rgba(var(--good-rgb), 0.14);
+      border-color: rgba(var(--good-rgb), 0.34);
+      color: var(--good);
     }
     .or-cmd-btn-emerald:hover {
-      background: rgba(30, 107, 74, 0.24);
-      color: #124a32;
+      background: rgba(var(--good-rgb), 0.24);
+      color: var(--good);
     }
     .or-streak-dots {
       display: flex;
@@ -215,19 +215,19 @@ function ensureHubStyles() {
       width: 22px;
       height: 22px;
       border-radius: 7px;
-      background: rgba(26, 29, 22, 0.06);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: rgba(var(--ink-rgb), 0.06);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 10px;
       font-weight: 800;
-      color: #5c6252;
+      color: var(--ink-faint);
     }
     .or-streak-dot.active {
-      background: rgba(150, 105, 15, 0.3);
-      border-color: rgba(150, 105, 15, 0.65);
-      color: #6b470d;
+      background: rgba(var(--warn-rgb), 0.3);
+      border-color: rgba(var(--warn-rgb), 0.65);
+      color: var(--warn);
     }
     .or-streak-dot.today {
       box-shadow: none;
@@ -235,7 +235,7 @@ function ensureHubStyles() {
     .or-streak-lbl {
       font-size: 10px;
       font-weight: 700;
-      color: #5c6252;
+      color: var(--ink-faint);
     }
     .or-progress-mini-meta {
       display: flex;
@@ -243,7 +243,7 @@ function ensureHubStyles() {
       justify-content: space-between;
       gap: 8px;
       font-size: 12px;
-      color: #454a3e;
+      color: var(--ink-muted);
       font-weight: 700;
     }
     .or-elo-pill {
@@ -254,18 +254,18 @@ function ensureHubStyles() {
       border-radius: 999px;
       white-space: nowrap;
       flex-shrink: 0;
-      background: rgba(46, 90, 99, 0.14);
-      border: 1px solid rgba(46, 90, 99, 0.32);
-      color: #2e5a63;
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      background: rgba(var(--cyan-rgb), 0.14);
+      border: 1px solid rgba(var(--cyan-rgb), 0.32);
+      color: var(--cyan);
+      font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
     }
 
     /* Filter, Search & Tool Strip */
     .or-controls-wrap {
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px 16px;
       margin-bottom: 18px;
@@ -281,8 +281,8 @@ function ensureHubStyles() {
     }
     .or-side-tabs {
       display: inline-flex;
-      background: rgba(26, 29, 22, 0.04);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: rgba(var(--ink-rgb), 0.04);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 11px;
       padding: 3px;
       gap: 2px;
@@ -290,7 +290,7 @@ function ensureHubStyles() {
     .or-side-tab {
       background: transparent;
       border: none;
-      color: #454a3e;
+      color: var(--ink-muted);
       font-family: inherit;
       font-size: 13px;
       font-weight: 800;
@@ -302,26 +302,26 @@ function ensureHubStyles() {
       gap: 6px;
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
-    .or-side-tab:hover { color: #1a1d16; }
+    .or-side-tab:hover { color: var(--ink); }
     .or-side-tab.active {
-      background: #1e4d38;
-      color: #fff;
-      box-shadow: 0 2px 8px rgba(30, 77, 56, 0.35);
+      background: var(--accent-strong);
+      color: var(--on-solid);
+      box-shadow: 0 2px 8px rgba(var(--accent-strong-rgb), 0.35);
     }
     .or-tab-count {
       font-size: 11px;
       font-weight: 800;
-      color: #1a1d16;
-      background: #efe8d8;
-      border: 1px solid #b9ad8e;
+      color: var(--ink);
+      background: var(--paper-sunk);
+      border: 1px solid var(--border-strong);
       padding: 1px 6px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
     }
     .or-select, .or-input {
-      background: rgba(26, 29, 22, 0.04);
-      border: 1px solid rgba(26, 29, 22, 0.1);
-      color: #1a1d16;
+      background: rgba(var(--ink-rgb), 0.04);
+      border: 1px solid rgba(var(--ink-rgb), 0.1);
+      color: var(--ink);
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
@@ -330,12 +330,12 @@ function ensureHubStyles() {
       transition: border-color 0.15s ease, background 0.15s ease;
     }
     .or-select option {
-      background: #fbf8f0;
-      color: #1a1d16;
+      background: var(--paper-raised);
+      color: var(--ink);
     }
     .or-select:focus, .or-input:focus {
-      border-color: #1e4d38;
-      background: rgba(30, 77, 56, 0.08);
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.08);
     }
     .or-search-box {
       flex: 1 1 230px;
@@ -348,7 +348,7 @@ function ensureHubStyles() {
       left: 11px;
       width: 16px;
       height: 16px;
-      color: #5c6252;
+      color: var(--ink-faint);
       pointer-events: none;
     }
     .or-search-box .or-input {
@@ -364,21 +364,21 @@ function ensureHubStyles() {
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 800;
-      border: 1px solid rgba(30, 77, 56, 0.35);
-      background: rgba(30, 77, 56, 0.14);
-      color: #102b1f;
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      background: rgba(var(--accent-rgb), 0.14);
+      color: var(--accent);
       cursor: pointer;
       transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
     }
     .or-pos-toggle:hover {
-      background: rgba(30, 77, 56, 0.26);
-      color: #fff;
+      background: var(--accent-strong);
+      color: var(--on-accent);
     }
     .or-pos-toggle.open {
-      background: #1e4d38;
-      border-color: #1e4d38;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(30, 77, 56, 0.35);
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: var(--on-solid);
+      box-shadow: 0 4px 14px rgba(var(--accent-strong-rgb), 0.35);
     }
     .or-tools-row {
       display: flex;
@@ -386,14 +386,14 @@ function ensureHubStyles() {
       align-items: center;
       gap: 8px;
       padding-top: 10px;
-      border-top: 1px solid rgba(26, 29, 22, 0.06);
+      border-top: 1px solid rgba(var(--ink-rgb), 0.06);
     }
     .or-tools-label {
       font-size: 11.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.07em;
-      color: #5c6252;
+      color: var(--ink-faint);
       margin-right: 4px;
     }
     .or-tool-pill {
@@ -405,23 +405,23 @@ function ensureHubStyles() {
       font-size: 12.5px;
       font-weight: 800;
       text-decoration: none;
-      color: #454a3e;
-      background: rgba(26, 29, 22, 0.04);
-      border: 1px solid rgba(26, 29, 22, 0.09);
+      color: var(--ink-muted);
+      background: rgba(var(--ink-rgb), 0.04);
+      border: 1px solid rgba(var(--ink-rgb), 0.09);
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-tool-pill:hover {
-      border-color: #1e4d38;
-      background: #1e4d38;
-      color: #fff;
+      border-color: var(--accent-strong);
+      background: var(--accent-strong);
+      color: var(--on-accent);
     }
 
     /* Expandable Position + Live Lichess Explorer Panel */
     .or-pos-panel {
       display: none;
       margin-bottom: 22px;
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--violet-border, rgba(30, 77, 56, 0.36));
+      background: var(--surface);
+      border: 1px solid var(--violet-border);
       border-radius: 18px;
       padding: 18px;
       box-shadow: var(--shadow-lg, 0 18px 48px rgba(0, 0, 0, 0.42));
@@ -459,25 +459,25 @@ function ensureHubStyles() {
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 800;
-      background: rgba(26, 29, 22, 0.06);
-      border: 1px solid rgba(26, 29, 22, 0.1);
-      color: #2c3026;
+      background: rgba(var(--ink-rgb), 0.06);
+      border: 1px solid rgba(var(--ink-rgb), 0.1);
+      color: var(--ink-soft);
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-btn-sm:hover {
-      background: rgba(26, 29, 22, 0.12);
-      border-color: rgba(26, 29, 22, 0.22);
+      background: rgba(var(--ink-rgb), 0.12);
+      border-color: rgba(var(--ink-rgb), 0.22);
     }
     .or-btn-sm.accent {
-      background: rgba(30, 77, 56, 0.22);
-      border-color: rgba(30, 77, 56, 0.45);
-      color: #102b1f;
+      background: rgba(var(--accent-rgb), 0.22);
+      border-color: rgba(var(--accent-rgb), 0.45);
+      color: var(--accent);
     }
     .or-btn-sm.accent:hover {
-      background: #1e4d38;
-      border-color: #102b1f;
-      color: #fff;
+      background: var(--accent-strong);
+      border-color: var(--accent-deep);
+      color: var(--on-accent);
     }
     .or-fen-row {
       display: flex;
@@ -485,7 +485,7 @@ function ensureHubStyles() {
     }
     .or-fen-row .or-input {
       flex: 1;
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 11.5px;
       padding: 7px 10px;
     }
@@ -500,15 +500,15 @@ function ensureHubStyles() {
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 800;
-      border: 1px solid rgba(26, 29, 22, 0.1);
-      background: rgba(26, 29, 22, 0.04);
-      color: #454a3e;
+      border: 1px solid rgba(var(--ink-rgb), 0.1);
+      background: rgba(var(--ink-rgb), 0.04);
+      color: var(--ink-muted);
       cursor: pointer;
     }
     .or-preset-chip:hover {
-      border-color: #1e4d38;
-      color: #fff;
-      background: #1e4d38;
+      border-color: var(--accent-deep);
+      color: var(--on-accent);
+      background: var(--accent-strong);
     }
     .or-pos-right {
       display: flex;
@@ -517,8 +517,8 @@ function ensureHubStyles() {
       min-width: 0;
     }
     .or-pos-section {
-      background: rgba(26, 29, 22, 0.025);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: rgba(var(--ink-rgb), 0.025);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 14px;
       padding: 14px 16px;
     }
@@ -533,17 +533,17 @@ function ensureHubStyles() {
     .or-pos-section-title {
       font-size: 13.5px;
       font-weight: 900;
-      color: #1a1d16;
+      color: var(--ink);
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .or-moves-ribbon {
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 12px;
-      color: #1e4d38;
-      background: rgba(30, 77, 56, 0.1);
-      border: 1px solid rgba(30, 77, 56, 0.22);
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.1);
+      border: 1px solid rgba(var(--accent-rgb), 0.22);
       border-radius: 9px;
       padding: 7px 11px;
       display: flex;
@@ -563,9 +563,9 @@ function ensureHubStyles() {
       gap: 6px;
       padding: 6px 11px;
       border-radius: 9px;
-      border: 1px solid rgba(30, 77, 56, 0.32);
-      background: rgba(30, 77, 56, 0.12);
-      color: #1a1d16;
+      border: 1px solid rgba(var(--accent-rgb), 0.32);
+      background: rgba(var(--accent-rgb), 0.12);
+      color: var(--ink);
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 800;
@@ -573,29 +573,30 @@ function ensureHubStyles() {
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-next-move-pill:hover {
-      background: #1e4d38;
-      border-color: #2c6a4c;
-      color: #fff;
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: var(--on-accent);
     }
     .or-next-move-san {
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-weight: 700;
-      color: var(--ink, #1a1d16);
+      color: var(--ink);
     }
     .or-next-move-pill:hover .or-next-move-san { color: #fff; }
     .or-next-move-meta {
       font-size: 11px;
-      color: #1e4d38;
+      color: var(--accent);
       font-weight: 700;
     }
-    .or-next-move-pill:hover .or-next-move-meta { color: #fbf8f0; }
+    .or-next-move-pill:hover .or-next-move-meta,
+    .or-next-move-pill:hover .or-next-move-san { color: var(--on-accent); }
     .or-match-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 10px;
       padding-top: 10px;
-      border-top: 1px solid rgba(26, 29, 22, 0.06);
+      border-top: 1px solid rgba(var(--ink-rgb), 0.06);
     }
     .or-match-chip {
       display: inline-flex;
@@ -606,13 +607,13 @@ function ensureHubStyles() {
       padding: 4px 10px;
       border-radius: 999px;
       text-decoration: none;
-      background: rgba(30, 107, 74, 0.12);
-      border: 1px solid rgba(30, 107, 74, 0.28);
-      color: #124a32;
+      background: rgba(var(--good-rgb), 0.12);
+      border: 1px solid rgba(var(--good-rgb), 0.28);
+      color: var(--good);
     }
     .or-match-chip:hover {
-      background: #1e4d38;
-      color: #fff;
+      background: var(--accent-strong);
+      color: var(--on-solid);
     }
 
     /* Lichess Explorer Rows */
@@ -622,9 +623,9 @@ function ensureHubStyles() {
       gap: 6px;
       font-size: 12px;
       font-weight: 800;
-      color: #2e5a63;
-      background: rgba(46, 90, 99, 0.12);
-      border: 1px solid rgba(46, 90, 99, 0.25);
+      color: var(--cyan);
+      background: rgba(var(--cyan-rgb), 0.12);
+      border: 1px solid rgba(var(--cyan-rgb), 0.25);
       padding: 3px 9px;
       border-radius: 8px;
       margin-bottom: 10px;
@@ -641,8 +642,8 @@ function ensureHubStyles() {
       gap: 10px;
       padding: 7px 10px;
       border-radius: 9px;
-      border: 1px solid rgba(26, 29, 22, 0.06);
-      background: rgba(26, 29, 22, 0.025);
+      border: 1px solid rgba(var(--ink-rgb), 0.06);
+      background: rgba(var(--ink-rgb), 0.025);
       cursor: pointer;
       text-align: left;
       font-family: inherit;
@@ -650,18 +651,18 @@ function ensureHubStyles() {
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-exp-row:hover {
-      border-color: rgba(30, 77, 56, 0.45);
-      background: rgba(30, 77, 56, 0.12);
+      border-color: rgba(var(--accent-rgb), 0.45);
+      background: rgba(var(--accent-rgb), 0.12);
     }
     .or-exp-san {
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--ink, #1a1d16);
+      color: var(--ink);
     }
     .or-exp-freq {
       font-size: 11.5px;
-      color: #454a3e;
+      color: var(--ink-muted);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
@@ -672,11 +673,11 @@ function ensureHubStyles() {
       overflow: hidden;
       font-size: 10px;
       font-weight: 900;
-      border: 1px solid rgba(26, 29, 22, 0.18);
+      border: 1px solid rgba(var(--ink-rgb), 0.18);
     }
     .or-wdl-w {
-      background: #fbf8f0;
-      color: #1a1d16;
+      background: var(--eval-white);
+      color: var(--eval-black);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -684,8 +685,8 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-wdl-d {
-      background: #8c8a7e;
-      color: #ffffff;
+      background: var(--eval-draw);
+      color: var(--on-solid);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -693,8 +694,8 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-wdl-b {
-      background: #1a1d16;
-      color: #fbf8f0;
+      background: var(--eval-black);
+      color: var(--eval-white);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -715,7 +716,7 @@ function ensureHubStyles() {
       margin: 0;
       font-size: 1.25rem;
       font-weight: 900;
-      color: #1a1d16;
+      color: var(--ink);
       display: flex;
       align-items: center;
       gap: 9px;
@@ -725,9 +726,9 @@ function ensureHubStyles() {
       font-weight: 800;
       padding: 2px 9px;
       border-radius: 999px;
-      background: #efe8d8;
-      color: #2c3026;
-      border: 1.5px solid #b9ad8e;
+      background: var(--paper-sunk);
+      color: var(--ink-soft);
+      border: 1.5px solid var(--border-strong);
     }
     .or-course-grid {
       display: grid;
@@ -738,8 +739,8 @@ function ensureHubStyles() {
       .or-course-grid { grid-template-columns: 1fr; }
     }
     .or-course-card {
-      background: var(--surface, #fbf8f0);
-      border: 1px solid var(--border, rgba(26, 29, 22, 0.08));
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
       display: flex;
@@ -748,7 +749,7 @@ function ensureHubStyles() {
       transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
     }
     .or-course-card:hover {
-      border-color: var(--violet-border, rgba(30, 77, 56, 0.42));
+      border-color: var(--violet-border);
       
       box-shadow: var(--shadow-md, 0 12px 30px rgba(0, 0, 0, 0.35));
     }
@@ -785,7 +786,7 @@ function ensureHubStyles() {
       margin: 0;
       font-size: 1.08rem;
       font-weight: 900;
-      color: #1a1d16;
+      color: var(--ink);
       margin-right: auto;
     }
     .or-pill {
@@ -800,49 +801,49 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-pill-white {
-      background: rgba(26, 29, 22, 0.14);
-      border: 1px solid rgba(26, 29, 22, 0.28);
-      color: #1a1d16;
+      background: rgba(var(--ink-rgb), 0.14);
+      border: 1px solid rgba(var(--ink-rgb), 0.28);
+      color: var(--ink);
     }
     .or-pill-black {
-      background: rgba(216, 207, 182, 0.85);
-      border: 1px solid rgba(92, 98, 82, 0.3);
-      color: #454a3e;
+      background: rgba(var(--paper-deep-rgb), 0.85);
+      border: 1px solid rgba(var(--ink-faint-rgb), 0.3);
+      color: var(--ink-muted);
     }
     .or-pill-badge-gm {
-      background: rgba(30, 77, 56, 0.16);
-      border: 1px solid rgba(30, 77, 56, 0.35);
-      color: #1e4d38;
+      background: rgba(var(--accent-rgb), 0.16);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      color: var(--accent);
     }
     .or-pill-badge-solid {
-      background: rgba(30, 107, 74, 0.14);
-      border: 1px solid rgba(30, 107, 74, 0.34);
-      color: #1e6b4a;
+      background: rgba(var(--good-rgb), 0.14);
+      border: 1px solid rgba(var(--good-rgb), 0.34);
+      color: var(--good);
     }
     .or-pill-badge-gambit {
-      background: rgba(140, 43, 35, 0.16);
-      border: 1px solid rgba(140, 43, 35, 0.35);
-      color: #8c2b23;
+      background: rgba(var(--bad-rgb), 0.16);
+      border: 1px solid rgba(var(--bad-rgb), 0.35);
+      color: var(--bad);
     }
     .or-pill-badge-tactical {
-      background: rgba(150, 105, 15, 0.16);
-      border: 1px solid rgba(150, 105, 15, 0.35);
-      color: #6b470d;
+      background: rgba(var(--warn-rgb), 0.16);
+      border: 1px solid rgba(var(--warn-rgb), 0.35);
+      color: var(--warn);
     }
     .or-pill-badge-custom {
-      background: rgba(46, 90, 99, 0.16);
-      border: 1px solid rgba(46, 90, 99, 0.35);
-      color: #2e5a63;
+      background: rgba(var(--cyan-rgb), 0.16);
+      border: 1px solid rgba(var(--cyan-rgb), 0.35);
+      color: var(--cyan);
     }
     .or-pill-due {
-      background: rgba(150, 105, 15, 0.18);
-      border: 1px solid rgba(150, 105, 15, 0.45);
-      color: #6b470d;
+      background: rgba(var(--warn-rgb), 0.18);
+      border: 1px solid rgba(var(--warn-rgb), 0.45);
+      color: var(--warn);
     }
     .or-course-desc {
       margin: 0;
       font-size: 13px;
-      color: #454a3e;
+      color: var(--ink-muted);
       line-height: 1.48;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -857,25 +858,25 @@ function ensureHubStyles() {
       gap: 8px;
       font-size: 12px;
       font-weight: 700;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
     /* 3-Segment Mastery Bar */
     .or-mastery-track {
       width: 100%;
       height: 7px;
       border-radius: 999px;
-      background: #efe8d8;
+      background: var(--paper-sunk);
       overflow: hidden;
       display: flex;
-      border: 1px solid rgba(26, 29, 22, 0.05);
+      border: 1px solid rgba(var(--ink-rgb), 0.05);
     }
     .or-mastery-seg-mastered {
-      background: #1e6b4a;
+      background: var(--good-strong);
       height: 100%;
       
     }
     .or-mastery-seg-discovered {
-      background: #1e4d38;
+      background: var(--accent-strong);
       height: 100%;
       
     }
@@ -896,12 +897,12 @@ function ensureHubStyles() {
       font-size: 12.5px;
       font-weight: 800;
       text-decoration: none;
-      background: #1e4d38;
-      color: #fff;
+      background: var(--accent-strong);
+      color: var(--on-solid);
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-act-primary:hover {
-      background: #1e4d38;
+      background: var(--accent-strong);
       
     }
     .or-act-soft {
@@ -914,15 +915,15 @@ function ensureHubStyles() {
       font-size: 12px;
       font-weight: 800;
       text-decoration: none;
-      color: #454a3e;
-      background: rgba(26, 29, 22, 0.05);
-      border: 1px solid rgba(26, 29, 22, 0.09);
+      color: var(--ink-muted);
+      background: rgba(var(--ink-rgb), 0.05);
+      border: 1px solid rgba(var(--ink-rgb), 0.09);
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-act-soft:hover {
-      background: rgba(26, 29, 22, 0.11);
-      border-color: rgba(26, 29, 22, 0.2);
-      color: #fff;
+      background: rgba(var(--ink-rgb), 0.11);
+      border-color: rgba(var(--ink-rgb), 0.2);
+      color: var(--ink);
     }
 
     /* Empty State */
@@ -931,9 +932,9 @@ function ensureHubStyles() {
       text-align: center;
       padding: 40px 24px;
       border-radius: 16px;
-      background: var(--bg-surface, #fbf8f0);
-      border: 1px dashed rgba(26, 29, 22, 0.14);
-      color: #454a3e;
+      background: var(--bg-surface);
+      border: 1px dashed rgba(var(--ink-rgb), 0.14);
+      color: var(--ink-muted);
     }
 
     /* Why OpenReps Grid */
@@ -950,8 +951,8 @@ function ensureHubStyles() {
       .or-why-grid { grid-template-columns: 1fr; }
     }
     .or-why-card {
-      background: var(--bg-surface, #fbf8f0);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: var(--bg-surface);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 15px;
       padding: 18px;
       display: flex;
@@ -972,13 +973,13 @@ function ensureHubStyles() {
       margin: 0;
       font-size: 0.98rem;
       font-weight: 900;
-      color: #1a1d16;
+      color: var(--ink);
     }
     .or-why-card p {
       margin: 0;
       font-size: 13px;
       line-height: 1.5;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
 
     /* Opening Chip Cloud */
@@ -986,8 +987,8 @@ function ensureHubStyles() {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      background: var(--bg-surface, #fbf8f0);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: var(--bg-surface);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 15px;
       padding: 16px;
       margin-bottom: 28px;
@@ -1001,15 +1002,15 @@ function ensureHubStyles() {
       text-decoration: none;
       font-size: 12.5px;
       font-weight: 800;
-      color: #2c3026;
-      background: rgba(26, 29, 22, 0.04);
-      border: 1px solid rgba(26, 29, 22, 0.09);
+      color: var(--ink-soft);
+      background: rgba(var(--ink-rgb), 0.04);
+      border: 1px solid rgba(var(--ink-rgb), 0.09);
       transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
     .or-opening-chip:hover {
-      border-color: rgba(30, 77, 56, 0.5);
-      background: rgba(30, 77, 56, 0.16);
-      color: #fff;
+      border-color: var(--accent-deep);
+      background: var(--accent-strong);
+      color: var(--on-accent);
       
     }
     .or-side-dot {
@@ -1019,12 +1020,12 @@ function ensureHubStyles() {
       display: inline-block;
       flex-shrink: 0;
     }
-    .or-side-dot.w { background: #fbf8f0; border: 1.5px solid #1a1d16; }
-    .or-side-dot.b { background: #1a1d16; border: 1.5px solid #1a1d16; }
+    .or-side-dot.w { background: var(--eval-white); border: 1.5px solid var(--line-strong); }
+    .or-side-dot.b { background: var(--eval-black); border: 1.5px solid var(--line-strong); }
     .or-chip-eco {
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-family: var(--font-mono);
       font-size: 10.5px;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
 
     /* FAQ Accordion */
@@ -1035,14 +1036,14 @@ function ensureHubStyles() {
       margin-bottom: 36px;
     }
     .or-faq-item {
-      background: var(--bg-surface, #fbf8f0);
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: var(--bg-surface);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
       border-radius: 13px;
       overflow: hidden;
       transition: border-color 0.15s ease;
     }
     .or-faq-item.open {
-      border-color: rgba(30, 77, 56, 0.4);
+      border-color: rgba(var(--accent-rgb), 0.4);
     }
     .or-faq-btn {
       width: 100%;
@@ -1053,35 +1054,35 @@ function ensureHubStyles() {
       padding: 14px 18px;
       background: transparent;
       border: none;
-      color: #1a1d16;
+      color: var(--ink);
       font-family: inherit;
       font-size: 14.5px;
       font-weight: 800;
       text-align: left;
       cursor: pointer;
     }
-    .or-faq-btn:hover { background: rgba(26, 29, 22, 0.025); }
+    .or-faq-btn:hover { background: rgba(var(--ink-rgb), 0.025); }
     .or-faq-chev {
       transition: transform 0.2s ease;
-      color: #454a3e;
+      color: var(--ink-muted);
       flex-shrink: 0;
     }
     .or-faq-item.open .or-faq-chev {
       transform: rotate(180deg);
-      color: #1e4d38;
+      color: var(--accent);
     }
     .or-faq-body {
       display: none;
       padding: 0 18px 15px;
       font-size: 13.5px;
       line-height: 1.62;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
     .or-faq-item.open .or-faq-body { display: block; }
 
     /* Footer */
     .or-footer {
-      border-top: 1px solid rgba(26, 29, 22, 0.08);
+      border-top: 1px solid rgba(var(--ink-rgb), 0.08);
       padding-top: 26px;
       display: flex;
       flex-direction: column;
@@ -1103,12 +1104,12 @@ function ensureHubStyles() {
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      background: #1e4d38;
+      background: var(--accent-strong);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 18px;
-      color: #fff;
+      color: var(--on-solid);
       font-weight: 900;
     }
     .or-footer-nav {
@@ -1117,12 +1118,12 @@ function ensureHubStyles() {
       gap: 14px;
     }
     .or-footer-nav a {
-      color: #454a3e;
+      color: var(--ink-muted);
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
     }
-    .or-footer-nav a:hover { color: #124a32; text-decoration: underline; }
+    .or-footer-nav a:hover { color: var(--good); text-decoration: underline; }
     .or-footer-bottom {
       display: flex;
       flex-wrap: wrap;
@@ -1130,17 +1131,17 @@ function ensureHubStyles() {
       justify-content: space-between;
       gap: 12px;
       font-size: 12px;
-      color: #5c6252;
+      color: var(--ink-faint);
     }
     .or-kbd {
       display: inline-block;
       padding: 1px 6px;
       border-radius: 5px;
-      background: rgba(26, 29, 22, 0.07);
-      border: 1px solid rgba(26, 29, 22, 0.14);
-      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      background: rgba(var(--ink-rgb), 0.07);
+      border: 1px solid rgba(var(--ink-rgb), 0.14);
+      font-family: var(--font-mono);
       font-size: 11px;
-      color: #454a3e;
+      color: var(--ink-muted);
     }
   `;
   document.head.appendChild(style);
@@ -1456,7 +1457,7 @@ export function renderHome(containerEl, route) {
             <span>Tap Start on one opening</span>
             <span id="or-catalog-count" class="or-count-pill">${allCourses.length} courses</span>
           </h2>
-          <div id="or-active-pos-pill" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#1e4d38;">
+          <div id="or-active-pos-pill" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--accent);">
             <span>Filtered by board position</span>
             <button type="button" id="or-clear-pos-filter" class="or-btn-sm">Clear position</button>
           </div>
@@ -1499,7 +1500,7 @@ export function renderHome(containerEl, route) {
               <button type="button" id="or-pos-flip" class="or-btn-sm">⇅ Flip</button>
               <button type="button" id="or-pos-back" class="or-btn-sm">← Back</button>
               <button type="button" id="or-pos-reset" class="or-btn-sm">↺ Reset</button>
-              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#454a3e;cursor:pointer;">
+              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink-muted);cursor:pointer;">
                 <input id="or-pos-filter-toggle" type="checkbox" checked />
                 Filter catalog
               </label>
@@ -1509,7 +1510,7 @@ export function renderHome(containerEl, route) {
               <button type="button" id="or-pos-fen-load" class="or-btn-sm accent">Load</button>
             </div>
             <div class="or-pos-presets">
-              <span style="font-size:11px;font-weight:800;color:#5c6252;text-transform:uppercase;">Try:</span>
+              <span style="font-size:11px;font-weight:800;color:var(--ink-faint);text-transform:uppercase;">Try:</span>
               ${POSITION_PRESETS.map((p, idx) => `
                 <button type="button" class="or-preset-chip" data-preset="${idx}">${escapeHtml(p.label)}</button>
               `).join('')}
@@ -1519,7 +1520,7 @@ export function renderHome(containerEl, route) {
           <div class="or-pos-right">
             <div class="or-moves-ribbon">
               <span id="or-pos-moves-text">Starting position (play a move on the board)</span>
-              <a id="or-pos-open-analysis" href="#/analysis" style="color:#2e5a63;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
+              <a id="or-pos-open-analysis" href="#/analysis" style="color:var(--cyan);font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
             </div>
 
             <!-- Section 1: Matching OpenReps Courses & Next Moves -->
@@ -1573,22 +1574,22 @@ export function renderHome(containerEl, route) {
         </div>
         <div class="or-why-grid">
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(30,77,56,0.18);color:#1e4d38;"></div>
+            <div class="or-why-icon" style="background:rgba(var(--accent-rgb), 0.18);color:var(--accent);"></div>
             <h3>FSRS-5 Spaced Repetition</h3>
             <p>Scientific 19-parameter memory scheduling adapts to your exact recall speed and error rate — locking lines into long-term memory with zero daily limits.</p>
           </article>
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(140,43,35,0.16);color:#8c2b23;"></div>
+            <div class="or-why-icon" style="background:rgba(var(--bad-rgb), 0.16);color:var(--bad);"></div>
             <h3>Live Coverage Gap Finder</h3>
             <p>Inspect your entire repertoire as an interactive transposition-aware tree, benchmark every branch against live Lichess human stats, and plug gaps in 1 click.</p>
           </article>
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(46,90,99,0.16);color:#2e5a63;"></div>
+            <div class="or-why-icon" style="background:rgba(var(--cyan-rgb), 0.16);color:var(--cyan);"></div>
             <h3>Live Explorer &amp; Engine Lab</h3>
             <p>Built-in local Multi-PV PeSTO engine, live evaluation bar, Lichess/Masters explorer, and automated Chess.com &amp; Lichess opening mistake detection.</p>
           </article>
           <article class="or-why-card">
-            <div class="or-why-icon" style="background:rgba(30,107,74,0.16);color:#1e6b4a;"></div>
+            <div class="or-why-icon" style="background:rgba(var(--good-rgb), 0.16);color:var(--good);"></div>
             <h3>Model Games &amp; 100% Free</h3>
             <p>Annotated grandmaster model games, Endgame Arena, Time Trials, and custom PGN/Study studio — local-first, privacy-respecting, and MIT open source forever.</p>
           </article>
@@ -1624,8 +1625,8 @@ export function renderHome(containerEl, route) {
           <div class="or-footer-brand">
             <div class="or-footer-logo">♞</div>
             <div>
-              <div style="font-weight:900;font-size:1rem;color:#1a1d16;">OpenReps</div>
-              <div style="font-size:12px;color:#454a3e;">Learn chess openings by playing them. Free &amp; open source.</div>
+              <div style="font-weight:900;font-size:1rem;color:var(--ink);">OpenReps</div>
+              <div style="font-size:12px;color:var(--ink-muted);">Learn chess openings by playing them. Free &amp; open source.</div>
             </div>
           </div>
           <nav class="or-footer-nav" aria-label="Footer navigation">
@@ -1718,7 +1719,7 @@ export function renderHome(containerEl, route) {
         gridEl.innerHTML = `
           <div class="or-empty-state">
             <div style="font-size:2rem;margin-bottom:8px;"></div>
-            <h3 style="margin:0 0 6px;color:#1a1d16;font-weight:900;">You have not made a course yet</h3>
+            <h3 style="margin:0 0 6px;color:var(--ink);font-weight:900;">You have not made a course yet</h3>
             <p style="margin:0 0 16px;font-size:13.5px;">Make your own set of moves to learn.</p>
             <a class="or-act-primary" href="#/course-creator/new" style="display:inline-flex;padding:10px 18px;">Make a course &rarr;</a>
           </div>
@@ -1727,7 +1728,7 @@ export function renderHome(containerEl, route) {
         gridEl.innerHTML = `
           <div class="or-empty-state">
             <div style="font-size:2rem;margin-bottom:8px;">♟</div>
-            <h3 style="margin:0 0 6px;color:#1a1d16;font-weight:900;">No openings found</h3>
+            <h3 style="margin:0 0 6px;color:var(--ink);font-weight:900;">No openings found</h3>
             <p style="margin:0 0 16px;font-size:13.5px;">Try a different name, or tap Show all.</p>
             <button type="button" id="or-reset-all-filters" class="or-btn-sm accent">Show all openings</button>
           </div>
@@ -1889,7 +1890,7 @@ export function renderHome(containerEl, route) {
         </button>
       `).join('');
     } else {
-      posNextMovesEl.innerHTML = `<span style="font-size:12.5px;color:#5c6252;">No further OpenReps course continuations from this exact position. Explore Lichess stats below!</span>`;
+      posNextMovesEl.innerHTML = `<span style="font-size:12.5px;color:var(--ink-faint);">No further OpenReps course continuations from this exact position. Explore Lichess stats below!</span>`;
     }
 
     if (matchingCourses.length) {
@@ -1910,7 +1911,7 @@ export function renderHome(containerEl, route) {
 
     // 2. Live Lichess Explorer Stats (guarded by async token)
     const token = ++explorerReqToken;
-    expContentEl.innerHTML = `<div style="font-size:12.5px;color:#5c6252;padding:8px 0;">Querying Lichess Opening Explorer...</div>`;
+    expContentEl.innerHTML = `<div style="font-size:12.5px;color:var(--ink-faint);padding:8px 0;">Querying Lichess Opening Explorer...</div>`;
     const data = await fetchOpeningExplorer(fen, { source: explorerSource, ratingBand: explorerRating });
     if (destroyed || token !== explorerReqToken) return;
 
@@ -1921,14 +1922,14 @@ export function renderHome(containerEl, route) {
         : 'Offline Book Fallback';
 
     const openingBanner = data.opening
-      ? `<div class="or-exp-eco"><span>${escapeHtml(data.opening.eco || '')}</span><span>${escapeHtml(data.opening.name || '')}</span><span style="font-weight:700;color:#454a3e;">· ${data.live ? 'Live' : 'Offline Book'}</span></div>`
-      : `<div style="font-size:11.5px;color:#5c6252;margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : offlineLabel}${data.total ? ` · ${formatCompactCount(data.total)} games` : ''}</div>`;
+      ? `<div class="or-exp-eco"><span>${escapeHtml(data.opening.eco || '')}</span><span>${escapeHtml(data.opening.name || '')}</span><span style="font-weight:700;color:var(--ink-muted);">· ${data.live ? 'Live' : 'Offline Book'}</span></div>`
+      : `<div style="font-size:11.5px;color:var(--ink-faint);margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : offlineLabel}${data.total ? ` · ${formatCompactCount(data.total)} games` : ''}</div>`;
 
     if (!data.moves || !data.moves.length) {
       const emptyMsg = !data.live
         ? 'No local book moves stored for this position (live Lichess Explorer is currently unavailable).'
         : 'No database games found for this exact position.';
-      expContentEl.innerHTML = `${openingBanner}<div style="font-size:12.5px;color:#5c6252;">${emptyMsg}</div>`;
+      expContentEl.innerHTML = `${openingBanner}<div style="font-size:12.5px;color:var(--ink-faint);">${emptyMsg}</div>`;
       return;
     }
 
@@ -1940,7 +1941,7 @@ export function renderHome(containerEl, route) {
           return `
             <button type="button" class="or-exp-row" data-exp-san="${escapeHtml(m.san)}" title="Play ${escapeHtml(m.san)} on board">
               <span class="or-exp-san">${escapeHtml(m.san)}</span>
-              <span class="or-exp-freq">${pct.toFixed(1)}% <span style="color:#454a3e;font-weight:700;">(${formatCompactCount(m.total)})</span></span>
+              <span class="or-exp-freq">${pct.toFixed(1)}% <span style="color:var(--ink-muted);font-weight:700;">(${formatCompactCount(m.total)})</span></span>
               <div class="or-wdl-bar" aria-label="White ${m.whitePct}%, Draw ${m.drawPct}%, Black ${m.blackPct}%">
                 <div class="or-wdl-w" style="width:${m.whitePct}%;">${m.whitePct >= 16 ? `${m.whitePct}%` : ''}</div>
                 <div class="or-wdl-d" style="width:${m.drawPct}%;">${m.drawPct >= 16 ? `${m.drawPct}%` : ''}</div>

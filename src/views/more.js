@@ -1,7 +1,8 @@
 /**
- * "More" — every advanced tool in one calm list of big labelled rows.
+ * "More" — every tool in one calm list of big labelled cards.
  * Reached in one tap from the main nav; each tool is one more tap.
- * Keeps Home / Learn / Review free of competing buttons.
+ * Settings gets the prominent first card. Colours are design tokens only,
+ * so the page follows the light/dark theme and accent choice.
  */
 
 import {
@@ -9,21 +10,44 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js';
-import { openProfileModal } from '../components/modals.js';
+} from '../core/storage.js?v=20261228-chessrank1';
+import { openProfileModal } from '../components/modals.js?v=20261228-chessrank1';
 
+const STYLE_ID = 'or-view-more-css';
+
+// Note on "Blunder puzzles": the trainer forces global review (#/review)
+// into practice mode and ignores ?mode= there, so this row links to Review
+// and says so plainly instead of pretending to open a puzzle mode.
 const ROWS = [
   {
-    href: '#/tree',
+    href: '#/opening-review',
+    glyph: '♜',
+    title: 'Game review',
+    line: 'Bring in your chess.com or lichess games and see where the opening went wrong.',
+  },
+  {
+    href: '#/insights',
+    glyph: '♚',
+    title: 'My games report',
+    line: 'Your streaks, best scores, and how much you have learned. Only your own numbers.',
+  },
+  {
+    href: '#/review',
     glyph: '♟',
-    title: 'Opening tree',
-    line: 'See all the moves in a picture. Find moves you have not learned yet.',
+    title: 'Blunder puzzles',
+    line: 'Opens Review: practise the moves you missed until they stick.',
   },
   {
     href: '#/analysis',
     glyph: '♞',
     title: 'Analysis board',
     line: 'Move pieces on a free board. The computer shows the best move.',
+  },
+  {
+    href: '#/tree',
+    glyph: '♝',
+    title: 'Opening tree',
+    line: 'See all the moves in a picture. Find moves you have not learned yet.',
   },
   {
     href: '#/endgames',
@@ -33,27 +57,15 @@ const ROWS = [
   },
   {
     href: '#/openings',
-    glyph: '♝',
+    glyph: '♗',
     title: 'Guides',
     line: 'Read about each opening and see games by great players.',
-  },
-  {
-    href: '#/opening-review',
-    glyph: '♜',
-    title: 'Check my games',
-    line: 'Bring in your games and see where the opening went wrong.',
   },
   {
     href: '#/course-creator/new',
     glyph: '♛',
     title: 'Make a course',
     line: 'Build your own set of moves to learn.',
-  },
-  {
-    href: '#/leaderboards',
-    glyph: '♚',
-    title: 'Ranks and progress',
-    line: 'See how much you have learned and how you compare.',
   },
 ];
 
@@ -68,7 +80,50 @@ function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
+function ensureStyles() {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = `
+    .more-page { max-width: 760px; margin: 0 auto; padding: 30px 18px 64px; color: var(--fg); }
+    .more-title { font-size: clamp(1.9rem, 4.5vw, 2.6rem); margin: 0 0 8px; color: var(--fg); }
+    .more-sub { font-size: 1.08rem; color: var(--fg-muted); margin: 0 0 24px; line-height: 1.5; }
+    .more-list { display: flex; flex-direction: column; gap: 12px; }
+    .more-row {
+      display: flex; align-items: center; gap: 16px; width: 100%; text-align: left;
+      min-height: 76px; padding: 16px 18px; box-sizing: border-box;
+      background: var(--surface); color: var(--fg);
+      border: 2px solid var(--border-strong); border-radius: var(--radius-lg);
+      font-family: inherit; text-decoration: none; cursor: pointer;
+    }
+    .more-row:hover { background: var(--surface-2); color: var(--fg); }
+    .more-row-settings {
+      background: var(--accent-strong); color: var(--on-accent);
+      border-color: var(--accent); min-height: 88px;
+    }
+    .more-row-settings:hover { background: var(--accent-strong, var(--accent)); color: var(--on-accent); }
+    .more-row-settings .more-row-line { color: var(--on-accent); }
+    .more-row-settings .more-row-chev { color: var(--on-accent); }
+    .more-row-glyph { font-size: 2rem; line-height: 1; width: 44px; text-align: center; flex: 0 0 44px; }
+    .more-row-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .more-row-title { font-size: 1.18rem; font-weight: 800; }
+    .more-row-line { font-size: 1rem; color: var(--fg-muted); line-height: 1.45; }
+    .more-row-chev { font-size: 1.8rem; font-weight: 800; color: var(--fg-muted); }
+    .more-grownups { margin-top: 30px; color: var(--fg-muted); }
+    .more-grownups > summary { min-height: 52px; display: flex; align-items: center;
+      cursor: pointer; font-weight: 700; color: var(--fg); }
+    .more-rating-label { display: block; font-weight: 700; color: var(--fg); margin: 10px 0 6px; }
+    .more-rating-select { min-height: 52px; font-size: 1rem; padding: 10px 14px; font: inherit;
+      background: var(--surface-2); color: var(--fg);
+      border: 2px solid var(--border-strong); border-radius: var(--radius-md); }
+    .more-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    :root[data-reduce-motion="true"] .more-page * { transition: none !important; animation: none !important; }
+  `;
+  document.head.appendChild(style);
+}
+
 export function renderMore(containerEl) {
+  ensureStyles();
   const state = getState();
   const settings = getSettings();
   const profile = state.profile || { name: 'Guest Player', avatar: '♞' };
@@ -84,6 +139,14 @@ export function renderMore(containerEl) {
       <p class="more-sub">Pick one. You can always tap <strong>Home</strong> to go back.</p>
 
       <nav class="more-list" aria-label="More tools">
+        <a class="more-row more-row-settings" href="#/settings">
+          <span class="more-row-glyph" aria-hidden="true">⚙</span>
+          <span class="more-row-text">
+            <span class="more-row-title">Settings</span>
+            <span class="more-row-line">Theme, board colours, pieces, sound, engine and backup.</span>
+          </span>
+          <span class="more-row-chev" aria-hidden="true">›</span>
+        </a>
         ${ROWS.map(
           (r) => `
           <a class="more-row" href="${r.href}">
@@ -98,8 +161,8 @@ export function renderMore(containerEl) {
         <button type="button" class="more-row" id="more-profile-btn">
           <span class="more-row-glyph" aria-hidden="true">${escapeHtml(profile.avatar || '♞')}</span>
           <span class="more-row-text">
-            <span class="more-row-title">My profile and settings</span>
-            <span class="more-row-line">${escapeHtml(profile.name || 'Guest Player')}${streak > 0 ? ` · ${streak}-day streak` : ''} · sound, board, backup</span>
+            <span class="more-row-title">My profile</span>
+            <span class="more-row-line">${escapeHtml(profile.name || 'Guest Player')}${streak > 0 ? ` · ${streak}-day streak` : ''} · name, avatar, backup</span>
           </span>
           <span class="more-row-chev" aria-hidden="true">›</span>
         </button>

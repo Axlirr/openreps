@@ -3,10 +3,28 @@
  * Supports drag-and-drop (floating ghost), click-to-move, inline promotion picker,
  * SVG vector arrows (straight & knight L-bends), square highlights, move badges,
  * right-click analysis drawings, and blindfold mode with timed peek.
+ *
+ * Board aids (legal dots, last-move + check highlights, coordinates) and
+ * move animation follow the user's settings (core/storage.js) unless the
+ * caller passes an explicit option (showCoords / legalDots /
+ * lastMoveHighlight / checkHighlight / animations / animationSpeed /
+ * reduceMotion), which always wins. Programmatic/opponent moves slide
+ * (FLIP transform); a piece the user just drag-dropped does not re-animate.
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js';
-import { getPieceSvgMarkup } from '../data/pieces.js';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
+import { getSettings } from '../core/storage.js?v=20261228-chessrank1';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank1';
+
+const ANIMATION_MS = { slow: 420, normal: 240, fast: 130 };
+
+function readSettings() {
+  try {
+    return getSettings() || {};
+  } catch {
+    return {};
+  }
+}
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const SEMANTIC_HIGHLIGHTS = new Set(['hint', 'correct', 'wrong', 'selected', 'gap']);
@@ -18,22 +36,25 @@ function normalizeLastMove(lm) {
   return null;
 }
 
+// Named annotation colours resolve to theme tokens so arrows, badges and
+// custom highlights stay coherent in light and dark themes. (SVG fill /
+// stroke and inline background both accept var() references.)
 const COLOR_MAP = {
-  emerald: '#1e6b4a',
-  green: '#1e6b4a',
-  violet: '#1e4d38',
-  purple: '#1e4d38',
-  amber: '#96690f',
-  orange: '#96690f',
-  gold: '#96690f',
-  yellow: '#96690f',
-  rose: '#8c2b23',
-  red: '#8c2b23',
+  emerald: 'var(--good)',
+  green: 'var(--good)',
+  violet: 'var(--accent)',
+  purple: 'var(--accent)',
+  amber: 'var(--warn)',
+  orange: 'var(--warn)',
+  gold: 'var(--warn)',
+  yellow: 'var(--warn)',
+  rose: 'var(--bad)',
+  red: 'var(--bad)',
   cyan: '#2e5a63',
   blue: '#2e4a63',
 };
 
-function resolveColor(color, fallback = '#1e6b4a') {
+function resolveColor(color, fallback = 'var(--good)') {
   if (!color) return fallback;
   return COLOR_MAP[String(color).toLowerCase()] || color;
 }
@@ -127,7 +148,7 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.86) {
   const p2 = sqToDisplayRC(toSq, orientation);
   if (!p1 || !p2 || (p1.row === p2.row && p1.col === p2.col)) return '';
 
-  const fill = resolveColor(color, '#1e6b4a');
+  const fill = resolveColor(color);
   const x1 = p1.col * 100 + 50;
   const y1 = p1.row * 100 + 50;
   const x2 = p2.col * 100 + 50;
@@ -230,12 +251,26 @@ export class Chessboard {
       throw new Error('Chessboard requires a valid container element.');
     }
     this._container = containerEl;
+    // Aid/animation options the caller passed explicitly override settings;
+    // anything not passed here is read live from settings on each render.
+    this._explicit = {};
+    for (const key of [
+      'showCoords',
+      'legalDots',
+      'lastMoveHighlight',
+      'checkHighlight',
+      'animations',
+      'animationSpeed',
+      'reduceMotion',
+    ]) {
+      if (key in options) this._explicit[key] = options[key];
+    }
     this._options = {
       orientation: 'w',
       interactive: true,
       allowPremove: false,
       premoveColor: null,
-      showCoords: true,
+      showCoords: readSettings().coordinates !== false,
       theme: 'default',
       pieceSet: 'lichess',
       blindfold: false,
@@ -271,6 +306,11 @@ export class Chessboard {
     this._peekTimer = null;
     this._destroyed = false;
 
+    // Move-animation bookkeeping
+    this._hasRenderedPosition = false; // first render never animates
+    this._orientationJustChanged = false; // flip + setPosition must not slide
+    this._lastDragMove = null; // { from, to, at } user drag-drop: no re-animation
+    this._pieceAnim = null; // { timer, cleanup } in-flight FLIP slide
     // Cached 64 square DOM cells (indexed by display row*8 + col)
     this._cells = [];
     this._sqToCell = new Map();
@@ -357,7 +397,7 @@ export class Chessboard {
       if (!this._pendingPromo) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        this._closePromotion();
+        this._closePromotion(true);
         this._clearSelection();
         return;
       }
@@ -594,7 +634,7 @@ export class Chessboard {
     }
 
     if (this._pendingPromo) {
-      this._closePromotion();
+      this._closePromotion(true);
       this._clearSelection();
       return;
     }
@@ -763,6 +803,9 @@ export class Chessboard {
     if (drag.active) {
       const dropSq = this._pointToSq(e.clientX, e.clientY);
       if (dropSq && dropSq !== drag.sq && this._legalMoves.some((m) => m.to === dropSq)) {
+        // The dragged piece already followed the pointer: the resulting
+        // setPosition must snap, not slide the same move a second time.
+        this._lastDragMove = { from: drag.sq, to: dropSq, at: Date.now() };
         this._attemptMove(drag.sq, dropSq);
       } else if (dropSq !== drag.sq) {
         this._clearSelection();
@@ -881,13 +924,14 @@ export class Chessboard {
     const overlay = this._promoSlotEl.querySelector('[data-promo-cancel]');
     overlay?.addEventListener('click', (ev) => {
       if (ev.target === overlay) {
-        this._closePromotion();
+        this._closePromotion(true);
         this._clearSelection();
       }
     });
   }
 
-  _closePromotion() {
+  _closePromotion(cancelled = false) {
+    if (cancelled) this._lastDragMove = null;
     this._pendingPromo = null;
     if (this._promoSlotEl) {
       this._promoSlotEl.innerHTML = '';
@@ -899,6 +943,193 @@ export class Chessboard {
     this._selectedSq = null;
     this._legalMoves = [];
     this._renderBoard();
+  }
+
+  /* ===== Settings-driven board aids & move animation ===== */
+
+  // Explicit constructor option wins; otherwise the live setting decides.
+  // Aid settings default ON, so only an explicit `false` hides an aid.
+  _aidEnabled(name, settingKey = name) {
+    if (name in this._explicit) return this._explicit[name] !== false;
+    return readSettings()[settingKey] !== false;
+  }
+
+  // Slide duration in ms, or 0 when animation is disabled for any reason:
+  // caller opts.animate === false, animations setting off, reduceMotion
+  // setting on, or the OS prefers-reduced-motion. opts.animate === true
+  // forces a slide past the settings (but not past reduced-motion).
+  _animationDurationMs(opts = {}) {
+    if (opts.animate === false) return 0;
+    const settings = readSettings();
+    const reduceMotion =
+      ('reduceMotion' in this._explicit ? this._explicit.reduceMotion : settings.reduceMotion) ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduceMotion) return 0;
+    const animationsOn =
+      'animations' in this._explicit ? this._explicit.animations !== false : settings.animations !== false;
+    if (!animationsOn && opts.animate !== true) return 0;
+    const speed =
+      opts.animationSpeed ||
+      ('animationSpeed' in this._explicit ? this._explicit.animationSpeed : settings.animationSpeed);
+    return ANIMATION_MS[speed] || ANIMATION_MS.normal;
+  }
+
+  /**
+   * Diff the previous board map against the new one and decide which piece
+   * slides. Returns [{ from, to }] (king + rook for castling) or null to
+   * snap. Only single-move-sized diffs animate: loading a FEN, resetting,
+   * or jumping several plies changes too much and snaps. Captures slide
+   * the mover over the (already removed) captured piece; promotions slide
+   * the pawn and land as the promoted piece; en passant's captured pawn
+   * simply disappears.
+   */
+  _planMoveAnimation(prevMap, newMap, lastMove) {
+    if (!prevMap || prevMap.size === 0) return null;
+
+    const samePiece = (a, b) => a && b && a.type === b.type && a.color === b.color;
+    const isPromotionPair = (a, b) => a && b && a.type === 'p' && a.color === b.color && b.type !== 'p';
+
+    // Preferred: the caller's lastMove, when it explains the diff. (When
+    // stepping backwards it does not — the origin is empty — and the
+    // generic diff below animates the reverse slide instead.)
+    const lm = normalizeLastMove(lastMove);
+    if (lm && lm[0] !== lm[1]) {
+      const mover = prevMap.get(lm[0]);
+      const landed = newMap.get(lm[1]);
+      if (
+        mover &&
+        landed &&
+        mover.color === landed.color &&
+        (mover.type === landed.type || isPromotionPair(mover, landed)) &&
+        !samePiece(newMap.get(lm[0]), mover)
+      ) {
+        const plan = [{ from: lm[0], to: lm[1] }];
+        // Castling: slide the rook too when it moved alongside the king.
+        if (mover.type === 'k' && Math.abs(lm[1].charCodeAt(0) - lm[0].charCodeAt(0)) === 2) {
+          const rank = lm[0][1];
+          const rookFrom = (lm[1][0] === 'g' ? 'h' : 'a') + rank;
+          const rookTo = (lm[1][0] === 'g' ? 'f' : 'd') + rank;
+          const rook = prevMap.get(rookFrom);
+          if (rook && rook.type === 'r' && rook.color === mover.color && samePiece(newMap.get(rookTo), rook)) {
+            plan.push({ from: rookFrom, to: rookTo });
+          }
+        }
+        return plan;
+      }
+    }
+
+    // Generic diff: squares that lost a piece vs squares that gained one.
+    const removed = [];
+    const added = [];
+    for (const [sq, piece] of prevMap) {
+      if (!samePiece(newMap.get(sq), piece)) removed.push({ sq, piece });
+    }
+    for (const [sq, piece] of newMap) {
+      if (!samePiece(prevMap.get(sq), piece)) added.push({ sq, piece });
+    }
+    // One move touches at most: mover origin+destination, a captured
+    // piece, and a castling rook (removed/added <= 3 each). Anything
+    // larger is a position load/jump and snaps.
+    if (!removed.length || !added.length || removed.length > 3 || added.length > 3) return null;
+
+    const plan = [];
+    const usedAdded = new Set();
+    for (const { sq: fromSq, piece } of removed) {
+      const match = added.find(
+        (a) =>
+          !usedAdded.has(a.sq) &&
+          a.sq !== fromSq &&
+          a.piece.color === piece.color &&
+          (a.piece.type === piece.type || isPromotionPair(piece, a.piece))
+      );
+      if (match) {
+        usedAdded.add(match.sq);
+        plan.push({ from: fromSq, to: match.sq });
+      }
+    }
+    // Require the main mover to be unambiguous: every added square must be
+    // explained by a slide (captured pieces only ever appear in `removed`),
+    // and at most a king+rook pair may slide together.
+    if (!plan.length || plan.length > 2 || usedAdded.size !== added.length) return null;
+    return plan;
+  }
+
+  _cancelPieceAnimation() {
+    if (!this._pieceAnim) return;
+    const { timer, cleanup } = this._pieceAnim;
+    this._pieceAnim = null;
+    if (timer) clearTimeout(timer);
+    cleanup();
+  }
+
+  /**
+   * FLIP slide: the board has already re-rendered with the piece on its
+   * destination square, so offset it back to the origin square with a
+   * transform, force a reflow, then transition to identity. The
+   * destination square temporarily allows overflow (squares clip by
+   * default) and stacks above its neighbours but below the arrow layer.
+   */
+  _runPieceAnimation(plan, durationMs, offsetScale = 1) {
+    if (!plan?.length || !durationMs || !this._boardEl) return;
+    const rect = this._boardEl.getBoundingClientRect();
+    if (!rect.width) return;
+    const sqSize = rect.width / 8;
+    const orientation = this._options.orientation;
+    const restores = [];
+
+    for (const { from, to } of plan) {
+      const fromRC = sqToDisplayRC(from, orientation);
+      const toRC = sqToDisplayRC(to, orientation);
+      const sqEl = this._boardEl.querySelector(`[data-sq="${to}"]`);
+      const pieceEl = sqEl?.querySelector('.cb-piece');
+      if (!fromRC || !toRC || !sqEl || !pieceEl) continue;
+      const dx = (fromRC.col - toRC.col) * sqSize * offsetScale;
+      const dy = (fromRC.row - toRC.row) * sqSize * offsetScale;
+      if (!dx && !dy) continue;
+
+      restores.push({
+        sqEl,
+        pieceEl,
+        sqOverflow: sqEl.style.overflow,
+        sqZIndex: sqEl.style.zIndex,
+        pieceTransition: pieceEl.style.transition,
+        pieceTransform: pieceEl.style.transform,
+        pieceZIndex: pieceEl.style.zIndex,
+        pieceWillChange: pieceEl.style.willChange,
+      });
+      sqEl.style.overflow = 'visible';
+      sqEl.style.zIndex = '5';
+      pieceEl.style.zIndex = '5';
+      pieceEl.style.willChange = 'transform';
+      pieceEl.style.transition = 'none';
+      pieceEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    }
+    if (!restores.length) return;
+
+    // Commit the offset start state before transitioning to identity.
+    void this._boardEl.offsetWidth;
+    for (const r of restores) {
+      r.pieceEl.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 0.61, 0.36, 1)`;
+      r.pieceEl.style.transform = '';
+    }
+
+    const cleanup = () => {
+      for (const r of restores) {
+        r.sqEl.style.overflow = r.sqOverflow;
+        r.sqEl.style.zIndex = r.sqZIndex;
+        r.pieceEl.style.transition = r.pieceTransition;
+        r.pieceEl.style.transform = r.pieceTransform;
+        r.pieceEl.style.zIndex = r.pieceZIndex;
+        r.pieceEl.style.willChange = r.pieceWillChange;
+      }
+    };
+    const timer = setTimeout(() => {
+      if (this._pieceAnim?.timer === timer) this._pieceAnim = null;
+      cleanup();
+    }, durationMs + 60);
+    this._pieceAnim = { timer, cleanup, plan, durationMs, startedAt: Date.now() - (1 - offsetScale) * durationMs };
   }
 
   _renderBoard() {
@@ -914,6 +1145,9 @@ export class Chessboard {
     }
 
     const lastSet = new Set(Array.isArray(this._lastMove) ? this._lastMove : []);
+    const showLegalDots = this._aidEnabled('legalDots');
+    const showLastMove = this._aidEnabled('lastMoveHighlight');
+    const showCheck = this._aidEnabled('checkHighlight');
     this._sqToCell.clear();
 
     for (let row = 0; row < 8; row++) {
@@ -928,9 +1162,9 @@ export class Chessboard {
 
         const classes = ['cb-square', isLight ? 'light' : 'dark'];
         if (piece) classes.push('has-piece');
-        if (lastSet.has(sq)) classes.push('last-move');
+        if (showLastMove && lastSet.has(sq)) classes.push('last-move');
         if (this._selectedSq === sq || this._premoveSelectedSq === sq) classes.push('selected');
-        if (this._checkSq === sq) classes.push('in-check');
+        if (showCheck && this._checkSq === sq) classes.push('in-check');
         if (this._premove?.from === sq) classes.push('premove-from');
         if (this._premove?.to === sq) classes.push('premove-to');
 
@@ -1010,7 +1244,7 @@ export class Chessboard {
         }
 
         // Legal move dot / capture ring
-        const nextLegalMode = legalDestMap.has(sq)
+        const nextLegalMode = showLegalDots && legalDestMap.has(sq)
           ? legalDestMap.get(sq)
             ? 'cb-legal-capture'
             : 'cb-legal-dot'
@@ -1033,7 +1267,7 @@ export class Chessboard {
           if (badge) {
             cell.badgeEl.textContent = badge.symbol || '';
             cell.badgeEl.title = badge.label || badge.symbol || '';
-            cell.badgeEl.style.background = resolveColor(badge.color, '#1e6b4a');
+            cell.badgeEl.style.background = resolveColor(badge.color, 'var(--good)');
             cell.badgeEl.style.display = '';
           } else {
             cell.badgeEl.style.display = 'none';
@@ -1041,6 +1275,9 @@ export class Chessboard {
         }
       }
     }
+    // No innerHTML rebuild: the cached cells keep their piece elements, so
+    // an in-flight FLIP slide (transform/transition on .cb-piece) survives
+    // annotation/aid re-renders untouched.
   }
 
   _renderArrows() {
@@ -1089,15 +1326,22 @@ export class Chessboard {
     highlights,
     badges,
     announceText,
+    animate,
+    animationSpeed,
   } = {}) {
     if (this._destroyed) return;
     let boardDirty = false;
     let arrowsDirty = false;
+    let prevMap = null; // board snapshot before a fen swap, for the FLIP slide
 
     if (orientation !== undefined) {
       const nextOrient = orientation === 'b' ? 'b' : 'w';
       if (this._options.orientation !== nextOrient) {
         this._options.orientation = nextOrient;
+        // A flip in the same sync as a fen swap must not slide (Phase 1),
+        // and any slide already running is in the old orientation.
+        this._orientationJustChanged = true;
+        this._cancelPieceAnimation();
         this._closePromotion();
         boardDirty = true;
         arrowsDirty = true;
@@ -1108,6 +1352,8 @@ export class Chessboard {
       this._cleanupDragVisuals();
       this._drag = null;
       this._closePromotion();
+      this._cancelPieceAnimation();
+      prevMap = new Map(this._boardMap);
       this._fen = fen || START_FEN;
       const arr = parseFenBoard(this._fen);
       this._boardMap.clear();
@@ -1160,9 +1406,38 @@ export class Chessboard {
       arrowsDirty = true;
     }
 
+    // Decide the slide before rendering; run it against the fresh DOM.
+    // Only a fen swap can slide. Skip: first render, an orientation flip
+    // in the same sync, blindfold (a sliding transform would reveal the
+    // hidden piece), and the move the user just drag-dropped (it already
+    // followed the pointer). Annotation-only updates leave the drag
+    // suppression and first-render flags untouched.
+    let plan = null;
+    let durationMs = 0;
+    if (fen !== undefined) {
+      const orientationChanged = this._orientationJustChanged;
+      this._orientationJustChanged = false;
+      if (this._hasRenderedPosition && !orientationChanged && !this._options.blindfold) {
+        durationMs = this._animationDurationMs({ animate, animationSpeed });
+        if (durationMs > 0) {
+          plan = this._planMoveAnimation(prevMap, this._boardMap, lastMove);
+          if (plan && this._lastDragMove) {
+            const drag = this._lastDragMove;
+            const fresh = Date.now() - drag.at < 15000;
+            if (fresh && plan.some((p) => p.from === drag.from && p.to === drag.to)) {
+              plan = null;
+            }
+          }
+        }
+      }
+      this._lastDragMove = null;
+      this._hasRenderedPosition = true;
+    }
+
     if (boardDirty) this._renderBoard();
     if (arrowsDirty) this._renderArrows();
     if (announceText) this.announce(announceText);
+    if (plan) this._runPieceAnimation(plan, durationMs);
   }
 
   setPosition(fen, opts = {}) {
@@ -1172,6 +1447,8 @@ export class Chessboard {
       lastMove: opts.lastMove,
       checkSq: 'checkSq' in opts ? opts.checkSq : undefined,
       announceText: opts.announceText,
+      animate: opts.animate,
+      animationSpeed: opts.animationSpeed,
     });
   }
 
@@ -1180,6 +1457,8 @@ export class Chessboard {
     const next = color === 'b' ? 'b' : 'w';
     if (this._options.orientation === next) return;
     this._options.orientation = next;
+    this._orientationJustChanged = true;
+    this._cancelPieceAnimation();
     this._closePromotion();
     this._renderBoard();
     this._renderArrows();
@@ -1226,8 +1505,23 @@ export class Chessboard {
 
   setShowCoords(bool) {
     if (this._destroyed || !this._boardEl) return;
+    this._explicit.showCoords = Boolean(bool);
     this._options.showCoords = Boolean(bool);
     this._boardEl.classList.toggle('hide-coords', !this._options.showCoords);
+  }
+
+  /**
+   * Re-read settings-driven aids (legal dots, last-move/check highlights,
+   * and coordinates when the caller never pinned showCoords) and repaint.
+   * Call after a settings change so toggles apply without a move.
+   */
+  refreshAids() {
+    if (this._destroyed || !this._boardEl) return;
+    if (!('showCoords' in this._explicit)) {
+      this._options.showCoords = readSettings().coordinates !== false;
+      this._boardEl.classList.toggle('hide-coords', !this._options.showCoords);
+    }
+    this._renderBoard();
   }
 
   setInteractive(bool) {
@@ -1311,6 +1605,7 @@ export class Chessboard {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
+    this._cancelPieceAnimation();
     this._cleanupDragVisuals();
     if (this._peekTimer) {
       clearTimeout(this._peekTimer);

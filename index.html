@@ -3,16 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light only" />
-  <meta name="theme-color" content="#f4efe3" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#1c1e22" />
+  <script>
+    /* Pre-paint theme: apply saved appearance before CSS paints so there
+       is no flash of the wrong theme. Defaults: dark / green / default
+       board. app.js re-applies the same attributes from settings. */
+    (function () {
+      var themeChoice = 'dark', accent = 'green', boardTheme = 'default',
+          boardSize = 'large', reduceMotion = false;
+      try {
+        var raw = localStorage.getItem('openreps_state_v1');
+        var settings = (raw && JSON.parse(raw).settings) || {};
+        if (['light', 'dark', 'system'].indexOf(settings.theme) !== -1) themeChoice = settings.theme;
+        if (['green', 'blue', 'teal', 'amber', 'rose', 'violet'].indexOf(settings.accent) !== -1) accent = settings.accent;
+        if (['default', 'brown', 'green', 'blue', 'dark-blue', 'grey', 'purple', 'coral', 'teal', 'walnut', 'ice', 'rose'].indexOf(settings.boardTheme) !== -1) boardTheme = settings.boardTheme;
+        if (['small', 'medium', 'large', 'full'].indexOf(settings.boardSize) !== -1) boardSize = settings.boardSize;
+        reduceMotion = settings.reduceMotion === true;
+      } catch (e) { /* private mode / corrupt state: keep defaults */ }
+      var resolved = themeChoice;
+      if (themeChoice === 'system') {
+        try {
+          resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        } catch (e) { resolved = 'dark'; }
+      }
+      var root = document.documentElement;
+      root.dataset.theme = resolved;
+      root.dataset.themeChoice = themeChoice;
+      root.dataset.accent = accent;
+      root.dataset.boardTheme = boardTheme;
+      root.dataset.boardSize = boardSize;
+      root.dataset.reduceMotion = reduceMotion ? 'true' : 'false';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1c1e22' : '#f4efe3');
+    })();
+  </script>
   <title>OpenReps — Free Open-Source Chess Opening Trainer</title>
   <meta name="description" content="Master chess openings by playing them. Free, open-source spaced repetition trainer with FSRS-5, 7 training modes, PeSTO Multi-PV analysis, endgame arena, and Chess.com/Lichess opening review." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/styles/tokens.css" />
-  <link rel="stylesheet" href="./src/styles/app.css" />
+  <link rel="stylesheet" href="./src/styles/tokens.css?v=20261228-chessrank1" />
+  <link rel="stylesheet" href="./src/styles/app.css?v=20261228-chessrank1" />
 </head>
 <body class="bg-base text-fg antialiased">
   <a class="skip-link" href="#page-root">Skip to main content</a>
@@ -24,6 +57,6 @@
   </div>
   <div id="modal-root"></div>
   <div id="toast-root" aria-live="polite"></div>
-  <script type="module" src="./src/app.js"></script>
+  <script type="module" src="./src/app.js?v=20261228-chessrank1"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@
  *   7. Blindfold  — Pieces hidden for board visualization with Peek (2s) button & Spacebar shortcut
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank1';
 import {
   Rating,
   CardState,
@@ -25,7 +25,7 @@ import {
   isCardDue,
   formatInterval,
   ratingFromAttempt,
-} from '../core/fsrs.js';
+} from '../core/fsrs.js?v=20261228-chessrank1';
 import {
   getSettings,
   updateSettings,
@@ -42,24 +42,25 @@ import {
   toggleLinePriority,
   getCourseStats,
   getActiveStreak,
-} from '../core/storage.js';
-import { Sound } from '../core/sound.js';
-import { fireStarConfetti } from '../core/confetti.js';
-import { navigate } from '../core/router.js';
-import { fetchOpeningExplorer } from '../core/lichess-api.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
-import { analyzeFen, chooseBotMove } from '../engine/engine-client.js';
+} from '../core/storage.js?v=20261228-chessrank1';
+import { Sound } from '../core/sound.js?v=20261228-chessrank1';
+import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank1';
+import { navigate } from '../core/router.js?v=20261228-chessrank1';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank1';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank1';
+import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261228-chessrank1';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank1';
 import {
   getAllCourses,
   getCourseBySlug,
   getLinesForDepth,
   getDepthCounts,
   getSharedPrefixLength,
-} from '../data/courses.js';
-import { getPuzzlesForCourse } from '../data/puzzles.js';
-import { getMiniPieceIcon } from '../data/pieces.js';
-import { Chessboard } from '../components/chessboard.js';
-import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js';
+} from '../data/courses.js?v=20261228-chessrank1';
+import { getPuzzlesForCourse } from '../data/puzzles.js?v=20261228-chessrank1';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank1';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank1';
+import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js?v=20261228-chessrank1';
 
 const MODES = [
   { id: 'learn', icon: '', label: 'Learn', short: 'Learn', desc: 'We show you each move' },
@@ -181,8 +182,8 @@ function buildProgressRingSvg(pct, size = 24) {
   const offset = c - (clamped / 100) * c;
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="tr-ring-svg" aria-hidden="true">
-      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(26,29,22,0.1)" stroke-width="2.6"/>
-      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${clamped >= 100 ? '#1e6b4a' : '#1e4d38'}" stroke-width="2.6"
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--border)" stroke-width="2.6"/>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${clamped >= 100 ? 'var(--good)' : 'var(--accent)'}" stroke-width="2.6"
         stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
         stroke-linecap="round" transform="rotate(-90 ${size / 2} ${size / 2})"/>
     </svg>`;
@@ -193,14 +194,14 @@ function ensureTrainerStyles() {
   const style = document.createElement('style');
   style.id = 'openreps-trainer-styles';
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 /* ===== Main Two-Column Responsive Stage ===== */
 .tr-view {
   max-width: 1260px;
   margin: 0 auto;
   padding: 18px 20px 40px;
   font-family: var(--font-sans, 'Archivo', system-ui, sans-serif);
-  color: var(--fg, #1a1d16);
+  color: var(--fg);
 }
 body.zen-mode .tr-view {
   max-width: 1140px;
@@ -254,8 +255,8 @@ body.zen-mode .tr-zen-hide {
   flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
-  background: #1a1d16;
-  border: 1.5px solid #1a1d16;
+  background: var(--eval-black);
+  border: 1.5px solid var(--line-strong);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -365,8 +366,8 @@ body.zen-mode .tr-zen-hide {
   padding: 5px 10px;
   gap: 8px;
   border-radius: var(--radius-sm, 10px);
-  background: rgba(251, 248, 240, 0.68);
-  border: 1px solid var(--border-subtle, rgba(26, 29, 22, 0.06));
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  border: 1px solid var(--border-subtle);
 }
 .tr-player-id {
   display: flex;
@@ -374,7 +375,7 @@ body.zen-mode .tr-zen-hide {
   gap: 7px;
   font-size: 13px;
   font-weight: 800;
-  color: var(--fg-soft, #2c3026);
+  color: var(--fg-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -410,9 +411,9 @@ body.zen-mode .tr-zen-hide {
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--emerald-bg, rgba(30, 107, 74, 0.15));
-  color: var(--emerald-deep, #124a32);
-  border: 1px solid var(--emerald-border, rgba(30, 107, 74, 0.36));
+  background: color-mix(in srgb, var(--good) 15%, transparent);
+  color: var(--good);
+  border: 1px solid color-mix(in srgb, var(--good) 36%, transparent);
 }
 
 @keyframes tr-shake {
@@ -431,11 +432,11 @@ body.zen-mode .tr-zen-hide {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--surface, #fbf8f0);
-  border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.12));
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg, 18px);
   padding: 15px;
-  box-shadow: var(--shadow-md, 0 12px 32px rgba(0, 0, 0, 0.42)), var(--rim-soft, inset 0 1px 0 rgba(26, 29, 22, 0.08));
+  box-shadow: var(--shadow-md), var(--rim-soft);
   min-width: 0;
 }
 
@@ -455,22 +456,22 @@ body.zen-mode .tr-zen-hide {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  background: rgba(30, 77, 56, 0.16);
-  color: #1e4d38;
-  border: 1px solid rgba(30, 77, 56, 0.35);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   cursor: pointer;
   transition: background 150ms, transform 120ms;
   white-space: nowrap;
 }
 .tr-mode-pill:hover {
-  background: rgba(30, 77, 56, 0.25);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
-.tr-mode-pill[data-mode="practice"] { background: rgba(30, 107, 74, 0.14); color: #124a32; border-color: rgba(30, 107, 74, 0.32); }
-.tr-mode-pill[data-mode="drill"] { background: rgba(156, 74, 18, 0.16); color: #7c3a0e; border-color: rgba(156, 74, 18, 0.35); }
-.tr-mode-pill[data-mode="time"] { background: rgba(150, 105, 15, 0.16); color: #6b470d; border-color: rgba(150, 105, 15, 0.35); }
-.tr-mode-pill[data-mode="puzzles"] { background: rgba(61, 95, 125, 0.16); color: #1f3449; border-color: rgba(61, 95, 125, 0.35); }
-.tr-mode-pill[data-mode="arena"] { background: rgba(140, 43, 35, 0.16); color: #8c2b23; border-color: rgba(140, 43, 35, 0.35); }
-.tr-mode-pill[data-mode="blindfold"] { background: #dfe7d8; color: #102b1f; border-color: rgba(44, 106, 76, 0.38); }
+.tr-mode-pill[data-mode="practice"] { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); border-color: color-mix(in srgb, var(--good) 32%, transparent); }
+.tr-mode-pill[data-mode="drill"] { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.tr-mode-pill[data-mode="time"] { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.tr-mode-pill[data-mode="puzzles"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.tr-mode-pill[data-mode="arena"] { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.tr-mode-pill[data-mode="blindfold"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 38%, transparent); }
 
 .tr-dropdown-wrap {
   position: relative;
@@ -482,17 +483,17 @@ body.zen-mode .tr-zen-hide {
   max-width: 210px;
   padding: 5px 10px;
   border-radius: 10px;
-  background: rgba(26, 29, 22, 0.05);
-  border: 1px solid rgba(26, 29, 22, 0.1);
-  color: #1a1d16;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   transition: background 150ms, border-color 150ms;
 }
 .tr-course-btn:hover {
-  background: rgba(26, 29, 22, 0.09);
-  border-color: rgba(26, 29, 22, 0.18);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  border-color: color-mix(in srgb, var(--fg) 18%, transparent);
 }
 .tr-course-btn-title {
   overflow: hidden;
@@ -506,9 +507,9 @@ body.zen-mode .tr-zen-hide {
   gap: 5px;
   padding: 5px 10px;
   border-radius: 10px;
-  background: rgba(26, 29, 22, 0.05);
-  border: 1px solid rgba(26, 29, 22, 0.1);
-  color: #2c3026;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg);
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 12px;
   font-weight: 600;
@@ -517,7 +518,7 @@ body.zen-mode .tr-zen-hide {
   transition: background 150ms;
 }
 .tr-line-btn:hover {
-  background: rgba(26, 29, 22, 0.1);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 
 /* Popovers (Course Switcher, Line Picker, Mode Menu) */
@@ -530,8 +531,8 @@ body.zen-mode .tr-zen-hide {
   max-height: 410px;
   display: flex;
   flex-direction: column;
-  background: #fbf8f0;
-  border: 1px solid rgba(26, 29, 22, 0.14);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
   border-radius: 14px;
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
   overflow: hidden;
@@ -550,11 +551,11 @@ body.zen-mode .tr-zen-hide {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(26, 29, 22, 0.08);
-  background: rgba(26, 29, 22, 0.02);
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+  background: color-mix(in srgb, var(--fg) 2%, transparent);
   font-size: 12px;
   font-weight: 800;
-  color: #454a3e;
+  color: var(--fg-muted);
 }
 .tr-popover-list {
   overflow-y: auto;
@@ -572,20 +573,20 @@ body.zen-mode .tr-zen-hide {
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
-  color: #2c3026;
+  color: var(--fg);
   text-align: left;
   cursor: pointer;
   transition: background 120ms, border-color 120ms;
 }
 .tr-pop-item:hover {
-  background: rgba(26, 29, 22, 0.06);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .tr-pop-item.is-active {
-  background: rgba(30, 77, 56, 0.15);
-  border-color: rgba(30, 77, 56, 0.35);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .tr-pop-item.is-paused {
-  color: #454a3e;
+  color: var(--fg-muted);
 }
 .tr-pop-meta {
   flex: 1;
@@ -594,20 +595,20 @@ body.zen-mode .tr-zen-hide {
 .tr-pop-title {
   font-size: 13px;
   font-weight: 700;
-  color: #1a1d16;
+  color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tr-pop-sub {
   font-size: 11px;
-  color: #454a3e;
+  color: var(--fg-muted);
   margin-top: 1px;
 }
 .tr-pop-pgn {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 10.5px;
-  color: #454a3e;
+  color: var(--fg-muted);
   margin-top: 4px;
   line-height: 1.35;
   white-space: normal;
@@ -619,30 +620,30 @@ body.zen-mode .tr-zen-hide {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.tr-status-dot.new { background: #5c6252; }
-.tr-status-dot.learning { background: #96690f; }
-.tr-status-dot.due { background: #1e4d38; box-shadow: none; }
-.tr-status-dot.mastered { background: #1e6b4a; }
+.tr-status-dot.new { background: var(--fg-muted); }
+.tr-status-dot.learning { background: var(--warn-strong); }
+.tr-status-dot.due { background: var(--accent-strong); box-shadow: none; }
+.tr-status-dot.mastered { background: var(--good-strong); }
 .tr-ret-pill {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(26, 29, 22, 0.06);
-  color: #454a3e;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg-muted);
   flex-shrink: 0;
 }
-.tr-ret-pill.good { color: #124a32; background: rgba(30, 107, 74, 0.12); }
-.tr-ret-pill.warn { color: #6b470d; background: rgba(150, 105, 15, 0.14); }
-.tr-ret-pill.due { color: #1e4d38; background: rgba(30, 77, 56, 0.18); }
+.tr-ret-pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.tr-ret-pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.tr-ret-pill.due { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .tr-icon-mini-btn {
   width: 36px;
   height: 36px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  color: #454a3e;
+  color: var(--fg-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -652,16 +653,16 @@ body.zen-mode .tr-zen-hide {
   transition: background 120ms, color 120ms;
 }
 .tr-icon-mini-btn:hover {
-  background: rgba(26, 29, 22, 0.08);
-  color: #1a1d16;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
 }
 .tr-icon-mini-btn.is-on-star {
-  color: #96690f;
-  background: rgba(150, 105, 15, 0.14);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
 .tr-icon-mini-btn.is-on-pause {
-  color: #9c4a12;
-  background: rgba(156, 74, 18, 0.14);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
 .tr-toggle-pill {
   display: inline-flex;
@@ -671,14 +672,14 @@ body.zen-mode .tr-zen-hide {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 7px;
-  background: rgba(26, 29, 22, 0.06);
-  border: 1px solid rgba(26, 29, 22, 0.1);
-  color: #454a3e;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg-muted);
   cursor: pointer;
 }
 .tr-toggle-pill.is-on {
-  background: #1e4d38;
-  border-color: #102b1f;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #ffffff;
 }
 
@@ -693,7 +694,7 @@ body.zen-mode .tr-zen-hide {
 .tr-line-name {
   font-size: 14px;
   font-weight: 800;
-  color: #1a1d16;
+  color: var(--fg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -704,22 +705,22 @@ body.zen-mode .tr-zen-hide {
   min-height: 40px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(26, 29, 22, 0.06);
-  color: #2c3026;
-  border: 1.5px solid #b9ad8e;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg);
+  border: 1.5px solid var(--border);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
 }
 .tr-tier-chip:hover {
-  color: #1a1d16;
-  border-color: rgba(30, 77, 56, 0.45);
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* Mode-Specific Dynamic HUD */
 .tr-hud-card {
-  background: rgba(26, 29, 22, 0.035);
-  border: 1px solid rgba(26, 29, 22, 0.08);
+  background: color-mix(in srgb, var(--fg) 3.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
   border-radius: 12px;
   padding: 10px 12px;
 }
@@ -736,8 +737,8 @@ body.zen-mode .tr-zen-hide {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 26px;
   font-weight: 900;
-  color: #9c4a12;
-  text-shadow: 0 0 18px rgba(156, 74, 18, 0.45);
+  color: var(--warn);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--warn) 45%, transparent);
   line-height: 1;
 }
 .tr-stat-pill {
@@ -748,8 +749,8 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   padding: 4px 9px;
   border-radius: 8px;
-  background: rgba(26, 29, 22, 0.06);
-  color: #2c3026;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg);
 }
 
 /* Time Trial HUD */
@@ -757,11 +758,11 @@ body.zen-mode .tr-zen-hide {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 24px;
   font-weight: 800;
-  color: #1a1d16;
+  color: var(--fg);
   transition: color 180ms;
 }
-.tr-time-clock.warn { color: #7a5410; }
-.tr-time-clock.danger { color: #9c3229; animation: tr-pulse 600ms infinite alternate; }
+.tr-time-clock.warn { color: var(--warn); }
+.tr-time-clock.danger { color: var(--bad); animation: tr-pulse 600ms infinite alternate; }
 @keyframes tr-pulse {
   from { opacity: 1; }
   to { opacity: 0.85; }
@@ -770,17 +771,17 @@ body.zen-mode .tr-zen-hide {
   width: 100%;
   height: 7px;
   border-radius: 999px;
-  background: rgba(26, 29, 22, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   overflow: hidden;
   margin-top: 8px;
 }
 .tr-time-bar-fill {
   height: 100%;
-  background: #1e6b4a;
+  background: var(--good-strong);
   
 }
-.tr-time-bar-fill.warn { background: #96690f; }
-.tr-time-bar-fill.danger { background: #9c3229; }
+.tr-time-bar-fill.warn { background: var(--warn-strong); }
+.tr-time-bar-fill.danger { background: var(--bad-strong); }
 .tr-time-delta {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 13px;
@@ -788,8 +789,8 @@ body.zen-mode .tr-zen-hide {
   padding: 2px 7px;
   border-radius: 6px;
 }
-.tr-time-delta.plus { color: #124a32; background: rgba(30, 107, 74, 0.18); }
-.tr-time-delta.minus { color: #7c241d; background: rgba(156, 50, 41, 0.18); }
+.tr-time-delta.plus { color: var(--good); background: color-mix(in srgb, var(--good) 18%, transparent); }
+.tr-time-delta.minus { color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }
 
 /* FSRS Memory HUD */
 .tr-fsrs-bar-wrap {
@@ -800,13 +801,13 @@ body.zen-mode .tr-zen-hide {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(26, 29, 22, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   overflow: hidden;
   margin-top: 4px;
 }
 .tr-fsrs-bar-fill {
   height: 100%;
-  background: #1e4d38;
+  background: var(--accent-strong);
   border-radius: 999px;
 }
 
@@ -822,19 +823,19 @@ body.zen-mode .tr-zen-hide {
   border-radius: 8px;
   font-size: 11.5px;
   font-weight: 800;
-  border: 1px solid rgba(26, 29, 22, 0.1);
-  background: rgba(26, 29, 22, 0.04);
-  color: #454a3e;
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  color: var(--fg-muted);
   cursor: pointer;
 }
 .tr-puz-pill.is-active {
-  background: #2e4a63;
-  border-color: #1f3449;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #ffffff;
 }
 .tr-puz-pill.is-solved {
-  color: #124a32;
-  border-color: rgba(30, 107, 74, 0.35);
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 35%, transparent);
 }
 
 /* Blindfold Strip */
@@ -849,7 +850,7 @@ body.zen-mode .tr-zen-hide {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 16px;
   font-weight: 800;
-  color: #1a1d16;
+  color: var(--fg);
 }
 
 /* ===== Coach Speech Bubble ===== */
@@ -859,21 +860,21 @@ body.zen-mode .tr-zen-hide {
   align-items: flex-start;
   padding: 14px;
   border-radius: 14px;
-  background: #fbf8f0;
-  border: 1px solid rgba(26, 29, 22, 0.1);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
   transition: border-color 200ms, background 200ms;
 }
 .tr-coach-card[data-mood="correct"] {
-  border-color: rgba(30, 107, 74, 0.45);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
 }
 .tr-coach-card[data-mood="wrong"] {
-  border-color: rgba(156, 50, 41, 0.55);
-  background: rgba(156, 50, 41, 0.12);
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
 }
 .tr-coach-card[data-mood="complete"] {
-  border-color: rgba(150, 105, 15, 0.5);
-  background: rgba(150, 105, 15, 0.08);
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 .tr-mascot-wrap {
   width: 44px;
@@ -881,7 +882,7 @@ body.zen-mode .tr-zen-hide {
   flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(150, 105, 15, 0.35);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .tr-mascot-svg {
@@ -898,7 +899,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #454a3e;
+  color: var(--fg-muted);
   margin-bottom: 4px;
   display: flex;
   align-items: center;
@@ -908,7 +909,7 @@ body.zen-mode .tr-zen-hide {
 .tr-coach-text {
   font-size: var(--coach-font-size, 0.96rem);
   line-height: var(--coach-line-height, 1.58);
-  color: var(--fg-soft, #2c3026);
+  color: var(--fg-soft);
   font-weight: 600;
 }
 .tr-san-chip {
@@ -920,16 +921,16 @@ body.zen-mode .tr-zen-hide {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 0.9em;
   font-weight: 700;
-  background: #dfe7d8;
-  color: #102b1f;
-  border: 1.5px solid #1e4d38;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
   cursor: pointer;
   vertical-align: baseline;
   transition: background 120ms, transform 100ms, border-color 120ms;
 }
 .tr-san-chip:hover {
-  background: #1e4d38;
-  border-color: #102b1f;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #ffffff;
   
 }
@@ -944,21 +945,21 @@ body.zen-mode .tr-zen-hide {
 .tr-plan-box {
   padding: 12px 13px;
   border-radius: 12px;
-  background: rgba(30, 107, 74, 0.12);
-  border: 1px solid rgba(30, 107, 74, 0.32);
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--good) 32%, transparent);
 }
 .tr-plan-title {
   font-size: 11.5px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #124a32;
+  color: var(--good);
   margin-bottom: 4px;
 }
 .tr-plan-text {
   font-size: 13.5px;
   line-height: 1.5;
-  color: #2c3026;
+  color: var(--fg);
   font-weight: 600;
 }
 
@@ -969,8 +970,8 @@ body.zen-mode .tr-zen-hide {
   gap: 11px;
   padding: 11px 14px;
   border-radius: 12px;
-  background: #f0e4c4;
-  border: 1px solid rgba(156, 74, 18, 0.55);
+  background: var(--warn-bg);
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
   box-shadow: none;
 }
 .tr-streak-flame {
@@ -981,12 +982,12 @@ body.zen-mode .tr-zen-hide {
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.04em;
-  color: #7a5410;
+  color: var(--warn);
   text-transform: uppercase;
 }
 .tr-streak-sub {
   font-size: 12.5px;
-  color: #6b470d;
+  color: var(--warn);
   font-weight: 600;
 }
 
@@ -1003,9 +1004,9 @@ body.zen-mode .tr-zen-hide {
   gap: 2px;
   padding: 9px 6px;
   border-radius: 11px;
-  border: 1px solid rgba(26, 29, 22, 0.12);
-  background: rgba(26, 29, 22, 0.04);
-  color: #1a1d16;
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  color: var(--fg);
   cursor: pointer;
   transition: transform 120ms, background 150ms, border-color 150ms;
   position: relative;
@@ -1014,10 +1015,10 @@ body.zen-mode .tr-zen-hide {
 .tr-rate-btn.is-rec {
   box-shadow: none;
 }
-.tr-rate-btn[data-rate="1"] { color: #8c2b23; border-color: rgba(156, 50, 41, 0.38); background: rgba(156, 50, 41, 0.11); }
-.tr-rate-btn[data-rate="2"] { color: #7c3a0e; border-color: rgba(156, 74, 18, 0.38); background: rgba(156, 74, 18, 0.11); }
-.tr-rate-btn[data-rate="3"] { color: #124a32; border-color: rgba(30, 107, 74, 0.38); background: rgba(30, 107, 74, 0.12); }
-.tr-rate-btn[data-rate="4"] { color: #1f3449; border-color: rgba(46, 74, 99, 0.38); background: rgba(46, 74, 99, 0.12); }
+.tr-rate-btn[data-rate="1"] { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 38%, transparent); background: color-mix(in srgb, var(--bad) 11%, transparent); }
+.tr-rate-btn[data-rate="2"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 38%, transparent); background: color-mix(in srgb, var(--warn) 11%, transparent); }
+.tr-rate-btn[data-rate="3"] { color: var(--good); border-color: color-mix(in srgb, var(--good) 38%, transparent); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.tr-rate-btn[data-rate="4"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 38%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .tr-rate-label {
   font-size: 12.5px;
   font-weight: 800;
@@ -1037,8 +1038,8 @@ body.zen-mode .tr-zen-hide {
 .tr-summary-card {
   padding: 14px;
   border-radius: 13px;
-  background: rgba(26, 29, 22, 0.04);
-  border: 1px solid rgba(26, 29, 22, 0.12);
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1051,28 +1052,28 @@ body.zen-mode .tr-zen-hide {
 .tr-metric-box {
   padding: 8px;
   border-radius: 10px;
-  background: #efe8d8;
-  border: 1px solid #b9ad8e;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   text-align: center;
 }
 .tr-metric-val {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 18px;
   font-weight: 800;
-  color: #1a1d16;
+  color: var(--fg);
 }
 .tr-metric-lbl {
   font-size: 10.5px;
   font-weight: 700;
-  color: #454a3e;
+  color: var(--fg-muted);
   margin-top: 2px;
 }
 
 /* Collapsible Move Strip / Notation Bar */
 .tr-moves-wrap {
   border-radius: 11px;
-  background: #efe8d8;
-  border: 1.5px solid #b9ad8e;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
   overflow: hidden;
 }
 .tr-moves-head {
@@ -1082,12 +1083,12 @@ body.zen-mode .tr-zen-hide {
   padding: 6px 10px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #454a3e;
+  color: var(--fg-muted);
   cursor: pointer;
   user-select: none;
 }
 .tr-moves-head:hover {
-  color: #2c3026;
+  color: var(--fg);
 }
 .tr-moves-strip {
   padding: 4px 10px 9px;
@@ -1104,7 +1105,7 @@ body.zen-mode .tr-zen-hide {
   display: none;
 }
 .tr-move-num {
-  color: #454a3e;
+  color: var(--fg-muted);
   font-weight: 700;
   font-size: 11px;
   margin-right: 1px;
@@ -1114,18 +1115,18 @@ body.zen-mode .tr-zen-hide {
   border-radius: 5px;
   border: none;
   background: transparent;
-  color: #2c3026;
+  color: var(--fg);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
 .tr-move-tok:hover {
-  background: rgba(26, 29, 22, 0.09);
-  color: #1a1d16;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  color: var(--fg);
 }
 .tr-move-tok.is-current {
-  background: #1e4d38;
+  background: var(--accent-strong);
   color: #ffffff;
 }
 .tr-inspect-banner {
@@ -1135,9 +1136,9 @@ body.zen-mode .tr-zen-hide {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 9px;
-  background: #f0e4c4;
-  border: 1.5px solid #96690f;
-  color: #6b470d;
+  background: var(--warn-bg);
+  border: 1.5px solid var(--warn);
+  color: var(--warn);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1153,7 +1154,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #454a3e;
+  color: var(--fg-muted);
   padding-left: 2px;
 }
 .tr-mode-grid {
@@ -1168,16 +1169,16 @@ body.zen-mode .tr-zen-hide {
   gap: 2px;
   padding: 8px 9px;
   border-radius: 10px;
-  background: rgba(26, 29, 22, 0.035);
-  border: 1px solid rgba(26, 29, 22, 0.08);
-  color: #2c3026;
+  background: color-mix(in srgb, var(--fg) 3.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
   cursor: pointer;
   text-align: left;
   transition: background 140ms, border-color 140ms, transform 120ms;
 }
 .tr-mode-tile:hover {
-  background: rgba(30, 77, 56, 0.14);
-  border-color: rgba(30, 77, 56, 0.4);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   
 }
 .tr-mode-tile-top {
@@ -1186,11 +1187,11 @@ body.zen-mode .tr-zen-hide {
   gap: 5px;
   font-size: 12px;
   font-weight: 800;
-  color: #1a1d16;
+  color: var(--fg);
 }
 .tr-mode-tile-desc {
   font-size: 11.5px;
-  color: #454a3e;
+  color: var(--fg-muted);
   line-height: 1.25;
 }
 
@@ -1205,38 +1206,38 @@ body.zen-mode .tr-zen-hide {
   font-family: inherit;
   font-size: 13px;
   font-weight: 800;
-  border: 1px solid rgba(26, 29, 22, 0.12);
-  background: rgba(26, 29, 22, 0.06);
-  color: #1a1d16;
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg);
   cursor: pointer;
   transition: background 140ms, border-color 140ms, transform 100ms, opacity 140ms;
 }
 .tr-btn:hover:not(:disabled) {
-  background: rgba(26, 29, 22, 0.12);
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 .tr-btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 .tr-btn:disabled {
   opacity: 1;
-  color: #454a3e;
-  background: #efe8d8;
-  border-color: #b9ad8e;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  border-color: var(--border);
   box-shadow: none;
   cursor: not-allowed;
 }
 .tr-btn-primary {
-  background: #1e4d38;
-  border-color: rgba(30, 77, 56, 0.5);
+  background: var(--accent-strong);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(30, 77, 56, 0.35);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .tr-btn-primary:hover:not(:disabled) {
-  background: #245c42;
+  background: var(--accent-strong-hover);
 }
 .tr-btn-emerald {
-  background: #1e6b4a;
-  border-color: rgba(44, 122, 85, 0.45);
+  background: var(--good-strong);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
   color: #ffffff;
 }
 .tr-btn-sm {
@@ -1250,7 +1251,7 @@ body.zen-mode .tr-zen-hide {
   align-items: center;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid rgba(26, 29, 22, 0.08);
+  border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
   flex-wrap: wrap;
 }
 .tr-tb-btn {
@@ -1261,9 +1262,9 @@ body.zen-mode .tr-zen-hide {
   height: 36px;
   padding: 0 10px;
   border-radius: 10px;
-  background: rgba(26, 29, 22, 0.05);
-  border: 1px solid rgba(26, 29, 22, 0.09);
-  color: #2c3026;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+  color: var(--fg);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 800;
@@ -1271,44 +1272,44 @@ body.zen-mode .tr-zen-hide {
   transition: background 140ms, border-color 140ms, color 140ms;
 }
 .tr-tb-btn:hover:not(:disabled) {
-  background: #efe8d8;
-  color: #1a1d16;
+  background: var(--surface-2);
+  color: var(--fg);
 }
 .tr-tb-btn:disabled {
   opacity: 1;
-  color: #454a3e;
-  background: #efe8d8;
-  border-color: #b9ad8e;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  border-color: var(--border);
   cursor: not-allowed;
 }
 .tr-tb-btn.is-active {
-  background: #1e4d38;
-  border-color: #102b1f;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #ffffff;
 }
 .tr-tb-btn.is-hint {
   flex: 1;
   min-width: 96px;
-  background: #dfe7d8;
-  border: 1.5px solid #1e4d38;
-  color: #102b1f;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
 }
 .tr-tb-btn.is-hint:hover:not(:disabled) {
-  background: #1e4d38;
+  background: var(--accent-strong);
   color: #ffffff;
 }
 .tr-tb-btn.is-solve {
   flex: 1;
   min-width: 96px;
-  background: #f0e4c4;
-  border: 1.5px solid #96690f;
-  color: #6b470d;
+  background: var(--warn-bg);
+  border: 1.5px solid var(--warn);
+  color: var(--warn);
 }
 .tr-tb-btn.is-next {
   flex: 1;
   min-width: 96px;
-  background: #1e6b4a;
-  border-color: rgba(44, 122, 85, 0.5);
+  background: var(--good-strong);
+  border-color: color-mix(in srgb, var(--good) 50%, transparent);
   color: #ffffff;
 }
 .tr-tb-nav {
@@ -1321,15 +1322,15 @@ body.zen-mode .tr-zen-hide {
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: #efe8d8;
-  border: 1px solid #b9ad8e;
-  color: #2c3026;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--fg);
   font-weight: 700;
 }
 .tr-shortcuts-hint {
   font-size: 12px;
   font-weight: 600;
-  color: #454a3e;
+  color: var(--fg-muted);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1341,8 +1342,8 @@ body.zen-mode .tr-zen-hide {
   margin: 48px auto;
   padding: 28px;
   border-radius: 18px;
-  background: #efe8d8;
-  border: 1px solid rgba(26, 29, 22, 0.1);
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -1414,7 +1415,7 @@ export function renderTrainer(containerEl, route) {
         <div class="tr-empty-state">
           <div class="tr-mascot-wrap" style="width:60px;height:60px">${MASCOT_SVG}</div>
           <h2 style="margin:0;font-size:22px;font-weight:900">Opening Course Not Found</h2>
-          <p style="margin:0;color:#454a3e;font-size:14px">We couldn’t locate a course matching “${escapeHtml(slug)}”.</p>
+          <p style="margin:0;color:var(--fg-muted);font-size:14px">We couldn’t locate a course matching “${escapeHtml(slug)}”.</p>
           <button type="button" class="tr-btn tr-btn-primary" id="tr-back-home">Browse All Courses</button>
         </div>`;
       const btn = containerEl.querySelector('#tr-back-home');
@@ -1825,7 +1826,7 @@ export function renderTrainer(containerEl, route) {
       return;
     }
     const reqId = ++evalReqSeq;
-    analyzeFen(fen, { maxDepth: 2, timeLimitMs: 160, multiPv: 1 })
+    analyzeFen(fen, analyzeOptions('trainer'))
       .then((res) => {
         if (destroyed || reqId !== evalReqSeq || !res) return;
         evalState = { cp: res.evalCp || 0, mateIn: res.mateIn ?? null, masked: false };
@@ -2012,7 +2013,7 @@ export function renderTrainer(containerEl, route) {
     if (!shouldShow) return;
     const exp = getExpectedMoveVerbose(currentLine.moves[livePly]);
     if (exp) {
-      activeArrows = [{ from: exp.from, to: exp.to, color: 'rgba(30, 77, 56, 0.82)' }];
+      activeArrows = [{ from: exp.from, to: exp.to, color: 'var(--accent)' }];
     }
   }
 
@@ -2533,7 +2534,7 @@ export function renderTrainer(containerEl, route) {
           });
           viewPly = livePly;
           puzzleBlunderSq = played.to;
-          activeBadges = { [played.to]: { symbol: '?', color: '#96690f', label: 'Opponent blunder' } };
+          activeBadges = { [played.to]: { symbol: '?', color: 'var(--warn-strong)', label: 'Opponent blunder' } };
         }
         coachState = {
           mood: 'idle',
@@ -2766,7 +2767,7 @@ export function renderTrainer(containerEl, route) {
     let evalCp = 0;
     let mateIn = null;
     try {
-      const res = await analyzeFen(chess.fen(), { maxDepth: 3, timeLimitMs: 360, multiPv: 1 });
+      const res = await analyzeFen(chess.fen(), analyzeOptions('trainer'));
       if (destroyed || reqId !== arenaReqSeq) return;
       evalCp = res?.evalCp || 0;
       mateIn = res?.mateIn ?? null;
@@ -2896,7 +2897,7 @@ export function renderTrainer(containerEl, route) {
         board.setInteractive(false);
         board.setPosition(probe.fen(), { lastMove: { from: legalCandidate.from, to: legalCandidate.to }, checkSq: null });
         board.setHighlights({ [legalCandidate.to]: 'wrong' });
-        board.setBadge(legalCandidate.to, { symbol: '?', color: '#8c2b23', label: 'Wrong move' });
+        board.setBadge(legalCandidate.to, { symbol: '?', color: 'var(--bad-strong)', label: 'Wrong move' });
 
         coachState = {
           mood: 'wrong',
@@ -2930,7 +2931,7 @@ export function renderTrainer(containerEl, route) {
       });
       viewPly = livePly;
       puzzleSolIdx++;
-      activeBadges = { [played.to]: { symbol: '★', color: '#1e6b4a', label: 'Best move' } };
+      activeBadges = { [played.to]: { symbol: '★', color: 'var(--good-strong)', label: 'Best move' } };
 
       if (puzzleSolIdx >= puz.solution.length) {
         puzzleSolvedNow = true;
@@ -3040,7 +3041,7 @@ export function renderTrainer(containerEl, route) {
           playedSan: legalCandidate.san,
         };
         activeHighlights = { [legalCandidate.to]: 'wrong' };
-        activeBadges = { [legalCandidate.to]: { symbol: '?', color: '#8c2b23', label: 'Wrong move' } };
+        activeBadges = { [legalCandidate.to]: { symbol: '?', color: 'var(--bad-strong)', label: 'Wrong move' } };
         if (expectedMove) {
           activeArrows = [{ from: expectedMove.from, to: expectedMove.to, color: 'emerald' }];
         }
@@ -3072,7 +3073,7 @@ export function renderTrainer(containerEl, route) {
       board.setInteractive(false);
       board.setPosition(probe.fen(), { lastMove: { from: legalCandidate.from, to: legalCandidate.to }, checkSq: null });
       board.setHighlights({ [legalCandidate.to]: 'wrong' });
-      board.setBadge(legalCandidate.to, { symbol: '?', color: '#8c2b23', label: 'Wrong move' });
+      board.setBadge(legalCandidate.to, { symbol: '?', color: 'var(--bad-strong)', label: 'Wrong move' });
 
       const moveNote = currentLine?.notes?.[livePly];
       coachState = {
@@ -3115,7 +3116,7 @@ export function renderTrainer(containerEl, route) {
     const moveNum = Math.ceil(livePly / 2);
     blindfoldLastMoveText = `${moveNum}${played.color === 'w' ? '.' : '...'}${played.san}`;
 
-    activeBadges = { [played.to]: { symbol: '✓', color: '#1e6b4a', label: 'Correct move' } };
+    activeBadges = { [played.to]: { symbol: '✓', color: 'var(--good-strong)', label: 'Correct move' } };
 
     // Reveal reinforcement note on Practice after a correct move
     if (mode === 'practice' && playedNote) {
@@ -3153,14 +3154,14 @@ export function renderTrainer(containerEl, route) {
 
     // In Arena mode: offer an engine suggestion arrow!
     if (mode === 'arena') {
-      analyzeFen(chess.fen(), { maxDepth: 2, timeLimitMs: 220, multiPv: 1 })
+      analyzeFen(chess.fen(), analyzeOptions('trainer'))
         .then((res) => {
           if (destroyed || !res?.lines?.length) return;
           const best = res.lines[0];
           const from = best.uci.slice(0, 2);
           const to = best.uci.slice(2, 4);
-          activeArrows = [{ from, to, color: 'rgba(30, 107, 74, 0.88)' }];
-          activeHighlights = { [from]: 'rgba(30, 107, 74, 0.35)' };
+          activeArrows = [{ from, to, color: 'emerald' }];
+          activeHighlights = { [from]: 'correct' };
           applyBoardAnnotations();
           showToast(`Engine idea: ${best.san}`, 'info');
         })
@@ -3469,9 +3470,9 @@ export function renderTrainer(containerEl, route) {
                 <span class="tr-color-dot ${c.color || 'w'}" style="display:inline-block;margin-right:5px;vertical-align:middle"></span>
                 ${escapeHtml(c.title)}
               </div>
-              <div class="tr-pop-sub">${stats.discovered}/${stats.total} learned${stats.due > 0 ? ` · <span style="color:#1e4d38">${stats.due} due</span>` : ''}</div>
+              <div class="tr-pop-sub">${stats.discovered}/${stats.total} learned${stats.due > 0 ? ` · <span style="color:var(--accent)">${stats.due} due</span>` : ''}</div>
             </div>
-            ${active ? '<span style="color:#2c6a4c;font-weight:900">✓</span>' : ''}
+            ${active ? '<span style="color:var(--accent);font-weight:900">✓</span>' : ''}
           </button>`;
       })
       .join('');
@@ -3480,7 +3481,7 @@ export function renderTrainer(containerEl, route) {
       <div class="tr-popover" data-popover-box="1">
         <div class="tr-popover-head">
           <span>Switch Opening Course</span>
-          <span style="color:#5c6252">${courses.length} Courses</span>
+          <span style="color:var(--fg-muted)">${courses.length} Courses</span>
         </div>
         <div class="tr-popover-list">${rows}</div>
       </div>`;
@@ -3499,7 +3500,7 @@ export function renderTrainer(containerEl, route) {
                 <div class="tr-pop-title">${escapeHtml(p.title)}</div>
                 <div class="tr-pop-sub">${escapeHtml(p.motif)} · ${p.solution.length} move${p.solution.length === 1 ? '' : 's'}</div>
               </div>
-              ${solved ? '<span style="color:#2c7a55;font-weight:900">✓</span>' : ''}
+              ${solved ? '<span style="color:var(--good);font-weight:900">✓</span>' : ''}
             </button>`;
         })
         .join('');
@@ -3588,7 +3589,7 @@ export function renderTrainer(containerEl, route) {
             <div class="tr-pop-title">${escapeHtml(m.label)}</div>
             <div class="tr-pop-sub">${escapeHtml(m.desc)}</div>
           </div>
-          ${m.id === mode ? '<span style="color:#2c6a4c;font-weight:900">✓</span>' : ''}
+          ${m.id === mode ? '<span style="color:var(--accent);font-weight:900">✓</span>' : ''}
         </button>`
     ).join('');
 
@@ -3748,8 +3749,8 @@ export function renderTrainer(containerEl, route) {
           <div class="tr-hud-row">
             <div class="tr-fsrs-bar-wrap">
               <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800">
-                <span style="color:#454a3e">Memory Strength</span>
-                <span style="color:${retPct >= 80 ? '#2c7a55' : '#1e4d38'}">${hasReview ? `${retPct}%` : 'First Review'}</span>
+                <span style="color:var(--fg-muted)">Memory Strength</span>
+                <span style="color:${retPct >= 80 ? 'var(--good)' : 'var(--accent)'}">${hasReview ? `${retPct}%` : 'First Review'}</span>
               </div>
               <div class="tr-fsrs-bar">
                 <div class="tr-fsrs-bar-fill" style="width:${hasReview ? retPct : 12}%"></div>
@@ -3762,7 +3763,7 @@ export function renderTrainer(containerEl, route) {
               <button type="button" class="tr-icon-mini-btn ${isPaused ? 'is-on-pause' : ''}" id="tr-hud-pause" title="Pause Line">⏸</button>
             </div>
           </div>
-          ${practiceEarlyMode ? '<div style="margin-top:6px;font-size:11px;color:#454a3e;font-weight:700"> All due cards done — practicing ahead early!</div>' : ''}
+          ${practiceEarlyMode ? '<div style="margin-top:6px;font-size:11px;color:var(--fg-muted);font-weight:700"> All due cards done — practicing ahead early!</div>' : ''}
         </div>`;
 
       modeHudEl.querySelector('#tr-hud-star')?.addEventListener('click', () => {
@@ -3787,7 +3788,7 @@ export function renderTrainer(containerEl, route) {
               <span style="font-size:24px;line-height:1"></span>
               <div>
                 <div class="tr-drill-streak">x${drillStreak}</div>
-                <div style="font-size:11px;color:#454a3e;font-weight:700">Sudden-Death Streak</div>
+                <div style="font-size:11px;color:var(--fg-muted);font-weight:700">Sudden-Death Streak</div>
               </div>
             </div>
             <span class="tr-stat-pill"> Best: x${Math.max(best, drillStreak)}</span>
@@ -3811,7 +3812,7 @@ export function renderTrainer(containerEl, route) {
             </div>
             <div style="display:flex;gap:6px;align-items:center">
               <span class="tr-stat-pill">✓ ${timeScore}</span>
-              <span class="tr-stat-pill" style="${timeCombo >= 2 ? 'color:#7a5410;border:1px solid rgba(150,105,15,0.35)' : ''}"> x${timeCombo}</span>
+              <span class="tr-stat-pill" style="${timeCombo >= 2 ? 'color:var(--warn);border:1px solid color-mix(in srgb, var(--warn) 35%, transparent)' : ''}"> x${timeCombo}</span>
               <span class="tr-stat-pill"> ${Math.max(best, timeScore)}</span>
             </div>
           </div>
@@ -3836,7 +3837,7 @@ export function renderTrainer(containerEl, route) {
       modeHudEl.innerHTML = `
         <div class="tr-hud-card">
           <div class="tr-hud-row">
-            <span style="font-size:12.5px;font-weight:800;color:#1f3449"> Course Tactical Traps</span>
+            <span style="font-size:12.5px;font-weight:800;color:var(--accent)"> Course Tactical Traps</span>
             <span class="tr-stat-pill">${solvedCount} / ${coursePuzzles.length} Solved</span>
           </div>
           <div class="tr-puzzle-pills">${pills}</div>
@@ -3854,11 +3855,11 @@ export function renderTrainer(containerEl, route) {
       modeHudEl.innerHTML = `
         <div class="tr-hud-card">
           <div class="tr-hud-row">
-            <span class="tr-stat-pill" style="color:#8c2b23"> ${elo} Elo</span>
+            <span class="tr-stat-pill" style="color:var(--bad)"> ${elo} Elo</span>
             <span class="tr-stat-pill">${escapeHtml(arenaSourceLabel)}</span>
             <span class="tr-stat-pill">Move ${Math.min(arenaPlayerMoves, ARENA_TARGET_MOVES)}/${ARENA_TARGET_MOVES}</span>
           </div>
-          ${arenaThinking ? '<div style="margin-top:6px;font-size:11.5px;color:#1e4d38;font-weight:700">⏳ Opponent selecting practical move…</div>' : ''}
+          ${arenaThinking ? '<div style="margin-top:6px;font-size:11.5px;color:var(--accent);font-weight:700">⏳ Opponent selecting practical move…</div>' : ''}
         </div>`;
       return;
     }
@@ -3868,7 +3869,7 @@ export function renderTrainer(containerEl, route) {
         <div class="tr-hud-card">
           <div class="tr-blindfold-bar">
             <div>
-              <div style="font-size:11px;font-weight:800;color:#454a3e;text-transform:uppercase">Last Move</div>
+              <div style="font-size:11px;font-weight:800;color:var(--fg-muted);text-transform:uppercase">Last Move</div>
               <div class="tr-last-move-big">${escapeHtml(blindfoldLastMoveText || 'Start Position')}</div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
@@ -3981,14 +3982,14 @@ export function renderTrainer(containerEl, route) {
           .moves({ verbose: true })
           .find((m) => m.san === san || normalizeSan(m.san) === normalizeSan(san));
 
-        const nextHl = { ...activeHighlights, [sq]: 'rgba(30, 77, 56, 0.52)' };
+        const nextHl = { ...activeHighlights, [sq]: 'selected' };
         const nextArrows = legalMatch
           ? [...activeArrows, { from: legalMatch.from, to: legalMatch.to, color: 'violet' }]
           : activeArrows;
         applyBoardAnnotations(nextArrows, nextHl, true);
 
         if (persist) {
-          board.setBadge(sq, { symbol: '●', color: 'violet', label: san || sq });
+          board.setBadge(sq, { symbol: '●', color: 'var(--accent-strong)', label: san || sq });
           setUiTimeout(() => {
             if (viewPly === snapshots.length - 1) applyBoardAnnotations();
           }, 1200);
@@ -4058,11 +4059,11 @@ export function renderTrainer(containerEl, route) {
     planSlotEl.querySelectorAll('.tr-san-chip').forEach((chip) => {
       const sq = chip.dataset.sq;
       chip.addEventListener('mouseenter', () => {
-        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'rgba(30, 107, 74, 0.5)' }, true);
+        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'correct' }, true);
       });
       chip.addEventListener('mouseleave', () => applyBoardAnnotations());
       chip.addEventListener('click', () => {
-        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'rgba(30, 107, 74, 0.65)' }, true);
+        if (sq) applyBoardAnnotations(activeArrows, { ...activeHighlights, [sq]: 'correct' }, true);
       });
     });
   }
@@ -4096,7 +4097,7 @@ export function renderTrainer(containerEl, route) {
           <button type="button" class="tr-rate-btn ${o.rating === practiceRecommendedRating ? 'is-rec' : ''}" data-rate="${o.rating}">
             <span class="tr-rate-label">${o.label}</span>
             <span class="tr-rate-int">${escapeHtml(o.interval)}</span>
-            ${o.rating === practiceRecommendedRating ? '<span class="tr-rate-rec-tag">Suggested</span>' : `<span class="tr-rate-rec-tag" style="color:#454a3e">Key ${o.key}</span>`}
+            ${o.rating === practiceRecommendedRating ? '<span class="tr-rate-rec-tag">Suggested</span>' : `<span class="tr-rate-rec-tag" style="color:var(--fg-muted)">Key ${o.key}</span>`}
           </button>`
           )
           .join('')}
@@ -4129,7 +4130,7 @@ export function renderTrainer(containerEl, route) {
               <div class="tr-metric-lbl">Course Best</div>
             </div>
             <div class="tr-metric-box">
-              <div class="tr-metric-val" style="color:#2c7a55">${escapeHtml(drillFailedInfo?.expectedSan || '—')}</div>
+              <div class="tr-metric-val" style="color:var(--good)">${escapeHtml(drillFailedInfo?.expectedSan || '—')}</div>
               <div class="tr-metric-lbl">Right Move</div>
             </div>
           </div>
@@ -4189,7 +4190,7 @@ export function renderTrainer(containerEl, route) {
     // 3. Arena Post-Match Summary
     if (mode === 'arena' && arenaFinished && arenaSummary) {
       const sign = arenaSummary.delta >= 0 ? '+' : '';
-      const deltaColor = arenaSummary.delta >= 0 ? '#2c7a55' : '#9c3229';
+      const deltaColor = arenaSummary.delta >= 0 ? 'var(--good)' : 'var(--bad)';
       summarySlotEl.innerHTML = `
         <div class="tr-summary-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -4295,7 +4296,7 @@ export function renderTrainer(containerEl, route) {
     movesStripEl.classList.toggle('is-collapsed', movesCollapsed);
 
     if (snapshots.length <= 1) {
-      movesStripEl.innerHTML = '<span style="color:#5c6252;font-size:11.5px">No moves played yet…</span>';
+      movesStripEl.innerHTML = '<span style="color:var(--fg-muted);font-size:11.5px">No moves played yet…</span>';
       return;
     }
 
@@ -4490,6 +4491,7 @@ export function renderTrainer(containerEl, route) {
     board.setTheme(settings.boardTheme || 'default');
     board.setPieceSet(settings.pieceSet || 'lichess');
     board.setShowCoords(settings.coordinates !== false);
+    board.refreshAids();
     document.documentElement.dataset.boardTheme = settings.boardTheme || 'default';
     document.documentElement.dataset.boardSize = settings.boardSize || 'large';
     document.documentElement.dataset.coachTextSize = settings.coachTextSize || 'default';

@@ -32,7 +32,6 @@ a first-timer can name what every main nav item does without tapping it.
 ## 5. Out of scope
 - No accounts, paywalls, or social feed mechanics in the UI shell.
 - No marketing landing page; the hub is the product, not an advert.
-- No dark-mode toggle in this pass (single paper theme, done properly).
 - No new runtime dependencies or build step; GitHub Pages static only.
 
 ## 6. Learned constraints
@@ -81,6 +80,23 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   ES modules separately from CSS, and a CSS-only bust left Ono's
   phone running old trainer.js with pale text after the contrast fix.
 
+- **2026-12-28** — Dark mode + customisation are IN scope at Ono's
+  request (supersedes the earlier "no dark-mode toggle" out-of-scope
+  line): theme light/dark/system (dark default), six accent colours,
+  twelve board themes, board size, and grouped settings with visual
+  pickers. The look is ChessRank-inspired — grouped settings sections,
+  visual pickers, dark charcoal cards, pill primary buttons/chips —
+  rebuilt originally: no copied ChessRank code, assets, or text. The
+  honest-states rule stands (no fake benchmarks or invented numbers),
+  and every prior constraint in this brief still binds in both themes:
+  ≥48px plain-verb labelled buttons, four-destination navigation,
+  visibility floor in every state, legal-dot/capture visibility on
+  both square colours, no gradients/glass/neon/emoji icons. Token
+  contract: `--accent` is accent text on surfaces (≥4.5:1),
+  `--accent-strong` + `--on-accent` is the solid selected/primary
+  fill, `--good/--bad/--warn/--info` (+ `-bg`/`-border`) are semantic
+  text/tints with `*-strong` solid fills; legacy `--green`/`--violet`
+  alias the accent fill, so accent-coloured text uses `--accent`.
 - **2026-12-28** — Visibility floor, every state: body text ≥4.5:1,
   large/bold ≥3:1, in normal, selected, disabled, hover, focus and
   placeholder states. Disabled = muted ink on sunk paper (never

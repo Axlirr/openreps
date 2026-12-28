@@ -8,16 +8,17 @@
  * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
-import { analyzeFen } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
-import { fetchOpeningExplorer } from '../core/lichess-api.js';
-import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js';
-import { Sound } from '../core/sound.js';
-import { navigate } from '../core/router.js';
-import { getMiniPieceIcon } from '../data/pieces.js';
-import { Chessboard } from '../components/chessboard.js';
-import { showToast } from '../components/modals.js';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank1';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank1';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank1';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank1';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank1';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank1';
+import { Sound } from '../core/sound.js?v=20261228-chessrank1';
+import { navigate } from '../core/router.js?v=20261228-chessrank1';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank1';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank1';
+import { showToast } from '../components/modals.js?v=20261228-chessrank1';
 
 const SAMPLE_GAMES = [
   {
@@ -41,8 +42,8 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    :focus-visible { outline: 3px solid #8c2b23; outline-offset: 2px; }
-    .an-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; color: var(--text-primary, #1a1d16); }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    .an-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; color: var(--fg); }
     .an-layout { display: grid; grid-template-columns: minmax(320px, 600px) minmax(340px, 1fr); gap: 22px; align-items: start; }
     @media (max-width: 980px) { .an-layout { grid-template-columns: 1fr; } }
 
@@ -57,95 +58,95 @@ function ensureStyles() {
     .an-eval-label.bot { bottom: 0; color: #1a1d16; background: #fbf8f0; border-top: 1.5px solid #1a1d16; }
     .an-board-box { flex: 1; min-width: 0; }
 
-    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(251,248,240,0.85); border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; font-size: 12px; color: #454a3e; }
+    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 8px; font-size: 12px; color: var(--fg-muted); }
     .an-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
     .an-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .an-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; color: #124a32; background: rgba(30,107,74,0.14); padding: 1px 6px; border-radius: 999px; }
+    .an-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); padding: 1px 6px; border-radius: 999px; }
 
-    .an-board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; }
-    .an-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
-    .an-btn:hover { background: #efe8d8; color: #1a1d16; border-color: rgba(26,29,22,0.2); }
-    .an-btn:disabled { opacity: 1; color: #454a3e; background: #efe8d8; border-color: #b9ad8e; box-shadow: none; cursor: not-allowed; }
-    .an-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.4); color: #fff; }
+    .an-board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; }
+    .an-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); background: var(--surface); color: var(--fg); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+    .an-btn:hover { background: var(--surface-2); color: var(--fg); border-color: color-mix(in srgb, var(--fg) 20%, transparent); }
+    .an-btn:disabled { opacity: 1; color: var(--fg-muted); background: var(--surface-2); border-color: var(--border); box-shadow: none; cursor: not-allowed; }
+    .an-btn.primary { background: var(--accent-strong); border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: #fff; }
     .an-btn.primary:hover { filter: brightness(1.08); }
-    .an-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.4); color: #fff; }
+    .an-btn.emerald { background: var(--good-strong); border-color: color-mix(in srgb, var(--good) 40%, transparent); color: #fff; }
     .an-btn.emerald:hover { filter: brightness(1.08); }
-    .an-btn.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
+    .an-btn.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
     .an-btn.sm { padding: 5px 9px; font-size: 12px; }
 
-    .an-panel { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
-    .an-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #fbf8f0; border-bottom: 1px solid rgba(26,29,22,0.08); padding: 6px; gap: 6px; }
-    .an-tab { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #454a3e; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-align: center; }
-    .an-tab:hover { color: #1a1d16; background: rgba(26,29,22,0.04); }
-    .an-tab.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
+    .an-panel { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    .an-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-bottom: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); padding: 6px; gap: 6px; }
+    .an-tab { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--fg-muted); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-align: center; }
+    .an-tab:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 4%, transparent); }
+    .an-tab.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
 
     .an-tab-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 760px; overflow-y: auto; }
-    .an-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.07); border-radius: 11px; padding: 12px; }
+    .an-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 11px; padding: 12px; }
     .an-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .an-card-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; display: flex; align-items: center; gap: 6px; }
+    .an-card-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; }
 
-    .an-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; font-weight: 700; color: #454a3e; user-select: none; }
-    .an-switch input { accent-color: #1e4d38; width: 15px; height: 15px; cursor: pointer; }
+    .an-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--fg-muted); user-select: none; }
+    .an-switch input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
     .an-mono { font-family: 'IBM Plex Mono', monospace; }
-    .an-meta-pill { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700; color: #2c3026; background: rgba(26,29,22,0.05); border: 1px solid rgba(26,29,22,0.08); padding: 2px 7px; border-radius: 999px; }
+    .an-meta-pill { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700; color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); padding: 2px 7px; border-radius: 999px; }
 
     .an-pv-list { display: flex; flex-direction: column; gap: 6px; }
-    .an-pv-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.05); cursor: pointer; transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, opacity 120ms ease; text-align: left; width: 100%; color: inherit; font-family: inherit; }
-    .an-pv-row:hover { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); }
+    .an-pv-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 3%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 5%, transparent); cursor: pointer; transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, opacity 120ms ease; text-align: left; width: 100%; color: inherit; font-family: inherit; }
+    .an-pv-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
     .an-eval-pill { min-width: 50px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 6px; border-radius: 6px; }
-    .an-eval-pill.white { background: #fbf8f0; color: #1a1d16; border: 1.5px solid #1a1d16; }
-    .an-eval-pill.black { background: #1a1d16; color: #f4efe3; border: 1.5px solid #1a1d16; }
-    .an-pv-moves { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #2c3026; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .an-eval-pill.white { background: var(--eval-white); color: var(--eval-black); border: 1.5px solid var(--eval-black); }
+    .an-eval-pill.black { background: var(--eval-black); color: var(--eval-white); border: 1.5px solid var(--eval-black); }
+    .an-pv-moves { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 
-    .an-seg { display: inline-flex; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 8px; padding: 2px; gap: 2px; }
-    .an-seg-btn { padding: 4px 9px; border: none; border-radius: 6px; background: transparent; color: #454a3e; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; }
-    .an-seg-btn.active { background: #1e4d38; color: #fff; }
+    .an-seg { display: inline-flex; background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 8px; padding: 2px; gap: 2px; }
+    .an-seg-btn { padding: 4px 9px; border: none; border-radius: 6px; background: transparent; color: var(--fg-muted); font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .an-seg-btn.active { background: var(--accent-strong); color: #fff; }
 
-    .an-opening-banner { font-size: 12.5px; font-weight: 700; color: #2c3026; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .an-eco-badge { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; background: rgba(30,77,56,0.2); color: #1e4d38; border: 1px solid rgba(30,77,56,0.35); padding: 2px 7px; border-radius: 6px; }
+    .an-opening-banner { font-size: 12.5px; font-weight: 700; color: var(--fg); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .an-eco-badge { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); padding: 2px 7px; border-radius: 6px; }
 
     .an-exp-list { display: flex; flex-direction: column; gap: 5px; }
-    .an-exp-row { display: grid; grid-template-columns: 56px 64px 1fr; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(26,29,22,0.025); border: 1px solid transparent; cursor: pointer; color: inherit; font-family: inherit; text-align: left; width: 100%; }
-    .an-exp-row:hover { background: rgba(26,29,22,0.06); border-color: rgba(26,29,22,0.1); }
-    .an-exp-san { font-family: 'IBM Plex Mono', monospace; font-weight: 800; font-size: 13px; color: #102b1f; }
-    .an-exp-count { font-size: 11px; color: #454a3e; text-align: right; font-family: 'IBM Plex Mono', monospace; }
+    .an-exp-row { display: grid; grid-template-columns: 56px 64px 1fr; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 2.5%, transparent); border: 1px solid transparent; cursor: pointer; color: inherit; font-family: inherit; text-align: left; width: 100%; }
+    .an-exp-row:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); border-color: color-mix(in srgb, var(--fg) 10%, transparent); }
+    .an-exp-san { font-family: 'IBM Plex Mono', monospace; font-weight: 800; font-size: 13px; color: var(--accent); }
+    .an-exp-count { font-size: 11px; color: var(--fg-muted); text-align: right; font-family: 'IBM Plex Mono', monospace; }
     .an-wdl-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; font-size: 10px; font-weight: 800; font-family: 'IBM Plex Mono', monospace; border: 1px solid rgba(26,29,22,0.1); }
     .an-wdl-w { background: #fbf8f0; color: #1a1d16; display: flex; align-items: center; justify-content: center; overflow: hidden; border-right: 1px solid rgba(26,29,22,0.12); }
     .an-wdl-d { background: #5c6252; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .an-wdl-b { background: #1a1d16; color: #f4efe3; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
-    .an-moves-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; max-height: 168px; overflow-y: auto; padding: 6px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; }
-    .an-move-num { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700; color: #454a3e; padding: 3px 2px 3px 4px; }
-    .an-move-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #2c3026; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
-    .an-move-chip:hover { background: rgba(26,29,22,0.08); }
-    .an-move-chip.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
-    .an-var-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 1px 5px; margin: 1px 2px; border-radius: 6px; background: rgba(46,90,99,0.09); border: 1px solid rgba(46,90,99,0.22); font-size: 11px; }
-    .an-var-paren { font-family: 'IBM Plex Mono', monospace; font-weight: 800; color: #2e5a63; font-size: 11px; }
-    .an-move-comment { width: 100%; margin-top: 6px; padding: 6px 9px; border-radius: 7px; background: rgba(30,77,56,0.08); border-left: 3px solid #1e4d38; font-size: 12px; color: #2c3026; line-height: 1.45; }
+    .an-moves-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; max-height: 168px; overflow-y: auto; padding: 6px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 8px; }
+    .an-move-num { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700; color: var(--fg-muted); padding: 3px 2px 3px 4px; }
+    .an-move-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .an-move-chip:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+    .an-move-chip.active { background: var(--accent-strong); border-color: var(--accent-deep); color: var(--on-accent); }
+    .an-var-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 1px 5px; margin: 1px 2px; border-radius: 6px; background: rgba(var(--cyan-rgb), 0.09); border: 1px solid rgba(var(--cyan-rgb), 0.22); font-size: 11px; }
+    .an-var-paren { font-family: 'IBM Plex Mono', monospace; font-weight: 800; color: var(--cyan); font-size: 11px; }
+    .an-move-comment { width: 100%; margin-top: 6px; padding: 6px 9px; border-radius: 7px; background: rgba(var(--accent-rgb), 0.08); border-left: 3px solid var(--accent-strong); font-size: 12px; color: var(--fg-soft); line-height: 1.45; }
     .an-badge-dot { font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 4px; color: #f4efe3; }
 
-    .an-textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 9px 11px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.11); color: #1a1d16; font-family: 'IBM Plex Mono', monospace; font-size: 12px; resize: vertical; }
-    .an-textarea:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
-    .an-dropzone { border: 1.5px dashed rgba(30,77,56,0.4); border-radius: 10px; padding: 14px; text-align: center; background: rgba(30,77,56,0.05); cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; font-size: 12.5px; color: #454a3e; }
-    .an-dropzone.dragover, .an-dropzone:hover { background: rgba(30,77,56,0.14); border-color: #2c6a4c; }
+    .an-textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 9px 11px; border-radius: 9px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 11%, transparent); color: var(--fg); font-family: 'IBM Plex Mono', monospace; font-size: 12px; resize: vertical; }
+    .an-textarea:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
+    .an-dropzone { border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 10px; padding: 14px; text-align: center; background: color-mix(in srgb, var(--accent) 5%, transparent); cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; font-size: 12.5px; color: var(--fg-muted); }
+    .an-dropzone.dragover, .an-dropzone:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: var(--accent); }
 
     .an-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .an-acc-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; padding: 12px; text-align: center; }
+    .an-acc-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; padding: 12px; text-align: center; }
     .an-acc-val { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 900; line-height: 1.1; }
-    .an-acc-sub { font-size: 12px; font-weight: 700; color: #454a3e; margin-top: 4px; }
+    .an-acc-sub { font-size: 12px; font-weight: 700; color: var(--fg-muted); margin-top: 4px; }
 
-    .an-progress { width: 100%; height: 8px; border-radius: 999px; background: #d8cfb6; overflow: hidden; margin-top: 8px; }
-    .an-progress-bar { height: 100%; background: #1e4d38;  }
+    .an-progress { width: 100%; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 8px; }
+    .an-progress-bar { height: 100%; background: var(--accent-strong);  }
 
-    .an-graph-wrap { background: #f4efe3; border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; padding: 8px; }
+    .an-graph-wrap { background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; padding: 8px; }
     .an-graph-svg { width: 100%; height: 124px; display: block; cursor: pointer; }
 
     .an-qual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 7px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.06); font-size: 11.5px; }
+    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 7px; background: color-mix(in srgb, var(--fg) 3%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 6%, transparent); font-size: 11.5px; }
 
     .an-mistake-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
-    .an-mistake-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.07); cursor: pointer; text-align: left; width: 100%; color: inherit; font-family: inherit; }
-    .an-mistake-item:hover { background: rgba(156,50,41,0.1); border-color: rgba(156,50,41,0.35); }
+    .an-mistake-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: color-mix(in srgb, var(--fg) 3%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); cursor: pointer; text-align: left; width: 100%; color: inherit; font-family: inherit; }
+    .an-mistake-item:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
     .an-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   `;
   document.head.appendChild(style);
@@ -203,8 +204,8 @@ function renderCapturedHtml(chess, sideColor) {
   const icons = captured.map((t) => getMiniPieceIcon(victimColor, t)).join('');
   return `
     <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-weight:800;color:#2c3026;">${sideColor === 'w' ? ' White' : ' Black'}</span>
-      <div class="an-cap-pieces">${icons || '<span style="color:#454a3e;font-size:12px;font-weight:700;">No captures</span>'}</div>
+      <span style="font-weight:800;color:var(--fg);">${sideColor === 'w' ? ' White' : ' Black'}</span>
+      <div class="an-cap-pieces">${icons || '<span style="color:var(--fg-muted);font-size:12px;font-weight:700;">No captures</span>'}</div>
     </div>
     ${adv > 0 ? `<span class="an-cap-adv">+${adv}</span>` : '<span></span>'}
   `;
@@ -338,7 +339,7 @@ export function renderAnalysis(containerEl, route) {
 
   // Engine & Explorer state
   let engineEnabled = true;
-  let showBestArrow = true;
+  let showBestArrow = settings.arrows !== 'off';
   let explorerSource = settings.explorerSource || 'lichess';
   let ratingBand = settings.ratingBracket || '1400';
   let analysisSeq = 0;
@@ -486,7 +487,7 @@ export function renderAnalysis(containerEl, route) {
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <a class="page-back" href="#/more">&larr; Back to More</a><h1 style="margin:6px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
-          <div style="font-size:13px;color:#454a3e;margin-top:2px;">Move pieces on the board. Sidelines branch automatically without erasing the mainline.</div>
+          <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Move pieces on the board. The computer shows the best move. Sidelines branch automatically without erasing the mainline.</div>
         </div>
         <div class="an-row-actions">
           <span class="an-meta-pill" id="an-turn-pill">White to move</span>
@@ -546,6 +547,8 @@ export function renderAnalysis(containerEl, route) {
   const tabBodyEl = containerEl.querySelector('#an-tab-body');
   const arrowBtn = containerEl.querySelector('#an-toggle-arrow');
 
+  evalBarEl.style.display = settings.evalBar === false ? 'none' : '';
+
   const board = new Chessboard(boardMount, {
     orientation,
     interactive: true,
@@ -570,6 +573,8 @@ export function renderAnalysis(containerEl, route) {
       return true;
     },
   });
+
+  arrowBtn.classList.toggle('active', showBestArrow);
 
   function updateEvalBar(evalCp, mateIn = null) {
     const whitePct = evalToWhitePercent(evalCp, mateIn);
@@ -603,7 +608,7 @@ export function renderAnalysis(containerEl, route) {
         arrows.push({
           from: top.uci.slice(0, 2),
           to: top.uci.slice(2, 4),
-          color: '#1e6b4a',
+          color: 'emerald',
         });
       }
     }
@@ -625,10 +630,11 @@ export function renderAnalysis(containerEl, route) {
           ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key) &&
           !arrows.length
         ) {
+          // Also show what should have been played if viewing a mistake
           arrows.push({
             from: rm.bestUci.slice(0, 2),
             to: rm.bestUci.slice(2, 4),
-            color: '#1e6b4a',
+            color: 'emerald',
           });
         }
       }
@@ -738,7 +744,7 @@ export function renderAnalysis(containerEl, route) {
     // Query Engine
     if (engineEnabled) {
       try {
-        const res = await analyzeFen(fen, { maxDepth: 4, timeLimitMs: 320, multiPv: 3 });
+        const res = await analyzeFen(fen, analyzeOptions('analysis'));
         if (destroyed || seq !== analysisSeq) return;
         lastEngineResult = res;
         updateEvalBar(res.evalCp, res.mateIn);
@@ -813,20 +819,20 @@ export function renderAnalysis(containerEl, route) {
     if (!mount) return;
     if (!engineEnabled) {
       if (meta) meta.textContent = 'Paused';
-      mount.innerHTML = `<div style="font-size:12.5px;color:#5c6252;padding:6px 0;">Engine paused. Toggle on to see 3 live Multi-PV candidate lines.</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:var(--fg-muted);padding:6px 0;">Engine paused. Toggle on to see 3 live Multi-PV candidate lines.</div>`;
       return;
     }
     const fen = currentNode.fenAfter;
     if (!lastEngineResult || lastEngineResult.fen !== fen) {
       if (meta) meta.textContent = 'Analyzing...';
-      mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:var(--fg-muted);padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
       return;
     }
     if (meta) {
       meta.textContent = `Depth ${lastEngineResult.depth} · ${formatCompactCount(lastEngineResult.nodes)} nodes`;
     }
     if (!lastEngineResult.lines.length) {
-      mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Game over — no legal moves.</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:var(--fg-muted);padding:6px 0;">Game over — no legal moves.</div>`;
       return;
     }
     mount.innerHTML = `
@@ -845,7 +851,7 @@ export function renderAnalysis(containerEl, route) {
               <button class="an-pv-row" data-pv-san="${escapeHtml(line.san)}" title="Click to play ${escapeHtml(line.san)}">
                 <span class="an-eval-pill ${isWhiteFav ? 'white' : 'black'}">${escapeHtml(evalTxt)}</span>
                 <span class="an-pv-moves">${escapeHtml(pvStr)}</span>
-                <span style="font-size:11px;color:#5c6252;">#${idx + 1}</span>
+                <span style="font-size:11px;color:var(--fg-muted);">#${idx + 1}</span>
               </button>
             `;
           })
@@ -861,7 +867,7 @@ export function renderAnalysis(containerEl, route) {
     const mount = tabBodyEl.querySelector('#an-explorer-box');
     if (!mount) return;
     if (!lastExplorerResult) {
-      mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Loading opening explorer…</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:var(--fg-muted);padding:6px 0;">Loading opening explorer…</div>`;
       return;
     }
     const exp = lastExplorerResult;
@@ -879,7 +885,7 @@ export function renderAnalysis(containerEl, route) {
            <span class="an-meta-pill" style="margin-left:auto;">${statusLabel}</span>
          </div>`
       : `<div class="an-opening-banner">
-           <span style="color:#454a3e;">${exp.live ? 'Out of opening book' : 'Live Lichess Explorer unavailable'}</span>
+           <span style="color:var(--fg-muted);">${exp.live ? 'Out of opening book' : 'Live Lichess Explorer unavailable'}</span>
            <span class="an-meta-pill" style="margin-left:auto;">${statusLabel}</span>
          </div>`;
 
@@ -887,7 +893,7 @@ export function renderAnalysis(containerEl, route) {
       const emptyMsg = !exp.live
         ? 'Could not reach Lichess Explorer for this position (showing local opening book only when available).'
         : 'No database games in this position.';
-      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:#5c6252;">${emptyMsg}</div>`;
+      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:var(--fg-muted);">${emptyMsg}</div>`;
       return;
     }
 
@@ -919,7 +925,7 @@ export function renderAnalysis(containerEl, route) {
 
   function renderMoveListHtml() {
     if (!rootNode.children.length) {
-      return `<span style="font-size:12px;color:#5c6252;padding:3px 4px;">Make moves on the board or load a PGN/FEN below.</span>`;
+      return `<span style="font-size:12px;color:var(--fg-muted);padding:3px 4px;">Make moves on the board or load a PGN/FEN below.</span>`;
     }
     const startChess = new Chess(baseFen);
     const startIsBlack = startChess.turn === 'b';
@@ -1006,7 +1012,7 @@ export function renderAnalysis(containerEl, route) {
             </div>
             ${
               explorerSource === 'lichess'
-                ? `<select id="an-rating-sel" class="an-meta-pill" style="background:#fbf8f0;color:#2c3026;cursor:pointer;">
+                ? `<select id="an-rating-sel" class="an-meta-pill" style="background:var(--surface);color:var(--fg);cursor:pointer;">
                     ${['1000', '1200', '1400', '1600', '1800', '2000', '2200']
                       .map((r) => `<option value="${r}" ${String(ratingBand) === r ? 'selected' : ''}>${r} Elo</option>`)
                       .join('')}
@@ -1087,7 +1093,7 @@ export function renderAnalysis(containerEl, route) {
     // Drag & drop on quick textarea
     quickInput?.addEventListener('dragover', (e) => {
       e.preventDefault();
-      quickInput.style.borderColor = '#2c6a4c';
+      quickInput.style.borderColor = 'var(--accent)';
     });
     quickInput?.addEventListener('dragleave', () => {
       quickInput.style.borderColor = '';
@@ -1134,7 +1140,7 @@ export function renderAnalysis(containerEl, route) {
     for (let ply = 0; ply <= mainline.length; ply++) {
       if (destroyed || mySeq !== reviewSeq) return;
       const fen = g.fen();
-      const res = await analyzeFen(fen, { maxDepth: 3, timeLimitMs: 180, multiPv: 1, latestOnly: false });
+      const res = await analyzeFen(fen, { ...analyzeOptions('scan'), latestOnly: false });
       if (destroyed || mySeq !== reviewSeq) return;
 
       // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
@@ -1308,26 +1314,27 @@ export function renderAnalysis(containerEl, route) {
       .map((m) => {
         const pt = pts[m.ply];
         if (!pt) return '';
-        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${m.classification.color}" stroke="#f4efe3" stroke-width="1.5" />`;
+        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${m.classification.color}" stroke="var(--surface)" stroke-width="1.5" />`;
       })
       .join('');
 
     return `
       <div class="an-graph-wrap">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#454a3e;margin-bottom:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--fg-muted);margin-bottom:4px;">
           <span>Evaluation Advantage Graph (White ↑ / Black ↓ · click to jump)</span>
           <span class="an-mono">Ply ${activePly}/${mainLen}</span>
         </div>
         <svg viewBox="0 0 ${W} ${H}" class="an-graph-svg" id="an-eval-svg" preserveAspectRatio="none">
-          <rect x="0" y="0" width="${W}" height="${H}" fill="#1a1d16" rx="6" />
-          <path d="${whiteAreaPath}" fill="#fbf8f0" />
-          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="#9a9685" stroke-dasharray="3,3" stroke-width="1" />
-          <path d="${linePath}" fill="none" stroke="#1e4d38" stroke-width="2" />
+          <rect x="0" y="0" width="${W}" height="${H}" fill="var(--eval-black)" rx="6" />
+          <path d="${whiteAreaPath}" fill="var(--eval-white)" />
+          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="color-mix(in srgb, var(--eval-white) 55%, var(--eval-black))" stroke-dasharray="3,3" stroke-width="1" />
+          <path d="${linePath}" fill="none" stroke="var(--eval-white)" stroke-width="4" stroke-linejoin="round" />
+          <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" />
           ${markers}
           ${
             curPt
-              ? `<line x1="${curPt.x.toFixed(1)}" y1="0" x2="${curPt.x.toFixed(1)}" y2="${H}" stroke="#2e6a73" stroke-width="1.8" />
-                 <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.5" fill="#2e6a73" stroke="#f4efe3" stroke-width="1.5" />`
+              ? `<line x1="${curPt.x.toFixed(1)}" y1="0" x2="${curPt.x.toFixed(1)}" y2="${H}" stroke="var(--accent)" stroke-width="1.8" />
+                 <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5" />`
               : ''
           }
         </svg>
@@ -1342,7 +1349,7 @@ export function renderAnalysis(containerEl, route) {
       tabBodyEl.innerHTML = `
         <div class="an-card" style="text-align:center;padding:24px 16px;">
           <div style="font-size:16px;font-weight:800;margin-bottom:4px;"> Running Full Game Review…</div>
-          <div id="an-rev-prog-txt" style="font-size:12.5px;color:#454a3e;">Analyzing ply ${reviewProgress} of ${reviewTotal}…</div>
+          <div id="an-rev-prog-txt" style="font-size:12.5px;color:var(--fg-muted);">Analyzing ply ${reviewProgress} of ${reviewTotal}…</div>
           <div class="an-progress"><div class="an-progress-bar" id="an-rev-bar" style="width:${pct}%;"></div></div>
           <button class="an-btn sm" id="an-rev-cancel" style="margin-top:14px;">Cancel</button>
         </div>
@@ -1360,7 +1367,7 @@ export function renderAnalysis(containerEl, route) {
         <div class="an-card" style="text-align:center;padding:24px 16px;">
           <div style="font-size:28px;margin-bottom:6px;"></div>
           <div style="font-size:16px;font-weight:900;margin-bottom:6px;">Free Full Game Review</div>
-          <p style="font-size:13px;color:#454a3e;margin:0 auto 14px;max-width:360px;line-height:1.5;">
+          <p style="font-size:13px;color:var(--fg-muted);margin:0 auto 14px;max-width:360px;line-height:1.5;">
             Walk every move with our in-browser PeSTO engine to compute White &amp; Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
           </p>
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
@@ -1388,12 +1395,12 @@ export function renderAnalysis(containerEl, route) {
       ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
     );
     const qualDefs = [
-      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#2e6a63' },
-      { key: 'best', symbol: '★', label: 'Best', color: '#46602c' },
-      { key: 'good', symbol: '✓', label: 'Good', color: '#4a6e4c' },
-      { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#7a5410' },
-      { key: 'mistake', symbol: '?', label: 'Mistake', color: '#7a5410' },
-      { key: 'blunder', symbol: '??', label: 'Blunder', color: '#9c3229' },
+      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: 'var(--accent)' },
+      { key: 'best', symbol: '★', label: 'Best', color: 'var(--good)' },
+      { key: 'good', symbol: '✓', label: 'Good', color: 'var(--good)' },
+      { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: 'var(--warn)' },
+      { key: 'mistake', symbol: '?', label: 'Mistake', color: 'var(--warn)' },
+      { key: 'blunder', symbol: '??', label: 'Blunder', color: 'var(--bad)' },
     ];
 
     const curMoveReview = currentNode.ply > 0 && isOnMainline(currentNode) ? reviewData.moves[currentNode.ply - 1] : null;
@@ -1401,11 +1408,11 @@ export function renderAnalysis(containerEl, route) {
     tabBodyEl.innerHTML = `
       <div class="an-acc-grid">
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:#1a1d16;">${reviewData.whiteAcc !== null ? `${reviewData.whiteAcc}%` : '—'}</div>
+          <div class="an-acc-val" style="color:var(--fg);">${reviewData.whiteAcc !== null ? `${reviewData.whiteAcc}%` : '—'}</div>
           <div class="an-acc-sub"> White Accuracy</div>
         </div>
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:#1e4d38;">${reviewData.blackAcc !== null ? `${reviewData.blackAcc}%` : '—'}</div>
+          <div class="an-acc-val" style="color:var(--accent);">${reviewData.blackAcc !== null ? `${reviewData.blackAcc}%` : '—'}</div>
           <div class="an-acc-sub"> Black Accuracy</div>
         </div>
       </div>
@@ -1419,7 +1426,7 @@ export function renderAnalysis(containerEl, route) {
                  <div>
                    <span class="an-badge-dot" style="background:${curMoveReview.classification.color};padding:2px 6px;font-size:11px;">${escapeHtml(curMoveReview.classification.symbol)}</span>
                    <strong class="an-mono" style="margin-left:6px;">${Math.floor((curMoveReview.ply - 1) / 2) + 1}${curMoveReview.color === 'w' ? '.' : '...'} ${escapeHtml(curMoveReview.san)}</strong>
-                   <span style="color:#454a3e;font-size:12.5px;margin-left:6px;">${escapeHtml(curMoveReview.classification.label)}</span>
+                   <span style="color:var(--fg-muted);font-size:12.5px;margin-left:6px;">${escapeHtml(curMoveReview.classification.label)}</span>
                  </div>
                  <span class="an-meta-pill">Best: ${escapeHtml(curMoveReview.bestSan)}</span>
                </div>
@@ -1462,15 +1469,15 @@ export function renderAnalysis(containerEl, route) {
                         <div style="display:flex;align-items:center;gap:8px;">
                           <span class="an-badge-dot" style="background:${m.classification.color};padding:2px 6px;">${escapeHtml(m.classification.symbol)}</span>
                           <span class="an-mono" style="font-weight:800;">${mn}${dot} ${escapeHtml(m.san)}</span>
-                          <span style="font-size:12px;color:#454a3e;">${escapeHtml(m.classification.label)}</span>
+                          <span style="font-size:12px;color:var(--fg-muted);">${escapeHtml(m.classification.label)}</span>
                         </div>
-                        <span class="an-mono" style="font-size:12px;color:#1e6b4a;">Best: ${escapeHtml(m.bestSan)}</span>
+                        <span class="an-mono" style="font-size:12px;color:var(--good);">Best: ${escapeHtml(m.bestSan)}</span>
                       </button>
                     `;
                   })
                   .join('')}
               </div>`
-            : `<div style="font-size:12.5px;color:#1e6b4a;">Flawless play! Zero mistakes or blunders detected.</div>`
+            : `<div style="font-size:12.5px;color:var(--good);">Flawless play! Zero mistakes or blunders detected.</div>`
         }
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
           <button class="an-btn emerald" id="an-make-drill" style="width:100%;" ${mistakes.length ? '' : 'disabled'}>
@@ -1728,6 +1735,13 @@ export function renderAnalysis(containerEl, route) {
     board.setTheme(s.boardTheme || 'default');
     board.setPieceSet(s.pieceSet || 'lichess');
     board.setShowCoords(s.coordinates !== false);
+    board.refreshAids();
+    evalBarEl.style.display = s.evalBar === false ? 'none' : '';
+    if (s.arrows === 'off' && showBestArrow) {
+      showBestArrow = false;
+      arrowBtn.classList.toggle('active', false);
+      applyAnnotations();
+    }
     const nextSrc = s.explorerSource || 'lichess';
     const nextBand = s.ratingBracket && s.ratingBracket !== 'Masters' ? String(s.ratingBracket) : ratingBand;
     if (nextSrc !== explorerSource || nextBand !== ratingBand) {

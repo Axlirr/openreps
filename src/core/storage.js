@@ -3,18 +3,27 @@
  * Supports full JSON export/import backup — zero mandatory accounts or paywalls.
  */
 
-import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js';
+import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank1';
 
 const STORAGE_KEY = 'openreps_state_v1';
 
 const DEFAULT_SETTINGS = {
+  theme: 'dark', // 'light' | 'dark' | 'system'
+  accent: 'green', // 'green' | 'blue' | 'teal' | 'amber' | 'rose' | 'violet'
+  legalDots: true,
+  lastMoveHighlight: true,
+  checkHighlight: true,
+  soundVolume: 70, // 0-100
+  animationSpeed: 'normal', // 'slow' | 'normal' | 'fast'
+  reduceMotion: false,
+  engineStrength: 'balanced', // 'fast' | 'balanced' | 'deep'
   sound: true,
   coachNotes: 'auto', // 'auto' | 'every' | 'tap'
   arrows: 'with-notes', // 'off' | 'with-notes' | 'always'
   evalBar: true,
   coordinates: true,
-  boardTheme: 'default', // 'default' | 'brown' | 'green' | 'blue' | 'dark-blue'
-  pieceSet: 'lichess', // 'lichess' | 'staunty' | 'ivory'
+  boardTheme: 'default', // 'default'|'brown'|'green'|'blue'|'dark-blue'|'grey'|'purple'|'coral'|'teal'|'walnut'|'ice'|'rose'
+  pieceSet: 'lichess', // 'lichess'|'staunty'|'ivory'|'slate'|'forest'|'crimson'
   boardSize: 'large', // 'small' | 'medium' | 'large' | 'full'
   coachTextSize: 'default', // 'default' | 'large' | 'xl'
   skipSharedStart: false,

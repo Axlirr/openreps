@@ -3,7 +3,25 @@
  * 1. 'lichess' (Classic CBurnett tournament style)
  * 2. 'staunty' (Bold geometric club Staunton)
  * 3. 'ivory'   (High-contrast modern neo-ivory & obsidian)
+ * 4. 'slate'   (Cool blue-grey stone)
+ * 5. 'forest'  (Deep club green)
+ * 6. 'crimson' (Oxblood red)
+ *
+ * Every set after 'lichess' is a palette variant of the same CBurnett
+ * geometry (see styleVariant): a pale fill + dark stroke for White and a
+ * saturated mid-dark fill + near-black stroke + pale detail accents for
+ * Black, so both armies stay readable on light and dark squares of any
+ * board theme.
  */
+
+export const PIECE_SETS = [
+  { id: 'lichess', label: 'Classic' },
+  { id: 'staunty', label: 'Walnut' },
+  { id: 'ivory', label: 'Ivory' },
+  { id: 'slate', label: 'Slate' },
+  { id: 'forest', label: 'Forest' },
+  { id: 'crimson', label: 'Crimson' },
+];
 
 const SETS = {
   lichess: {
@@ -22,36 +40,55 @@ const SETS = {
   },
 };
 
-// Staunty & Ivory reuse clean geometric styling with distinct palettes/bevels
+// Palette variants reuse the Classic geometry with distinct fills/strokes.
+// White: pale fill + dark stroke (reads on light squares via the stroke,
+// on dark squares via the fill). Black: saturated mid-dark fill + near-black
+// stroke + pale accents (reads on dark squares via fill/accent contrast).
+// `wWidth`/`bWidth` optionally retune the outline weight; `bEye` recolours
+// the black knight's eye (left as-is for the original Walnut/Ivory sets).
+const PALETTES = {
+  staunty: {
+    wFill: '#fef9ef', wStroke: '#2c1f16', wWidth: '1.9',
+    bFill: '#3b2b20', bStroke: '#140e0a', bAccent: '#d6bfa9', bAccent2: '#e7d5c3',
+  },
+  ivory: {
+    wFill: '#f5f0e1', wStroke: '#3f3b36', wWidth: '1.35',
+    bFill: '#1e293b', bStroke: '#020617', bAccent: '#94a3b8', bAccent2: '#cbd5e1',
+  },
+  slate: {
+    wFill: '#e9eef4', wStroke: '#334155', wWidth: '1.7',
+    bFill: '#475569', bStroke: '#0f172a', bAccent: '#c3cedb', bAccent2: '#dde5ee', bEye: '#dde5ee',
+  },
+  forest: {
+    wFill: '#eef3e2', wStroke: '#2f4a2a', wWidth: '1.7',
+    bFill: '#27603f', bStroke: '#0d2417', bAccent: '#a9cfa0', bAccent2: '#cfe6c4', bEye: '#cfe6c4',
+  },
+  crimson: {
+    wFill: '#f8e9e6', wStroke: '#6d1f24', wWidth: '1.7',
+    bFill: '#8c2b23', bStroke: '#2a0a10', bAccent: '#eeb3a8', bAccent2: '#f7d3cc', bEye: '#f7d3cc',
+  },
+};
+
 function styleVariant(baseKey, setName) {
   const raw = SETS.lichess[baseKey];
-  if (setName === 'staunty') {
-    if (baseKey.startsWith('w')) {
-      return raw
-        .replaceAll('#ffffff', '#fef9ef')
-        .replaceAll('#18181b', '#2c1f16')
-        .replace('stroke-width="1.6"', 'stroke-width="1.9"');
+  const palette = PALETTES[setName];
+  if (!raw || !palette) return raw;
+  if (baseKey.startsWith('w')) {
+    let out = raw
+      .replaceAll('#ffffff', palette.wFill)
+      .replaceAll('#18181b', palette.wStroke);
+    if (palette.wWidth) {
+      out = out.replace('stroke-width="1.6"', `stroke-width="${palette.wWidth}"`);
     }
-    return raw
-      .replaceAll('#27272a', '#3b2b20')
-      .replaceAll('#09090b', '#140e0a')
-      .replaceAll('#a1a1aa', '#d6bfa9')
-      .replaceAll('#d4d4d8', '#e7d5c3');
+    return out;
   }
-  if (setName === 'ivory') {
-    if (baseKey.startsWith('w')) {
-      return raw
-        .replaceAll('#ffffff', '#f5f0e1')
-        .replaceAll('#18181b', '#3f3b36')
-        .replace('stroke-width="1.6"', 'stroke-width="1.35"');
-    }
-    return raw
-      .replaceAll('#27272a', '#1e293b')
-      .replaceAll('#09090b', '#020617')
-      .replaceAll('#a1a1aa', '#94a3b8')
-      .replaceAll('#d4d4d8', '#cbd5e1');
-  }
-  return raw;
+  let out = raw
+    .replaceAll('#27272a', palette.bFill)
+    .replaceAll('#09090b', palette.bStroke)
+    .replaceAll('#a1a1aa', palette.bAccent)
+    .replaceAll('#d4d4d8', palette.bAccent2);
+  if (palette.bEye) out = out.replaceAll('#e4e4e7', palette.bEye);
+  return out;
 }
 
 export function getPieceSvgMarkup(color, type, setName = 'lichess') {

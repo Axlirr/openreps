@@ -13,22 +13,43 @@ import {
   resetCourseProgress,
   exportAllData,
   importAllData,
-} from '../core/storage.js';
-import { getDepthCounts } from '../data/courses.js';
-import { getPieceSvgMarkup } from '../data/pieces.js';
+} from '../core/storage.js?v=20261228-chessrank1';
+import { getDepthCounts } from '../data/courses.js?v=20261228-chessrank1';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank1';
 
+// Swatch squares approximate each board theme (real square colours live in
+// tokens.css); these literals are swatch data, not UI colours.
 const BOARD_THEMES = [
-  { id: 'default', label: 'Walnut', light: '#ecdab9', dark: '#b88f64' },
-  { id: 'brown', label: 'Classic', light: '#efd9b5', dark: '#b58864' },
-  { id: 'green', label: 'Emerald', light: '#e6f0dc', dark: '#5d8f61' },
-  { id: 'blue', label: 'Arctic', light: '#dceaf7', dark: '#6b93b8' },
-  { id: 'dark-blue', label: 'Indigo', light: '#e3e4d0', dark: '#46698c' },
+  { id: 'default', label: 'Club', light: '#ece3cb', dark: '#5c7355' },
+  { id: 'brown', label: 'Brown', light: '#efd9b5', dark: '#a97c50' },
+  { id: 'green', label: 'Green', light: '#e9ecd8', dark: '#4f7a52' },
+  { id: 'blue', label: 'Blue', light: '#e2e8e4', dark: '#5b7a94' },
+  { id: 'dark-blue', label: 'Dark blue', light: '#e6e4d2', dark: '#3f5c78' },
+  { id: 'grey', label: 'Grey', light: '#e8e8e8', dark: '#8a8f98' },
+  { id: 'purple', label: 'Purple', light: '#e9e2f2', dark: '#7a5fa8' },
+  { id: 'coral', label: 'Coral', light: '#f7e3d3', dark: '#d97b5f' },
+  { id: 'teal', label: 'Teal', light: '#dceeed', dark: '#3f7d7a' },
+  { id: 'walnut', label: 'Walnut', light: '#e8d3ae', dark: '#7a5230' },
+  { id: 'ice', label: 'Ice', light: '#eef4f8', dark: '#9fc3d9' },
+  { id: 'rose', label: 'Rose', light: '#f6e3e0', dark: '#b76e79' },
 ];
 
 const PIECE_SETS = [
-  { id: 'lichess', label: 'Lichess' },
-  { id: 'staunty', label: 'Staunty' },
+  { id: 'lichess', label: 'Classic' },
+  { id: 'staunty', label: 'Walnut' },
   { id: 'ivory', label: 'Ivory' },
+  { id: 'slate', label: 'Slate' },
+  { id: 'forest', label: 'Forest' },
+  { id: 'crimson', label: 'Crimson' },
+];
+
+const ACCENTS = [
+  { id: 'green', label: 'Green' },
+  { id: 'blue', label: 'Blue' },
+  { id: 'teal', label: 'Teal' },
+  { id: 'amber', label: 'Amber' },
+  { id: 'rose', label: 'Rose' },
+  { id: 'violet', label: 'Violet' },
 ];
 
 const AVATARS = ['♞', '♜', '♝', '♟', '♛', '♚'];
@@ -58,10 +79,10 @@ function escapeHtml(str) {
    ========================================================================== */
 
 const TOAST_ICONS = {
-  info: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#2c6a4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>`,
-  success: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#2c7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
-  warning: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#96690f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
-  error: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#a03a30" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>`,
+  info: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--accent-strong, var(--accent))" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+  success: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--good)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+  warning: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--warn)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+  error: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--bad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>`,
 };
 
 export function showToast(message, type = 'info') {
@@ -338,6 +359,30 @@ export function openSettingsModal({
           <!-- Column 2: Looks -->
           <div style="display:flex;flex-direction:column;gap:14px;">
             <section class="settings-section">
+              <div class="settings-section-title"> Appearance</div>
+
+              <div class="setting-row-stack">
+                <span class="setting-label">Theme</span>
+                <div class="segmented" data-setting-seg="theme">
+                  <button type="button" class="seg-btn ${s.theme === 'light' ? 'active' : ''}" data-val="light">Light</button>
+                  <button type="button" class="seg-btn ${(s.theme || 'dark') === 'dark' ? 'active' : ''}" data-val="dark">Dark</button>
+                  <button type="button" class="seg-btn ${s.theme === 'system' ? 'active' : ''}" data-val="system">System</button>
+                </div>
+              </div>
+
+              <div class="setting-row-stack">
+                <span class="setting-label">Accent colour</span>
+                <div class="segmented" data-setting-seg="accent">
+                  ${ACCENTS.map(
+                    (a) => `
+                    <button type="button" class="seg-btn ${(s.accent || 'green') === a.id ? 'active' : ''}" data-val="${a.id}">${a.label}</button>
+                  `
+                  ).join('')}
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section">
               <div class="settings-section-title"> Looks &amp; Geometry</div>
 
               <div class="setting-row-stack">
@@ -423,6 +468,7 @@ export function openSettingsModal({
       </div>
 
       <div class="modal-footer">
+        <a class="btn btn-soft btn-sm" href="#/settings" id="settings-open-all">Open all settings</a>
         <button type="button" class="btn btn-primary btn-sm" data-modal-close>Done</button>
       </div>
     </div>
@@ -477,6 +523,11 @@ export function openSettingsModal({
           notify();
         }
       });
+    });
+
+    // Full settings page (close first so the modal does not cover it)
+    panel.querySelector('#settings-open-all')?.addEventListener('click', () => {
+      closeModal();
     });
 
     // Action buttons
@@ -778,7 +829,7 @@ export function openProfileModal() {
 
         <div class="portability-box">
           <div>
-            <div class="setting-label" style="color: var(--cyan-light);"> Data Portability &amp; Backup</div>
+            <div class="setting-label" style="color: var(--accent);"> Data Portability &amp; Backup</div>
             <div class="setting-hint">Export all FSRS schedules, streaks, Elo history, and custom courses as JSON, or restore on any device.</div>
           </div>
           <div class="portability-actions">
