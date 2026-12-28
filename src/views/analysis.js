@@ -8,17 +8,23 @@
  * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank2';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank2';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank2';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank2';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank2';
-import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank2';
-import { Sound } from '../core/sound.js?v=20261228-chessrank2';
-import { navigate } from '../core/router.js?v=20261228-chessrank2';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank2';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank2';
-import { showToast } from '../components/modals.js?v=20261228-chessrank2';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank3';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank3';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank3';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank3';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank3';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank3';
+import { Sound } from '../core/sound.js?v=20261228-chessrank3';
+import { navigate } from '../core/router.js?v=20261228-chessrank3';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank3';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank3';
+import { showToast } from '../components/modals.js?v=20261228-chessrank3';
+import { getSavedGame, saveGameReview } from '../core/games-store.js?v=20261228-chessrank3';
+import {
+  reviewDataFromStored,
+  storedReviewFromData,
+  currentEnginePreset,
+} from '../core/review-runner.js?v=20261228-chessrank3';
 
 const SAMPLE_GAMES = [
   {
@@ -141,13 +147,16 @@ function ensureStyles() {
     .an-graph-wrap { background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; padding: 8px; }
     .an-graph-svg { width: 100%; height: 124px; display: block; cursor: pointer; }
 
-    .an-qual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 7px; background: color-mix(in srgb, var(--fg) 3%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 6%, transparent); font-size: 11.5px; }
+    .an-qual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px; margin-top: 8px; }
+    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; white-space: nowrap; padding: 5px 8px; border-radius: 7px; background: color-mix(in srgb, var(--fg) 3%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 6%, transparent); font-size: 11.5px; }
 
     .an-mistake-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
     .an-mistake-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: color-mix(in srgb, var(--fg) 3%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); cursor: pointer; text-align: left; width: 100%; color: inherit; font-family: inherit; }
     .an-mistake-item:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
     .an-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .an-saved-meta { font-size: 13px; color: var(--fg-muted); margin-top: 4px; line-height: 1.55; overflow-wrap: anywhere; }
+    .an-saved-meta a { color: var(--accent); font-weight: 800; }
+    .an-review-note { font-size: 12.5px; color: var(--fg-muted); line-height: 1.55; margin: 0; overflow-wrap: anywhere; }
   `;
   document.head.appendChild(style);
 }
@@ -157,7 +166,8 @@ function escapeHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function parseMoveEvent(a, b, c) {
@@ -194,6 +204,52 @@ function computeAccuracy(cpls) {
   const avg = capped.reduce((a, b) => a + b, 0) / capped.length;
   const acc = 103.1668 * Math.exp(-0.004 * avg) - 3.1669;
   return Math.max(5, Math.min(100, Math.round(acc * 10) / 10));
+}
+
+function presetLabel(preset) {
+  let raw = '';
+  if (typeof preset === 'string') raw = preset;
+  else if (preset && typeof preset === 'object') raw = preset.label || preset.name || preset.id || '';
+  raw = String(raw || '').trim();
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : '';
+}
+
+function savedGameDateLabel(game) {
+  const ts = Number(game?.dateTs);
+  const ms = Number.isFinite(ts) && ts > 0 ? (ts < 1e12 ? ts * 1000 : ts) : Date.parse(game?.date || '');
+  if (!Number.isFinite(ms)) return game?.date ? String(game.date) : '';
+  return new Date(ms).toLocaleDateString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
+}
+
+function savedTimeControlLabel(game) {
+  const tc = String(game?.timeControl ?? '').trim();
+  const klass = String(game?.timeClass ?? '').trim();
+  const klassLabel = klass ? klass.charAt(0).toUpperCase() + klass.slice(1) : '';
+  if (!tc) return klassLabel;
+  if (/[a-z]/i.test(tc)) return tc; // already a label, e.g. "Blitz 5+3"
+  const daily = tc.match(/^1\/(\d+)$/);
+  if (daily) return 'Daily';
+  const base = tc.match(/^(\d+)\+(\d+)$/);
+  if (base) {
+    const first = Number(base[1]);
+    const minutes = first > 60 ? Math.round(first / 60) : first;
+    const label = `${minutes}+${base[2]}`;
+    return klassLabel ? `${klassLabel} ${label}` : label;
+  }
+  return klassLabel ? `${klassLabel} ${tc}` : tc;
+}
+
+function reviewedDateLabel(review) {
+  const ts = Number(review?.reviewedAt);
+  const ms = Number.isFinite(ts) && ts > 0
+    ? (ts < 1e12 ? ts * 1000 : ts)
+    : Date.parse(review?.reviewedAt || '');
+  if (!Number.isFinite(ms)) return '';
+  return new Date(ms).toLocaleDateString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
 }
 
 function renderCapturedHtml(chess, sideColor) {
@@ -312,6 +368,7 @@ export function renderAnalysis(containerEl, route) {
 
   function loadParsedLinesIntoTree(linesArr) {
     if (!linesArr || !linesArr.length) return;
+    detachSavedGame();
     initTree(linesArr[0].fen || START_FEN);
     if (linesArr[0].notes?.[-1]) {
       rootNode.comment = linesArr[0].notes[-1];
@@ -354,6 +411,19 @@ export function renderAnalysis(containerEl, route) {
   let reviewTotal = 0;
   let reviewData = null; // { evals: number[], moves: [...], whiteAcc, blackAcc, counts }
 
+  // Saved game from My games (#/analysis?game=<id>&tab=review). When set,
+  // a finished review is persisted back to the store. Editing the mainline
+  // (or loading something else) detaches it: the stored review is never
+  // overwritten by a changed game.
+  let savedGame = null;
+  let savedGameId = null;
+  let savedReviewMeta = null; // stored review { whiteAcc, blackAcc, counts, reviewedAt, preset, ... }
+  let savedGameDetached = false;
+
+  function detachSavedGame() {
+    if (savedGameId) savedGameDetached = true;
+  }
+
   // Multi-game PGN studio state
   let importedGames = [];
 
@@ -365,6 +435,7 @@ export function renderAnalysis(containerEl, route) {
     // Try FEN first
     const fenTest = new Chess();
     if (text.split('/').length === 8 && fenTest.load(text)) {
+      detachSavedGame();
       initTree(fenTest.fen());
       reviewData = null;
       importedGames = [];
@@ -375,6 +446,7 @@ export function renderAnalysis(containerEl, route) {
     // Try PGN (preserving all variations & move comments!)
     const parsed = parsePgnGames(text);
     if (parsed.length && parsed[0].lines.length) {
+      detachSavedGame();
       importedGames = parsed;
       loadParsedLinesIntoTree(parsed[0].lines);
       const mainLen = getMainlineNodes().length;
@@ -401,6 +473,7 @@ export function renderAnalysis(containerEl, route) {
       built.push(mv);
     }
     if (built.length) {
+      detachSavedGame();
       initTree(START_FEN);
       let cursor = rootNode;
       for (const mv of built) cursor = addMoveChild(cursor, mv);
@@ -417,7 +490,32 @@ export function renderAnalysis(containerEl, route) {
   const qFen = route?.params?.get('fen');
   const qPgn = route?.params?.get('pgn');
   const qMoves = route?.params?.get('moves');
-  if (qFen) {
+  const qGameId = route?.params?.get('game');
+  const qTab = route?.params?.get('tab');
+  if (qGameId) {
+    let game = null;
+    try { game = getSavedGame(qGameId); } catch { game = null; }
+    if (game) {
+      const loaded = game.pgn ? loadPositionFromText(game.pgn, { silent: true }) : false;
+      savedGame = game;
+      savedGameId = game.id;
+      savedReviewMeta = game.review || null;
+      orientation = game.userColor === 'b' ? 'b' : 'w';
+      activeTab = ['engine', 'review', 'studio'].includes(qTab) ? qTab : 'review';
+      if (savedReviewMeta) {
+        try {
+          reviewData = reviewDataFromStored(savedReviewMeta, getMainlineNodes()) || null;
+        } catch {
+          reviewData = null;
+        }
+      }
+      if (!loaded) {
+        showToast('That saved game has no moves we could load. You can still use the board.', 'error');
+      }
+    } else {
+      showToast('That saved game could not be found on this device.', 'error');
+    }
+  } else if (qFen) {
     loadPositionFromText(qFen, { silent: true });
   } else if (qPgn) {
     loadPositionFromText(qPgn, { silent: true });
@@ -482,12 +580,39 @@ export function renderAnalysis(containerEl, route) {
   }
 
   // Render Shell
+  const savedHeaderHtml = (() => {
+    if (!savedGame) return null;
+    const g = savedGame;
+    const white = `${g.white || 'White'}${g.whiteRating ? ` (${g.whiteRating})` : ''}`;
+    const black = `${g.black || 'Black'}${g.blackRating ? ` (${g.blackRating})` : ''}`;
+    const outcomeText = g.outcome === 'win' ? 'You won'
+      : g.outcome === 'loss' ? 'You lost'
+      : g.outcome === 'draw' ? 'Draw' : '';
+    const opening = [g.openingEco, g.openingName].filter(Boolean).join(' ');
+    const metaParts = [
+      g.result && g.result !== '*' ? g.result : '',
+      outcomeText,
+      opening,
+      savedTimeControlLabel(g),
+      savedGameDateLabel(g),
+    ].filter(Boolean).map(escapeHtml);
+    const originalLink = typeof g.url === 'string' && /^https:\/\//.test(g.url)
+      ? ` · <a href="${escapeHtml(g.url)}" target="_blank" rel="noopener">View original game</a>`
+      : '';
+    return `
+          <a class="page-back" href="#/games">&larr; Back to My games</a>
+          <h1 style="margin:6px 0 0;font-size:26px;font-weight:900;overflow-wrap:anywhere;">${escapeHtml(white)} vs ${escapeHtml(black)}</h1>
+          <div class="an-saved-meta">${metaParts.join(' · ')}${originalLink}</div>
+          <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Step through the game, check the review, or try your own sidelines — the saved game stays as it was.</div>`;
+  })();
+
   containerEl.innerHTML = `
     <div class="an-page">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div>
+        <div style="min-width:0;">
+          ${savedHeaderHtml || `
           <a class="page-back" href="#/more">&larr; Back to More</a><h1 style="margin:6px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
-          <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Move pieces on the board. The computer shows the best move. Sidelines branch automatically without erasing the mainline.</div>
+          <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Move pieces on the board. The computer shows the best move. Sidelines branch automatically without erasing the mainline.</div>`}
         </div>
         <div class="an-row-actions">
           <span class="an-meta-pill" id="an-turn-pill">White to move</span>
@@ -526,9 +651,9 @@ export function renderAnalysis(containerEl, route) {
         <!-- Right Panel: 3 Crisp Tabs -->
         <div class="an-panel">
           <div class="an-tabs" role="tablist">
-            <button class="an-tab active" data-tab="engine" role="tab" aria-selected="true">Best moves</button>
-            <button class="an-tab" data-tab="review" role="tab" aria-selected="false">Check a whole game</button>
-            <button class="an-tab" data-tab="studio" role="tab" aria-selected="false">Paste a game</button>
+            <button class="an-tab${activeTab === 'engine' ? ' active' : ''}" data-tab="engine" role="tab" aria-selected="${activeTab === 'engine'}">Best moves</button>
+            <button class="an-tab${activeTab === 'review' ? ' active' : ''}" data-tab="review" role="tab" aria-selected="${activeTab === 'review'}">Check a whole game</button>
+            <button class="an-tab${activeTab === 'studio' ? ' active' : ''}" data-tab="studio" role="tab" aria-selected="${activeTab === 'studio'}">Paste a game</button>
           </div>
           <div class="an-tab-body" id="an-tab-body"></div>
         </div>
@@ -567,6 +692,7 @@ export function renderAnalysis(containerEl, route) {
       currentNode = addMoveChild(currentNode, played);
       if (isAppendingMainline) {
         reviewData = null;
+        detachSavedGame();
       }
       playMoveSfx(played, g);
       onPositionChanged({ immediate: true, moveListDirty: true });
@@ -689,7 +815,10 @@ export function renderAnalysis(containerEl, route) {
     if (!played) return;
     const isAppendingMainline = isOnMainline(currentNode) && currentNode.children.length === 0;
     currentNode = addMoveChild(currentNode, played);
-    if (isAppendingMainline) reviewData = null;
+    if (isAppendingMainline) {
+      reviewData = null;
+      detachSavedGame();
+    }
     playMoveSfx(played, g);
     onPositionChanged({ immediate: true, moveListDirty: true });
   }
@@ -1206,7 +1335,32 @@ export function renderAnalysis(containerEl, route) {
     };
 
     Sound.complete();
-    showToast('Game Review complete!', 'success');
+    if (savedGameId && !savedGameDetached) {
+      let savedOk = false;
+      let saveError = '';
+      try {
+        const stored = storedReviewFromData(reviewData, currentEnginePreset());
+        if (!stored) throw new Error('that review data is invalid');
+        const result = saveGameReview(savedGameId, stored);
+        savedOk = !!result?.ok;
+        if (savedOk) {
+          savedReviewMeta = result.game?.review || stored;
+          if (savedGame) savedGame.review = savedReviewMeta;
+        } else {
+          saveError = result?.error?.message || result?.error || 'storage is full';
+        }
+      } catch (err) {
+        saveError = err?.message || String(err);
+      }
+      showToast(
+        savedOk
+          ? 'Game Review complete! Saved to My games.'
+          : `Game Review complete, but saving it failed: ${saveError}`,
+        savedOk ? 'success' : 'error'
+      );
+    } else {
+      showToast('Game Review complete!', 'success');
+    }
     syncBoardDisplay();
     renderActiveTab();
   }
@@ -1357,6 +1511,11 @@ export function renderAnalysis(containerEl, route) {
       tabBodyEl.querySelector('#an-rev-cancel')?.addEventListener('click', () => {
         reviewSeq++;
         reviewRunning = false;
+        if (!reviewData && savedReviewMeta && !savedGameDetached) {
+          try {
+            reviewData = reviewDataFromStored(savedReviewMeta, getMainlineNodes()) || null;
+          } catch { reviewData = null; }
+        }
         renderActiveTab();
       });
       return;
@@ -1370,6 +1529,11 @@ export function renderAnalysis(containerEl, route) {
           <p style="font-size:13px;color:var(--fg-muted);margin:0 auto 14px;max-width:360px;line-height:1.5;">
             Walk every move with our in-browser PeSTO engine to compute White &amp; Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
           </p>
+          ${savedGame && !savedGameDetached ? `
+          <p class="an-review-note" style="margin:0 auto 14px;max-width:360px;">
+            Accuracy is an estimate from the built-in engine. The result is saved
+            with this game in My games.
+          </p>` : ''}
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
             <button class="an-btn primary" id="an-start-review" ${mainLen ? '' : 'disabled'}>
                Review Game (${mainLen} plies)
@@ -1405,14 +1569,25 @@ export function renderAnalysis(containerEl, route) {
 
     const curMoveReview = currentNode.ply > 0 && isOnMainline(currentNode) ? reviewData.moves[currentNode.ply - 1] : null;
 
+    const reviewedOn = savedReviewMeta ? reviewedDateLabel(savedReviewMeta) : '';
+    const reviewedPreset = savedReviewMeta ? presetLabel(savedReviewMeta.preset) : '';
+    const savedReviewNote = savedGame && !savedGameDetached
+      ? `<p class="an-review-note">${[
+          reviewedOn ? `Reviewed ${escapeHtml(reviewedOn)}` : '',
+          reviewedPreset ? `${escapeHtml(reviewedPreset)} preset` : '',
+          'Accuracy is an estimate from the built-in engine.',
+        ].filter(Boolean).join(' · ')}</p>`
+      : '';
+
     tabBodyEl.innerHTML = `
+      ${savedReviewNote}
       <div class="an-acc-grid">
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:var(--fg);">${reviewData.whiteAcc !== null ? `${reviewData.whiteAcc}%` : '—'}</div>
+          <div class="an-acc-val" style="color:var(--fg);">${reviewData.whiteAcc !== null && reviewData.whiteAcc !== undefined ? `${escapeHtml(reviewData.whiteAcc)}%` : '—'}</div>
           <div class="an-acc-sub"> White Accuracy</div>
         </div>
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:var(--accent);">${reviewData.blackAcc !== null ? `${reviewData.blackAcc}%` : '—'}</div>
+          <div class="an-acc-val" style="color:var(--accent);">${reviewData.blackAcc !== null && reviewData.blackAcc !== undefined ? `${escapeHtml(reviewData.blackAcc)}%` : '—'}</div>
           <div class="an-acc-sub"> Black Accuracy</div>
         </div>
       </div>
@@ -1437,7 +1612,7 @@ export function renderAnalysis(containerEl, route) {
       <div class="an-card">
         <div class="an-card-head" style="margin-bottom:4px;">
           <div class="an-card-title">Move Quality Breakdown (W / B)</div>
-          <button class="an-btn sm" id="an-rerun-review">↻ Re-run</button>
+          <button class="an-btn sm" id="an-rerun-review">${savedGame && !savedGameDetached ? 'Review again' : '↻ Re-run'}</button>
         </div>
         <div class="an-qual-grid">
           ${qualDefs
@@ -1445,7 +1620,7 @@ export function renderAnalysis(containerEl, route) {
               (q) => `
             <div class="an-qual-pill">
               <span style="color:${q.color};font-weight:800;">${q.symbol} ${q.label}</span>
-              <span class="an-mono" style="font-weight:700;">${reviewData.counts.w[q.key] || 0} / ${reviewData.counts.b[q.key] || 0}</span>
+              <span class="an-mono" style="font-weight:700;">${reviewData.counts?.w?.[q.key] || 0} / ${reviewData.counts?.b?.[q.key] || 0}</span>
             </div>
           `
             )
@@ -1700,6 +1875,7 @@ export function renderAnalysis(containerEl, route) {
   containerEl.querySelector('#an-nav-end')?.addEventListener('click', jumpToLineEnd);
   containerEl.querySelector('#an-btn-flip')?.addEventListener('click', flipBoard);
   containerEl.querySelector('#an-btn-reset')?.addEventListener('click', () => {
+    detachSavedGame();
     initTree(START_FEN);
     reviewData = null;
     reviewSeq++;

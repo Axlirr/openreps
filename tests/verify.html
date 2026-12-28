@@ -26,6 +26,12 @@
     import { VERIFIED_PUZZLES } from '../src/data/puzzles.js';
     import { ENDGAMES } from '../src/data/endgames.js';
     import { MODEL_GAMES } from '../src/data/model-games.js';
+    import {
+      setGamesStorageForTests, resetGamesCacheForTests, gamesFromPgnText,
+      addSavedGames, listSavedGames, saveGameReview, savedGamesCounts,
+      exportSavedGames, importSavedGames, MAX_SAVED_GAMES,
+    } from '../src/core/games-store.js';
+    import { storedReviewFromData, reviewDataFromStored } from '../src/core/review-runner.js';
 
     const logEl = document.getElementById('log');
     const summaryEl = document.getElementById('summary');
@@ -191,6 +197,83 @@
     const operaFinal = eng.analyze(gOpera.fen(), { maxDepth: 2, timeLimitMs: 200, multiPv: 1 });
     assert(operaFinal.evalCp > 0 && operaFinal.mateIn === 0 && evalToWhitePercent(operaFinal.evalCp, operaFinal.mateIn) === 96,
       `Opera Game final checkmate shows White winning 96% (evalCp=${operaFinal.evalCp}, mateIn=${operaFinal.mateIn})`);
+
+
+    // 9. Saved Games Store (Phase 2): dedupe, cap/prune, review round-trip, PGN split
+    {
+      const mem = new Map();
+      setGamesStorageForTests({
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+        removeItem: (k) => mem.delete(k),
+      });
+      resetGamesCacheForTests();
+      const multiPgn = [
+        '[Event "A"]\n[White "Me"]\n[Black "Opp One"]\n[WhiteElo "1500"]\n[BlackElo "1400"]\n[Result "1-0"]\n[ECO "C50"]\n[Opening "Italian Game"]\n[TimeControl "600+5"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 1-0',
+        '[Event "B"]\n[White "Opp Two"]\n[Black "Me"]\n[Result "1-0"]\n[TimeControl "180"]\n\n1. d4 d5 2. c4 e6 1-0',
+      ].join('\n\n');
+      const parsedGames = gamesFromPgnText(multiPgn, { username: 'Me' });
+      assert(parsedGames.length === 2, `PGN split finds 2 games (got ${parsedGames.length})`);
+      assert(parsedGames[0].outcome === 'win' && parsedGames[1].outcome === 'loss',
+        'PGN outcomes are relative to the username colour');
+      const add1 = addSavedGames(parsedGames);
+      const add2 = addSavedGames(parsedGames);
+      assert(add1.added === 2 && add2.added === 0 && add2.updated === 2 && listSavedGames().length === 2,
+        `Saved games dedupe on re-import (added ${add1.added}, then updated ${add2.updated})`);
+
+      const stored = storedReviewFromData({
+        evals: [0, 30, 10, 40, 20, 50, 25],
+        moves: [
+          { san: 'e4', bestSan: 'e4', bestUci: 'e2e4', bestPv: ['e4'], classification: { key: 'best', cpl: 0 } },
+          { san: 'e5', bestSan: 'e5', bestUci: 'e7e5', bestPv: ['e5'], classification: { key: 'best', cpl: 0 } },
+          { san: 'Nf3', bestSan: 'Nf3', bestUci: 'g1f3', bestPv: ['Nf3'], classification: { key: 'good', cpl: 20 } },
+          { san: 'Nc6', bestSan: 'Nf6', bestUci: 'g8f6', bestPv: ['Nf6'], classification: { key: 'inaccuracy', cpl: 60 } },
+          { san: 'Bc4', bestSan: 'Bc4', bestUci: 'f1c4', bestPv: ['Bc4'], classification: { key: 'best', cpl: 0 } },
+          { san: 'Bc5', bestSan: 'Bc5', bestUci: 'f8c5', bestPv: ['Bc5'], classification: { key: 'good', cpl: 25 } },
+        ],
+        whiteAcc: 91.2, blackAcc: 84.5,
+        counts: { w: { best: 2, good: 1 }, b: { best: 1, good: 1, inaccuracy: 1 } },
+      }, 'balanced');
+      const target = listSavedGames().find((g) => g.black === 'Opp One');
+      const saveRes = saveGameReview(target.id, stored);
+      const countsAfter = savedGamesCounts();
+      assert(saveRes.ok && countsAfter.reviewed === 1 && countsAfter.total === 2,
+        'Review summary saves and counts update');
+      const rehydrated = reviewDataFromStored(
+        listSavedGames().find((g) => g.id === target.id).review,
+        [
+          { san: 'e4', from: 'e2', to: 'e4', uci: 'e2e4', color: 'w' },
+          { san: 'e5', from: 'e7', to: 'e5', uci: 'e7e5', color: 'b' },
+          { san: 'Nf3', from: 'g1', to: 'f3', uci: 'g1f3', color: 'w' },
+          { san: 'Nc6', from: 'b8', to: 'c6', uci: 'b8c6', color: 'b' },
+          { san: 'Bc4', from: 'f1', to: 'c4', uci: 'f1c4', color: 'w' },
+          { san: 'Bc5', from: 'f8', to: 'c5', uci: 'f8c5', color: 'b' },
+        ]);
+      assert(!!rehydrated && rehydrated.whiteAcc === 91.2 && rehydrated.moves[3].classification.key === 'inaccuracy'
+        && rehydrated.counts.b.inaccuracy === 1,
+        'Stored review rehydrates with grades and counts intact');
+      const exported = exportSavedGames();
+      const reimport = importSavedGames(exported);
+      assert(reimport.added === 0 && listSavedGames().length === 2, 'Backup export/import merges without duplicates');
+
+      // Cap: fill past MAX, oldest unreviewed pruned first, reviewed kept
+      const filler = [];
+      for (let i = 0; i < MAX_SAVED_GAMES; i++) {
+        filler.push({
+          id: `pgn:filler-${i}`, source: 'pgn', white: 'Me', black: `Filler ${i}`,
+          result: '1-0', userColor: 'w', outcome: 'win',
+          dateTs: 1000000 + i, pgn: '1. e4 e5 1-0',
+        });
+      }
+      const capRes = addSavedGames(filler);
+      const afterCap = listSavedGames();
+      assert(afterCap.length === MAX_SAVED_GAMES && capRes.pruned >= 2,
+        `Saved games cap at ${MAX_SAVED_GAMES} with pruning (pruned ${capRes.pruned})`);
+      assert(afterCap.some((g) => g.id === target.id && g.review),
+        'Reviewed games survive cap pruning ahead of unreviewed ones');
+      setGamesStorageForTests(null);
+      resetGamesCacheForTests();
+    }
 
     window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };
     summaryEl.innerHTML = failed === 0

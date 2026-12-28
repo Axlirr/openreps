@@ -10,64 +10,84 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js?v=20261228-chessrank2';
-import { openProfileModal } from '../components/modals.js?v=20261228-chessrank2';
+} from '../core/storage.js?v=20261228-chessrank3';
+import { openProfileModal } from '../components/modals.js?v=20261228-chessrank3';
+import { savedGamesCounts } from '../core/games-store.js?v=20261228-chessrank3';
 
 const STYLE_ID = 'or-view-more-css';
 
 // Note on "Blunder puzzles": the trainer forces global review (#/review)
 // into practice mode and ignores ?mode= there, so this row links to Review
 // and says so plainly instead of pretending to open a puzzle mode.
-const ROWS = [
-  {
-    href: '#/opening-review',
-    glyph: '♜',
-    title: 'Game review',
-    line: 'Bring in your chess.com or lichess games and see where the opening went wrong.',
-  },
-  {
-    href: '#/insights',
-    glyph: '♚',
-    title: 'My games report',
-    line: 'Your streaks, best scores, and how much you have learned. Only your own numbers.',
-  },
-  {
-    href: '#/review',
-    glyph: '♟',
-    title: 'Blunder puzzles',
-    line: 'Opens Review: practise the moves you missed until they stick.',
-  },
-  {
-    href: '#/analysis',
-    glyph: '♞',
-    title: 'Analysis board',
-    line: 'Move pieces on a free board. The computer shows the best move.',
-  },
-  {
-    href: '#/tree',
-    glyph: '♝',
-    title: 'Opening tree',
-    line: 'See all the moves in a picture. Find moves you have not learned yet.',
-  },
-  {
-    href: '#/endgames',
-    glyph: '♔',
-    title: 'Endgames',
-    line: 'Practice the end of the game, when few pieces are left.',
-  },
-  {
-    href: '#/openings',
-    glyph: '♗',
-    title: 'Guides',
-    line: 'Read about each opening and see games by great players.',
-  },
-  {
-    href: '#/course-creator/new',
-    glyph: '♛',
-    title: 'Make a course',
-    line: 'Build your own set of moves to learn.',
-  },
-];
+// "My games" and "Game review" both open the saved-games page: one is the
+// import/list door, the other the review door. Counts are real, read from
+// the games store; when nothing is saved yet the line says what to do.
+function buildRows() {
+  let counts = { total: 0, reviewed: 0, unreviewed: 0 };
+  try { counts = savedGamesCounts() || counts; } catch { /* store unavailable */ }
+  const gamesLine = counts.total
+    ? `${counts.total} game${counts.total === 1 ? '' : 's'} saved · ${counts.reviewed} reviewed`
+    : 'Import your chess.com or lichess games and review them here.';
+  const reportLine = counts.reviewed > 0
+    ? `Your streaks, best scores, and how much you have learned · ${counts.reviewed} game${counts.reviewed === 1 ? '' : 's'} reviewed so far.`
+    : 'Your streaks, best scores, and how much you have learned. Only your own numbers.';
+  return [
+    {
+      href: '#/games',
+      glyph: '♟',
+      title: 'My games',
+      line: gamesLine,
+    },
+    {
+      href: '#/games',
+      glyph: '♜',
+      title: 'Game review',
+      line: 'Review your saved games move by move and see your accuracy for each one.',
+    },
+    {
+      href: '#/insights',
+      glyph: '♚',
+      title: 'My games report',
+      line: reportLine,
+    },
+    {
+      href: '#/review',
+      glyph: '♟',
+      title: 'Blunder puzzles',
+      line: 'Opens Review: practise the moves you missed until they stick.',
+    },
+    {
+      href: '#/analysis',
+      glyph: '♞',
+      title: 'Analysis board',
+      line: 'Move pieces on a free board. The computer shows the best move.',
+    },
+    {
+      href: '#/tree',
+      glyph: '♝',
+      title: 'Opening tree',
+      line: 'See all the moves in a picture. Find moves you have not learned yet.',
+    },
+    {
+      href: '#/endgames',
+      glyph: '♔',
+      title: 'Endgames',
+      line: 'Practice the end of the game, when few pieces are left.',
+    },
+    {
+      href: '#/openings',
+      glyph: '♗',
+      title: 'Guides',
+      line: 'Read about each opening and see games by great players.',
+    },
+    {
+      href: '#/course-creator/new',
+      glyph: '♛',
+      title: 'Make a course',
+      line: 'Build your own set of moves to learn.',
+    },
+  ];
+}
 
 const RATING_BRACKETS = ['800', '1200', '1400', '1600', '1800', '2000', '2200', 'Masters'];
 
@@ -147,13 +167,13 @@ export function renderMore(containerEl) {
           </span>
           <span class="more-row-chev" aria-hidden="true">›</span>
         </a>
-        ${ROWS.map(
+        ${buildRows().map(
           (r) => `
           <a class="more-row" href="${r.href}">
             <span class="more-row-glyph" aria-hidden="true">${r.glyph}</span>
             <span class="more-row-text">
-              <span class="more-row-title">${r.title}</span>
-              <span class="more-row-line">${r.line}</span>
+              <span class="more-row-title">${escapeHtml(r.title)}</span>
+              <span class="more-row-line">${escapeHtml(r.line)}</span>
             </span>
             <span class="more-row-chev" aria-hidden="true">›</span>
           </a>`

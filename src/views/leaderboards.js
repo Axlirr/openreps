@@ -10,10 +10,10 @@
  * Colours are design tokens only, so the page follows theme and accent.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261228-chessrank2';
-import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank2';
-import { PERSONAL_BESTS } from '../data/leaderboards.js?v=20261228-chessrank2';
-import { getRetrievability } from '../core/fsrs.js?v=20261228-chessrank2';
+import { getAllCourses } from '../data/courses.js?v=20261228-chessrank3';
+import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank3';
+import { PERSONAL_BESTS } from '../data/leaderboards.js?v=20261228-chessrank3';
+import { getRetrievability } from '../core/fsrs.js?v=20261228-chessrank3';
 import {
   getState,
   getCourseStats,
@@ -21,9 +21,9 @@ import {
   getLastActiveCourseId,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261228-chessrank2';
-import { navigate } from '../core/router.js?v=20261228-chessrank2';
-import { showToast } from '../components/modals.js?v=20261228-chessrank2';
+} from '../core/storage.js?v=20261228-chessrank3';
+import { navigate } from '../core/router.js?v=20261228-chessrank3';
+import { showToast } from '../components/modals.js?v=20261228-chessrank3';
 
 const STYLE_ID = 'or-view-progress-css';
 

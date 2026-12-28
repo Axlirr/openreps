@@ -8,16 +8,16 @@
  * - ManageMy courses (Train, Edit, Export .pgn, Delete)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank2';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank2';
-import { fetchLichessStudyPgn } from '../core/lichess-api.js?v=20261228-chessrank2';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank2';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank2';
-import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank2';
-import { Sound } from '../core/sound.js?v=20261228-chessrank2';
-import { navigate } from '../core/router.js?v=20261228-chessrank2';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank2';
-import { showToast, openModal, closeModal } from '../components/modals.js?v=20261228-chessrank2';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank3';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank3';
+import { fetchLichessStudyPgn } from '../core/lichess-api.js?v=20261228-chessrank3';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank3';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank3';
+import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank3';
+import { Sound } from '../core/sound.js?v=20261228-chessrank3';
+import { navigate } from '../core/router.js?v=20261228-chessrank3';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank3';
+import { showToast, openModal, closeModal } from '../components/modals.js?v=20261228-chessrank3';
 
 const STYLE_ID = 'or-view-course-creator-css';
 

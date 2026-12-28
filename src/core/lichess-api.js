@@ -6,7 +6,7 @@
  * Includes in-memory caching & deterministic graceful fallback when offline.
  */
 
-import { Chess } from './chess.js?v=20261228-chessrank2';
+import { Chess } from './chess.js?v=20261228-chessrank3';
 
 const explorerCache = new Map();
 
@@ -213,85 +213,312 @@ function buildOfflineExplorerFallback(fen, source, error = 'offline') {
 }
 
 /**
- * Fetch recent games for a Chess.com user via public API.
+ * Game importers (Phase 2): fetch recent games with full metadata,
+ * normalized so rows can go straight into games-store addSavedGames()
+ * while keeping the legacy fields opening-review reads
+ * (platform/url/white/black/ratings/userColor/outcome/openingName/date/pgn).
+ *
+ * Both accept either a numeric limit (legacy) or
+ * {limit=50 (cap 200), onProgress({phase,fetched,total}), signal}.
+ * Requests are sequential, 429s back off 1s then 3s (max 2 retries),
+ * and an aborted signal throws an AbortError.
  */
-export async function fetchChessComGames(username, limit = 25) {
-  const clean = username.trim().toLowerCase();
-  if (!clean) throw new Error('Enter a Chess.com username.');
-  const archResp = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(clean)}/games/archives`);
-  if (!archResp.ok) throw new Error(`Chess.com user "${clean}" not found (HTTP ${archResp.status}).`);
-  const { archives = [] } = await archResp.json();
-  if (!archives.length) throw new Error(`No archived games found for "${clean}".`);
 
-  const latestUrl = archives[archives.length - 1];
-  const gamesResp = await fetch(latestUrl);
-  if (!gamesResp.ok) throw new Error('Could not load recent Chess.com games.');
-  const { games = [] } = await gamesResp.json();
+function importOptions(limitOrOpts) {
+  const opts = typeof limitOrOpts === 'number'
+    ? { limit: limitOrOpts }
+    : (limitOrOpts && typeof limitOrOpts === 'object' ? limitOrOpts : {});
+  const rawLimit = Number(opts.limit);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0
+    ? Math.min(200, Math.max(1, Math.floor(rawLimit)))
+    : 50;
+  return {
+    limit,
+    onProgress: typeof opts.onProgress === 'function' ? opts.onProgress : null,
+    signal: opts.signal || null,
+  };
+}
 
-  const recent = games.filter((g) => g.pgn && g.rules === 'chess').slice(-limit).reverse();
-  return recent.map((g) => {
-    const isWhite = (g.white?.username || '').toLowerCase() === clean;
-    const myResult = isWhite ? g.white?.result : g.black?.result;
-    let outcome = 'draw';
-    if (myResult === 'win') outcome = 'win';
-    else if (['checkmated', 'resigned', 'timeout', 'abandoned', 'lose'].includes(myResult)) outcome = 'loss';
+function abortError() {
+  const err = new Error('Import cancelled.');
+  err.name = 'AbortError';
+  return err;
+}
 
-    return {
-      platform: 'chesscom',
-      url: g.url,
-      white: g.white?.username || 'White',
-      black: g.black?.username || 'Black',
-      whiteRating: g.white?.rating || 0,
-      blackRating: g.black?.rating || 0,
-      userColor: isWhite ? 'w' : 'b',
-      outcome,
-      date: g.end_time ? new Date(g.end_time * 1000).toLocaleDateString() : '',
-      pgn: g.pgn,
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw abortError();
+}
+
+function sleepWithSignal(ms, signal) {
+  throwIfAborted(signal);
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError());
     };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener?.('abort', onAbort, { once: true });
   });
 }
 
+/** fetch with 429 backoff (1s, 3s; up to 2 retries), abort-aware. */
+async function fetchWithBackoff(url, { headers, signal, service }) {
+  const delays = [1000, 3000];
+  for (let attempt = 0; ; attempt++) {
+    throwIfAborted(signal);
+    let resp;
+    try {
+      resp = await fetch(url, { headers, signal: signal || undefined });
+    } catch (err) {
+      if (signal?.aborted || err?.name === 'AbortError') throw abortError();
+      throw new Error(`Could not reach ${service}. Check your connection and try again.`);
+    }
+    if (resp.status !== 429 || attempt >= delays.length) return resp;
+    await sleepWithSignal(delays[attempt], signal);
+  }
+}
+
+function outcomeFromResult(result, userColor) {
+  if (!userColor || result === '*') return null;
+  if (result === '1/2-1/2') return 'draw';
+  if (result === '1-0') return userColor === 'w' ? 'win' : 'loss';
+  if (result === '0-1') return userColor === 'b' ? 'win' : 'loss';
+  return null;
+}
+
+function userColorFor(username, white, black) {
+  const clean = username.toLowerCase();
+  if (white.toLowerCase() === clean) return 'w';
+  if (black.toLowerCase() === clean) return 'b';
+  return null;
+}
+
+/** Seconds+increment -> 'Blitz 5+3' style label; daily -> 'Daily'. */
+function clockLabel(baseSec, incrementSec, timeClass) {
+  if (timeClass === 'daily') return 'Daily';
+  if (!Number.isFinite(baseSec) || baseSec <= 0) return '';
+  const mins = baseSec / 60;
+  const minsLabel = Number.isInteger(mins) ? String(mins) : String(Math.round(mins * 10) / 10);
+  const clock = `${minsLabel}+${Math.max(0, Math.round(incrementSec || 0))}`;
+  if (!timeClass) return clock;
+  return `${timeClass[0].toUpperCase()}${timeClass.slice(1)} ${clock}`;
+}
+
+function pgnHeaderValue(pgn, name) {
+  const m = String(pgn || '').match(new RegExp(`^\\[${name}\\s+"([^"]*)"\\]`, 'm'));
+  return m ? m[1].trim() : '';
+}
+
+/** ECOUrl slug -> readable opening name ('Sicilian-Defense-...' -> 'Sicilian Defense ...'). */
+function openingNameFromEcoUrl(ecoUrl) {
+  if (!ecoUrl) return '';
+  const slug = ecoUrl.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() || '';
+  let name;
+  try {
+    name = decodeURIComponent(slug);
+  } catch {
+    name = slug;
+  }
+  return name
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+\d+\.+\S*$/g, '') // trailing move notation, e.g. '6.Bg5'
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const CHESSCOM_DRAW_RESULTS = new Set([
+  'agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient', 'drawn',
+]);
+const CHESSCOM_LOSS_RESULTS = new Set(['checkmated', 'resigned', 'timeout', 'abandoned', 'lose']);
+
+function chessComResult(whiteResult, blackResult) {
+  if (whiteResult === 'win') return '1-0';
+  if (blackResult === 'win') return '0-1';
+  if (CHESSCOM_DRAW_RESULTS.has(whiteResult) || CHESSCOM_DRAW_RESULTS.has(blackResult)) return '1/2-1/2';
+  if (CHESSCOM_LOSS_RESULTS.has(whiteResult)) return '0-1';
+  if (CHESSCOM_LOSS_RESULTS.has(blackResult)) return '1-0';
+  return '*';
+}
+
+function mapChessComGame(g, cleanUsername) {
+  const white = g.white?.username || 'White';
+  const black = g.black?.username || 'Black';
+  const userColor = userColorFor(cleanUsername, white, black);
+  const result = chessComResult(g.white?.result, g.black?.result);
+  const timeClass = ['bullet', 'blitz', 'rapid', 'classical', 'daily'].includes(g.time_class)
+    ? g.time_class
+    : '';
+  const rawControl = typeof g.time_control === 'string' ? g.time_control : '';
+  let timeControl = rawControl;
+  if (timeClass === 'daily' || /^\d+\//.test(rawControl)) {
+    timeControl = 'Daily';
+  } else {
+    const m = rawControl.match(/^(\d+)(?:\+(\d+))?$/);
+    if (m) timeControl = clockLabel(Number(m[1]), Number(m[2] || 0), timeClass) || rawControl;
+  }
+  const dateTs = g.end_time ? g.end_time * 1000 : null;
+  const url = g.url || '';
+  const urlTail = url.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop();
+  const openingName = pgnHeaderValue(g.pgn, 'Opening')
+    || openingNameFromEcoUrl(pgnHeaderValue(g.pgn, 'ECOUrl'));
+
+  return {
+    id: urlTail ? `chesscom:${urlTail}` : undefined,
+    source: 'chesscom',
+    platform: 'chesscom',
+    url,
+    white,
+    black,
+    whiteRating: g.white?.rating || null,
+    blackRating: g.black?.rating || null,
+    whiteRatingDiff: null,
+    blackRatingDiff: null,
+    result,
+    userColor,
+    outcome: outcomeFromResult(result, userColor),
+    username: cleanUsername,
+    dateTs,
+    date: dateTs ? new Date(dateTs).toLocaleDateString() : '',
+    timeControl,
+    timeClass,
+    speed: timeClass,
+    rated: typeof g.rated === 'boolean' ? g.rated : null,
+    openingEco: pgnHeaderValue(g.pgn, 'ECO'),
+    openingName,
+    pgn: g.pgn,
+  };
+}
+
 /**
- * Fetch recent games for a Lichess user via public API.
+ * Fetch recent games for a Chess.com user via public API, walking the
+ * monthly archives newest-first until `limit` games are collected.
  */
-export async function fetchLichessGames(username, limit = 25) {
-  const clean = username.trim();
+export async function fetchChessComGames(username, limitOrOpts = 50) {
+  const clean = String(username || '').trim().toLowerCase();
+  if (!clean) throw new Error('Enter a Chess.com username.');
+  const { limit, onProgress, signal } = importOptions(limitOrOpts);
+  throwIfAborted(signal);
+  onProgress?.({ phase: 'archives', fetched: 0, total: limit });
+
+  const archResp = await fetchWithBackoff(
+    `https://api.chess.com/pub/player/${encodeURIComponent(clean)}/games/archives`,
+    { signal, service: 'Chess.com' },
+  );
+  if (archResp.status === 404) throw new Error(`Chess.com user "${clean}" not found.`);
+  if (!archResp.ok) throw new Error(`Could not load Chess.com games for "${clean}" (HTTP ${archResp.status}).`);
+  const { archives = [] } = await archResp.json().catch(() => ({}));
+  if (!archives.length) throw new Error(`No archived games found for "${clean}".`);
+
+  const collected = [];
+  for (let i = archives.length - 1; i >= 0 && collected.length < limit; i--) {
+    throwIfAborted(signal);
+    if (i < archives.length - 1) await sleepWithSignal(250, signal);
+    const gamesResp = await fetchWithBackoff(archives[i], { signal, service: 'Chess.com' });
+    if (!gamesResp.ok) {
+      throw new Error(`Could not load recent Chess.com games (HTTP ${gamesResp.status}).`);
+    }
+    const { games = [] } = await gamesResp.json().catch(() => ({}));
+    // Archive months are chronological; take newest first.
+    const recentFirst = games.filter((g) => g.pgn && g.rules === 'chess').reverse();
+    for (const g of recentFirst) {
+      if (collected.length >= limit) break;
+      collected.push(mapChessComGame(g, clean));
+    }
+    onProgress?.({ phase: 'games', fetched: collected.length, total: limit });
+  }
+
+  onProgress?.({ phase: 'done', fetched: collected.length, total: limit });
+  return collected;
+}
+
+function mapLichessGame(g, cleanUsername) {
+  const white = g.players?.white?.user?.name
+    || (g.players?.white?.aiLevel != null ? `Stockfish level ${g.players.white.aiLevel}` : 'White');
+  const black = g.players?.black?.user?.name
+    || (g.players?.black?.aiLevel != null ? `Stockfish level ${g.players.black.aiLevel}` : 'Black');
+  const userColor = userColorFor(cleanUsername, white, black);
+
+  let result = '*';
+  if (g.winner === 'white') result = '1-0';
+  else if (g.winner === 'black') result = '0-1';
+  else if (['draw', 'stalemate'].includes(g.status)) result = '1/2-1/2';
+
+  const speed = typeof g.speed === 'string' ? g.speed : '';
+  const timeClass = speed === 'correspondence'
+    ? 'daily'
+    : ['bullet', 'blitz', 'rapid', 'classical', 'daily'].includes(speed) ? speed : '';
+  const timeControl = timeClass === 'daily'
+    ? 'Daily'
+    : clockLabel(g.clock?.initial, g.clock?.increment, timeClass);
+  const dateTs = Number.isFinite(g.createdAt) ? g.createdAt : null;
+
+  return {
+    id: g.id ? `lichess:${g.id}` : undefined,
+    source: 'lichess',
+    platform: 'lichess',
+    url: g.id ? `https://lichess.org/${g.id}` : '',
+    white,
+    black,
+    whiteRating: g.players?.white?.rating || null,
+    blackRating: g.players?.black?.rating || null,
+    whiteRatingDiff: Number.isFinite(g.players?.white?.ratingDiff) ? g.players.white.ratingDiff : null,
+    blackRatingDiff: Number.isFinite(g.players?.black?.ratingDiff) ? g.players.black.ratingDiff : null,
+    result,
+    userColor,
+    outcome: outcomeFromResult(result, userColor),
+    username: cleanUsername,
+    dateTs,
+    date: dateTs ? new Date(dateTs).toLocaleDateString() : '',
+    timeControl,
+    timeClass,
+    speed: speed || timeClass,
+    rated: typeof g.rated === 'boolean' ? g.rated : null,
+    openingEco: g.opening?.eco || '',
+    openingName: g.opening?.name || '',
+    status: g.status || '',
+    perf: typeof g.perf === 'string' ? g.perf : speed,
+    pgn: g.pgn,
+  };
+}
+
+/**
+ * Fetch recent games for a Lichess user via public API (NDJSON export).
+ */
+export async function fetchLichessGames(username, limitOrOpts = 50) {
+  const clean = String(username || '').trim();
   if (!clean) throw new Error('Enter a Lichess username.');
+  const { limit, onProgress, signal } = importOptions(limitOrOpts);
+  throwIfAborted(signal);
+  onProgress?.({ phase: 'games', fetched: 0, total: limit });
+
   const url = `https://lichess.org/api/games/user/${encodeURIComponent(clean)}?max=${limit}&pgnInJson=true&opening=true&perfType=bullet,blitz,rapid,classical`;
-  const resp = await fetch(url, { headers: { Accept: 'application/x-ndjson' } });
-  if (!resp.ok) throw new Error(`Lichess user "${clean}" not found (HTTP ${resp.status}).`);
+  const resp = await fetchWithBackoff(url, {
+    headers: { Accept: 'application/x-ndjson' },
+    signal,
+    service: 'Lichess',
+  });
+  if (resp.status === 404) throw new Error(`Lichess user "${clean}" not found.`);
+  if (!resp.ok) throw new Error(`Could not load Lichess games for "${clean}" (HTTP ${resp.status}).`);
 
   const ndjson = await resp.text();
-  const rows = ndjson
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => JSON.parse(l));
+  throwIfAborted(signal);
+  const rows = [];
+  for (const line of ndjson.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      rows.push(JSON.parse(trimmed));
+    } catch {
+      // Skip a malformed NDJSON line rather than failing the import.
+    }
+  }
 
-  return rows
-    .filter((g) => g.pgn)
-    .map((g) => {
-      const wName = g.players?.white?.user?.name || 'White';
-      const bName = g.players?.black?.user?.name || 'Black';
-      const isWhite = wName.toLowerCase() === clean.toLowerCase();
-      let outcome = 'draw';
-      if (g.winner) {
-        outcome = (g.winner === 'white' && isWhite) || (g.winner === 'black' && !isWhite) ? 'win' : 'loss';
-      }
-      return {
-        platform: 'lichess',
-        url: `https://lichess.org/${g.id}`,
-        white: wName,
-        black: bName,
-        whiteRating: g.players?.white?.rating || 0,
-        blackRating: g.players?.black?.rating || 0,
-        userColor: isWhite ? 'w' : 'b',
-        outcome,
-        openingName: g.opening?.name || '',
-        date: g.createdAt ? new Date(g.createdAt).toLocaleDateString() : '',
-        pgn: g.pgn,
-      };
-    });
+  const games = rows.filter((g) => g.pgn).slice(0, limit).map((g) => mapLichessGame(g, clean));
+  onProgress?.({ phase: 'done', fetched: games.length, total: limit });
+  return games;
 }
 
 /**

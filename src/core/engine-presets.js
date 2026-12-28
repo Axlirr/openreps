@@ -12,7 +12,7 @@
  *  - 'scan'      full-game review sweep in the analysis view (every ply)
  */
 
-import { getSettings } from './storage.js?v=20261228-chessrank2';
+import { getSettings } from './storage.js?v=20261228-chessrank3';
 
 export const ENGINE_PRESETS = {
   fast: {

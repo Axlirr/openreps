@@ -4,7 +4,7 @@
  * Runs inside a Web Worker for smooth 60fps UI with zero WASM/COOP header requirements.
  */
 
-import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank2';
+import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank3';
 
 // PeSTO Tapered Piece Values (Middlegame / Endgame)
 const MG_VAL = { p: 82, n: 337, b: 365, r: 477, q: 1025, k: 0 };

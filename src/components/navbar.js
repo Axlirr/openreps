@@ -7,8 +7,8 @@
  * no icon-only buttons, no rating/streak/profile utilities in the bar.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261228-chessrank2';
-import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261228-chessrank2';
+import { getAllCourses } from '../data/courses.js?v=20261228-chessrank3';
+import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261228-chessrank3';
 
 const MORE_ROUTES = new Set([
   'more',
@@ -20,6 +20,8 @@ const MORE_ROUTES = new Set([
   'course-creator',
   'leaderboards',
   'insights',
+  'games',
+  'settings',
 ]);
 
 const NAV_ITEMS = [

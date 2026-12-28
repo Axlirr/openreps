@@ -3,7 +3,8 @@
  * Supports full JSON export/import backup — zero mandatory accounts or paywalls.
  */
 
-import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank2';
+import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank3';
+import { exportSavedGames, importSavedGames } from './games-store.js?v=20261228-chessrank3';
 
 const STORAGE_KEY = 'openreps_state_v1';
 
@@ -353,7 +354,8 @@ export function deleteCustomCourse(courseId) {
 }
 
 export function exportAllData() {
-  return JSON.stringify(state, null, 2);
+  // Saved games live in their own store; ride along in the backup.
+  return JSON.stringify({ ...state, savedGames: exportSavedGames() }, null, 2);
 }
 
 export function importAllData(jsonStr) {
@@ -362,9 +364,12 @@ export function importAllData(jsonStr) {
     throw new Error('Invalid OpenReps backup file.');
   }
   const base = createEmptyState();
+  // Saved games merge into their own store below; keep them out of the
+  // main state blob so it never carries a stale duplicate library.
+  const { savedGames, ...rest } = parsed;
   state = {
     ...base,
-    ...parsed,
+    ...rest,
     profile: { ...base.profile, ...(parsed.profile || {}) },
     settings: { ...base.settings, ...(parsed.settings || {}) },
     streak: { ...base.streak, ...(parsed.streak || {}) },
@@ -372,5 +377,14 @@ export function importAllData(jsonStr) {
     leaderboard: { ...base.leaderboard, ...(parsed.leaderboard || {}) },
   };
   saveState();
+  // Old backups have no savedGames; invalid games data must not break
+  // the main import (importSavedGames reports errors, never throws).
+  if (savedGames !== undefined) {
+    try {
+      importSavedGames(savedGames);
+    } catch {
+      // Main import already succeeded; ignore games merge failure.
+    }
+  }
   return state;
 }

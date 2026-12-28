@@ -4,7 +4,7 @@
  * live Lichess human coverage benchmarking, course-wide Auto-Scan, and 1-click engine-assisted Gap Plugging.
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank2';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank3';
 import {
   getState,
   getSettings,
@@ -12,21 +12,21 @@ import {
   getCourseProgress,
   getLastActiveCourseId,
   saveCustomCourse,
-} from '../core/storage.js?v=20261228-chessrank2';
-import { navigate } from '../core/router.js?v=20261228-chessrank2';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank2';
-import { CardState, isCardDue } from '../core/fsrs.js?v=20261228-chessrank2';
-import { Sound } from '../core/sound.js?v=20261228-chessrank2';
+} from '../core/storage.js?v=20261228-chessrank3';
+import { navigate } from '../core/router.js?v=20261228-chessrank3';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank3';
+import { CardState, isCardDue } from '../core/fsrs.js?v=20261228-chessrank3';
+import { Sound } from '../core/sound.js?v=20261228-chessrank3';
 import {
   getAllCourses,
   getCourseBySlug,
   getLinesForDepth,
   buildRepertoireTree,
-} from '../data/courses.js?v=20261228-chessrank2';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank2';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank2';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank2';
-import { showToast } from '../components/modals.js?v=20261228-chessrank2';
+} from '../data/courses.js?v=20261228-chessrank3';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank3';
+import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank3';
+import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank3';
+import { showToast } from '../components/modals.js?v=20261228-chessrank3';
 
 const TREE_STYLE_ID = 'openreps-tree-view-styles';
 
