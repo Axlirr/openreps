@@ -1,0 +1,1489 @@
+/**
+ * OpenReps Analysis Board & Free Full Game Review (Accuracy Analyzer)
+ * Features:
+ * - Vertical animated Eval Bar + Captured Material + Interactive Chessboard
+ * - Best-move green engine arrow toggle + move quality badges
+ * - Tab 1: Engine & Explorer (3-line Multi-PV PeSTO engine + Live Lichess/Masters Explorer + Move List + PGN/FEN import)
+ * - Tab 2: Full Game Review (Ply-by-ply accuracy analyzer, SVG Eval Advantage Graph, Mistakes list, 1-click Custom Drill Course)
+ * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
+ */
+
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
+import { analyzeFen } from '../engine/engine-client.js';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
+import { fetchOpeningExplorer } from '../core/lichess-api.js';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js';
+import { Sound } from '../core/sound.js';
+import { navigate } from '../core/router.js';
+import { getMiniPieceIcon } from '../data/pieces.js';
+import { Chessboard } from '../components/chessboard.js';
+import { showToast } from '../components/modals.js';
+
+const SAMPLE_GAMES = [
+  {
+    label: 'Morphy’s Opera Game (1858)',
+    pgn: `[Event "Opera Game"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`,
+  },
+  {
+    label: 'Fried Liver Club Blunder',
+    pgn: `[Event "Club Rapid"]\n[White "OpenReps Student"]\n[Black "Opponent"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 8. Nc3 Nb4 9. a3 Nxc2+ 10. Kd1 Nxa1 11. Nxd5 Kd7 12. Qf7+ Be7 13. Qe6+ Ke8 14. Nf6+ gxf6 15. Qf7+ Kd7 16. Be6+ Kd6 17. Bxc8`,
+  },
+  {
+    label: 'Caro-Kann Trap & Counterattack',
+    pgn: `[Event "Caro-Kann Study"]\n[White "Club Player"]\n[Black "Solid Defender"]\n[Result "0-1"]\n\n1. e4 c6 2. d4 d5 3. e5 Bf5 4. h4 e6 5. g4 Be4 6. f3 Bg6 7. h5 Bxh5 8. gxh5 c5 9. c3 Nc6 10. Be3 Qb6`,
+  },
+];
+
+const STYLE_ID = 'or-view-analysis-css';
+
+function ensureStyles() {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = `
+    .an-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; color: var(--text-primary, #f4f4f5); }
+    .an-layout { display: grid; grid-template-columns: minmax(320px, 600px) minmax(340px, 1fr); gap: 22px; align-items: start; }
+    @media (max-width: 980px) { .an-layout { grid-template-columns: 1fr; } }
+
+    .an-board-col { display: flex; flex-direction: column; gap: 10px; }
+    .an-board-stage { display: flex; gap: 10px; align-items: stretch; }
+    .an-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #1f1f23; border: 1px solid rgba(255,255,255,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .an-eval-fill { width: 100%; background: linear-gradient(180deg, #fafafa 0%, #e4e4e7 100%); transition: height 280ms cubic-bezier(.22,1,.36,1); }
+    .an-eval-wrap.flipped { justify-content: flex-start; }
+    .an-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; padding: 3px 1px; letter-spacing: -0.03em; z-index: 2; }
+    .an-eval-label.top { top: 2px; color: #e4e4e7; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+    .an-eval-label.bot { bottom: 2px; color: #18181b; }
+    .an-board-box { flex: 1; min-width: 0; }
+
+    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(24,24,27,0.85); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; font-size: 12px; color: #a1a1aa; }
+    .an-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
+    .an-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
+    .an-cap-adv { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #a7f3d0; background: rgba(16,185,129,0.14); padding: 1px 6px; border-radius: 999px; }
+
+    .an-board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+    .an-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: #27272a; color: #f4f4f5; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 140ms ease; }
+    .an-btn:hover { background: #3f3f46; border-color: rgba(255,255,255,0.2); }
+    .an-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .an-btn.primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-color: rgba(167,139,250,0.4); color: #fff; }
+    .an-btn.primary:hover { filter: brightness(1.08); }
+    .an-btn.emerald { background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.4); color: #fff; }
+    .an-btn.emerald:hover { filter: brightness(1.08); }
+    .an-btn.active { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.55); color: #6ee7b7; }
+    .an-btn.sm { padding: 5px 9px; font-size: 12px; }
+
+    .an-panel { background: var(--bg-surface, #18181b); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    .an-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #111114; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 6px; gap: 6px; }
+    .an-tab { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #a1a1aa; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 140ms ease; text-align: center; }
+    .an-tab:hover { color: #f4f4f5; background: rgba(255,255,255,0.04); }
+    .an-tab.active { background: rgba(139,92,246,0.18); border-color: rgba(139,92,246,0.45); color: #ddd6fe; }
+
+    .an-tab-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 760px; overflow-y: auto; }
+    .an-card { background: #111114; border: 1px solid rgba(255,255,255,0.07); border-radius: 11px; padding: 12px; }
+    .an-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .an-card-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; display: flex; align-items: center; gap: 6px; }
+
+    .an-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; font-weight: 700; color: #d4d4d8; user-select: none; }
+    .an-switch input { accent-color: #8b5cf6; width: 15px; height: 15px; cursor: pointer; }
+    .an-mono { font-family: 'JetBrains Mono', monospace; }
+    .an-meta-pill { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #a1a1aa; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 999px; }
+
+    .an-pv-list { display: flex; flex-direction: column; gap: 6px; }
+    .an-pv-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: all 120ms ease; text-align: left; width: 100%; color: inherit; font-family: inherit; }
+    .an-pv-row:hover { background: rgba(139,92,246,0.14); border-color: rgba(139,92,246,0.4); }
+    .an-eval-pill { min-width: 50px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 6px; border-radius: 6px; }
+    .an-eval-pill.white { background: #f4f4f5; color: #09090b; }
+    .an-eval-pill.black { background: #27272a; color: #f4f4f5; border: 1px solid rgba(255,255,255,0.16); }
+    .an-pv-moves { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e4e4e7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+    .an-seg { display: inline-flex; background: #18181b; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 2px; gap: 2px; }
+    .an-seg-btn { padding: 4px 9px; border: none; border-radius: 6px; background: transparent; color: #a1a1aa; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .an-seg-btn.active { background: #8b5cf6; color: #fff; }
+
+    .an-opening-banner { font-size: 12.5px; font-weight: 700; color: #e4e4e7; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .an-eco-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.35); padding: 2px 7px; border-radius: 6px; }
+
+    .an-exp-list { display: flex; flex-direction: column; gap: 5px; }
+    .an-exp-row { display: grid; grid-template-columns: 56px 64px 1fr; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.025); border: 1px solid transparent; cursor: pointer; color: inherit; font-family: inherit; text-align: left; width: 100%; }
+    .an-exp-row:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); }
+    .an-exp-san { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 13px; color: #fff; }
+    .an-exp-count { font-size: 11px; color: #a1a1aa; text-align: right; font-family: 'JetBrains Mono', monospace; }
+    .an-wdl-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; font-size: 10px; font-weight: 800; font-family: 'JetBrains Mono', monospace; border: 1px solid rgba(255,255,255,0.1); }
+    .an-wdl-w { background: #f4f4f5; color: #09090b; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-wdl-d { background: #71717a; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-wdl-b { background: #27272a; color: #f4f4f5; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+
+    .an-moves-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 140px; overflow-y: auto; padding: 6px; background: #09090b; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; }
+    .an-move-num { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #71717a; padding: 3px 2px 3px 4px; }
+    .an-move-chip { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #e4e4e7; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .an-move-chip:hover { background: rgba(255,255,255,0.08); }
+    .an-move-chip.active { background: rgba(139,92,246,0.28); border-color: rgba(167,139,250,0.55); color: #fff; }
+    .an-badge-dot { font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 4px; color: #09090b; }
+
+    .an-textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 9px 11px; border-radius: 9px; background: #09090b; border: 1px solid rgba(255,255,255,0.11); color: #f4f4f5; font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
+    .an-textarea:focus { outline: none; border-color: #8b5cf6; }
+    .an-dropzone { border: 1.5px dashed rgba(139,92,246,0.4); border-radius: 10px; padding: 14px; text-align: center; background: rgba(139,92,246,0.05); cursor: pointer; transition: all 140ms ease; font-size: 12.5px; color: #d4d4d8; }
+    .an-dropzone.dragover, .an-dropzone:hover { background: rgba(139,92,246,0.14); border-color: #a78bfa; }
+
+    .an-acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .an-acc-card { background: #18181b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; text-align: center; }
+    .an-acc-val { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 900; line-height: 1.1; }
+    .an-acc-sub { font-size: 12px; font-weight: 700; color: #a1a1aa; margin-top: 4px; }
+
+    .an-progress { width: 100%; height: 8px; border-radius: 999px; background: #27272a; overflow: hidden; margin-top: 8px; }
+    .an-progress-bar { height: 100%; background: linear-gradient(90deg, #8b5cf6, #10b981); transition: width 150ms linear; }
+
+    .an-graph-wrap { background: #09090b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 8px; }
+    .an-graph-svg { width: 100%; height: 124px; display: block; cursor: pointer; }
+
+    .an-qual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .an-qual-pill { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 7px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); font-size: 11.5px; }
+
+    .an-mistake-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .an-mistake-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); cursor: pointer; text-align: left; width: 100%; color: inherit; font-family: inherit; }
+    .an-mistake-item:hover { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.35); }
+    .an-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  `;
+  document.head.appendChild(style);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function parseMoveEvent(a, b, c) {
+  if (a && typeof a === 'object') {
+    return { from: a.from, to: a.to, promotion: a.promotion || 'q' };
+  }
+  return { from: a, to: b, promotion: c || 'q' };
+}
+
+function getCheckSquare(chess) {
+  if (!chess.inCheck()) return null;
+  const idx = chess.findKing(chess.turn);
+  return idx >= 0 ? idxToSq(idx) : null;
+}
+
+function playMoveSfx(mv, chess) {
+  if (!mv) return;
+  if (chess.inCheck()) Sound.check();
+  else if (mv.flags === 'k' || mv.flags === 'q') Sound.castle();
+  else if (mv.captured) Sound.capture();
+  else Sound.move();
+}
+
+function formatCompactCount(n) {
+  if (!n) return '—';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
+function computeAccuracy(cpls) {
+  if (!cpls.length) return null;
+  const capped = cpls.map((c) => Math.min(600, Math.max(0, c)));
+  const avg = capped.reduce((a, b) => a + b, 0) / capped.length;
+  const acc = 103.1668 * Math.exp(-0.004 * avg) - 3.1669;
+  return Math.max(5, Math.min(100, Math.round(acc * 10) / 10));
+}
+
+function renderCapturedHtml(chess, sideColor) {
+  const mat = chess.getMaterialInfo();
+  const captured = sideColor === 'w' ? mat.capturedByWhite : mat.capturedByBlack;
+  const victimColor = sideColor === 'w' ? 'b' : 'w';
+  const adv = sideColor === 'w' ? mat.balance : -mat.balance;
+  const icons = captured.map((t) => getMiniPieceIcon(victimColor, t)).join('');
+  return `
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-weight:800;color:#e4e4e7;">${sideColor === 'w' ? '⬜ White' : '⬛ Black'}</span>
+      <div class="an-cap-pieces">${icons || '<span style="color:#52525b;font-size:11px;">No captures</span>'}</div>
+    </div>
+    ${adv > 0 ? `<span class="an-cap-adv">+${adv}</span>` : '<span></span>'}
+  `;
+}
+
+export function renderAnalysis(containerEl, route) {
+  ensureStyles();
+  const settings = getSettings();
+  let destroyed = false;
+
+  // Game timeline state
+  let baseFen = START_FEN;
+  let moves = []; // array of { san, from, to, uci, flags, captured, fenAfter, color }
+  let currentPly = 0; // 0 = baseFen, k = after moves[k-1]
+  let orientation = 'w';
+  let activeTab = 'engine'; // 'engine' | 'review' | 'studio'
+
+  // Engine & Explorer state
+  let engineEnabled = true;
+  let showBestArrow = true;
+  let explorerSource = settings.explorerSource || 'lichess';
+  let ratingBand = settings.ratingBracket || '1400';
+  let analysisSeq = 0;
+  let lastEngineResult = null;
+  let lastExplorerResult = null;
+
+  // Game Review state
+  let reviewRunning = false;
+  let reviewSeq = 0;
+  let reviewProgress = 0;
+  let reviewTotal = 0;
+  let reviewData = null; // { evals: number[], moves: [...], whiteAcc, blackAcc, counts }
+
+  // Multi-game PGN studio state
+  let importedGames = [];
+
+  // Load query params (?fen=... or ?pgn=...)
+  function loadPositionFromText(rawText, { silent = false } = {}) {
+    const text = (rawText || '').trim();
+    if (!text) return false;
+
+    // Try FEN first
+    const fenTest = new Chess();
+    if (text.split('/').length === 8 && fenTest.load(text)) {
+      baseFen = fenTest.fen();
+      moves = [];
+      currentPly = 0;
+      reviewData = null;
+      importedGames = [];
+      if (!silent) showToast('Loaded FEN position', 'success');
+      return true;
+    }
+
+    // Try PGN
+    const parsed = parsePgnGames(text);
+    if (parsed.length && parsed[0].lines.length) {
+      importedGames = parsed;
+      loadParsedLine(parsed[0].lines[0]);
+      if (!silent) {
+        const extra = parsed.length > 1 ? ` (${parsed.length} games in Studio tab)` : '';
+        showToast(`Loaded PGN (${moves.length} plies)${extra}`, 'success');
+      }
+      return true;
+    }
+
+    // Fallback: raw space-separated SAN moves
+    const fallback = new Chess();
+    const tokens = text
+      .replace(/\{[^}]*\}/g, ' ')
+      .split(/\s+/)
+      .map((t) => t.replace(/^\d+\.+/, '').trim())
+      .filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
+    const built = [];
+    for (const tok of tokens) {
+      const mv = fallback.move(tok);
+      if (!mv) break;
+      built.push(mv);
+    }
+    if (built.length) {
+      baseFen = START_FEN;
+      moves = built;
+      currentPly = built.length;
+      reviewData = null;
+      if (!silent) showToast(`Loaded ${built.length} moves`, 'success');
+      return true;
+    }
+
+    if (!silent) showToast('Could not parse PGN or FEN. Check the format and try again.', 'error');
+    return false;
+  }
+
+  function loadParsedLine(lineObj) {
+    baseFen = lineObj.fen || START_FEN;
+    const g = new Chess(baseFen);
+    moves = [];
+    for (const san of lineObj.moves) {
+      const mv = g.move(san);
+      if (!mv) break;
+      moves.push(mv);
+    }
+    currentPly = moves.length;
+    reviewData = null;
+  }
+
+  const qFen = route?.params?.get('fen');
+  const qPgn = route?.params?.get('pgn');
+  const qMoves = route?.params?.get('moves');
+  if (qFen) {
+    loadPositionFromText(qFen, { silent: true });
+  } else if (qPgn) {
+    loadPositionFromText(qPgn, { silent: true });
+  } else if (qMoves) {
+    const tokens = qMoves.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    const g = new Chess();
+    const built = [];
+    for (const tok of tokens) {
+      const mv = g.move(tok);
+      if (!mv) break;
+      built.push(mv);
+    }
+    if (built.length) {
+      baseFen = START_FEN;
+      moves = built;
+      currentPly = built.length;
+    }
+  }
+
+  function getChessAtPly(ply = currentPly) {
+    const g = new Chess(baseFen);
+    const limit = Math.max(0, Math.min(ply, moves.length));
+    for (let i = 0; i < limit; i++) {
+      g.move(moves[i].san);
+    }
+    return g;
+  }
+
+  function buildPgnString() {
+    const g = getChessAtPly(moves.length);
+    const headers = {};
+    if (baseFen !== START_FEN) {
+      headers.SetUp = '1';
+      headers.FEN = baseFen;
+    }
+    return g.pgn(headers) || (baseFen !== START_FEN ? `[FEN "${baseFen}"]` : '');
+  }
+
+  // Render Shell
+  containerEl.innerHTML = `
+    <div class="an-page">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div>
+          <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.02em;">🔬 Analysis Board & Free Game Review</h1>
+          <div style="font-size:13px;color:#a1a1aa;margin-top:2px;">Multi-PV PeSTO engine, live Lichess/Masters explorer, and 100% free move-by-move accuracy analysis.</div>
+        </div>
+        <div class="an-row-actions">
+          <span class="an-meta-pill" id="an-turn-pill">White to move</span>
+          <button class="an-btn sm" id="an-quick-sample">⚡ Load Sample Game</button>
+        </div>
+      </div>
+
+      <div class="an-layout">
+        <!-- Left Column: Eval Bar + Material + Chessboard -->
+        <div class="an-board-col">
+          <div class="an-cap-bar" id="an-cap-top"></div>
+
+          <div class="an-board-stage">
+            <div class="an-eval-wrap" id="an-eval-bar" title="Engine Evaluation">
+              <div class="an-eval-label top" id="an-eval-top">0.0</div>
+              <div class="an-eval-fill" id="an-eval-fill" style="height:50%;"></div>
+              <div class="an-eval-label bot" id="an-eval-bot"></div>
+            </div>
+            <div class="an-board-box" id="an-board-mount"></div>
+          </div>
+
+          <div class="an-cap-bar" id="an-cap-bot"></div>
+
+          <div class="an-board-controls">
+            <button class="an-btn sm" id="an-nav-start" title="First move (Home)">|&lt;</button>
+            <button class="an-btn sm" id="an-nav-prev" title="Previous move (Left Arrow)">&lt;</button>
+            <button class="an-btn sm" id="an-nav-next" title="Next move (Right Arrow)">&gt;</button>
+            <button class="an-btn sm" id="an-nav-end" title="Last move (End)">&gt;|</button>
+            <span style="flex:1;"></span>
+            <button class="an-btn sm active" id="an-toggle-arrow" title="Toggle best-move green arrow">↗ Best Arrow</button>
+            <button class="an-btn sm" id="an-btn-flip" title="Flip Board (F)">⇅ Flip</button>
+            <button class="an-btn sm" id="an-btn-reset" title="Reset to starting position">↺ Reset</button>
+          </div>
+        </div>
+
+        <!-- Right Panel: 3 Crisp Tabs -->
+        <div class="an-panel">
+          <div class="an-tabs" role="tablist">
+            <button class="an-tab active" data-tab="engine" role="tab">⚡ Engine & Explorer</button>
+            <button class="an-tab" data-tab="review" role="tab">📊 Full Game Review</button>
+            <button class="an-tab" data-tab="studio" role="tab">📂 PGN / FEN Studio</button>
+          </div>
+          <div class="an-tab-body" id="an-tab-body"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const boardMount = containerEl.querySelector('#an-board-mount');
+  const capTopEl = containerEl.querySelector('#an-cap-top');
+  const capBotEl = containerEl.querySelector('#an-cap-bot');
+  const evalBarEl = containerEl.querySelector('#an-eval-bar');
+  const evalFillEl = containerEl.querySelector('#an-eval-fill');
+  const evalTopEl = containerEl.querySelector('#an-eval-top');
+  const evalBotEl = containerEl.querySelector('#an-eval-bot');
+  const turnPillEl = containerEl.querySelector('#an-turn-pill');
+  const tabBodyEl = containerEl.querySelector('#an-tab-body');
+  const arrowBtn = containerEl.querySelector('#an-toggle-arrow');
+
+  const board = new Chessboard(boardMount, {
+    orientation,
+    interactive: true,
+    showCoords: settings.coordinates !== false,
+    theme: settings.boardTheme || 'default',
+    pieceSet: settings.pieceSet || 'lichess',
+    onMove(a, b, c) {
+      const { from, to, promotion } = parseMoveEvent(a, b, c);
+      const g = getChessAtPly(currentPly);
+      const played = g.move({ from, to, promotion });
+      if (!played) {
+        syncBoardDisplay();
+        return false;
+      }
+      // If branching earlier, truncate forward history
+      if (currentPly < moves.length) {
+        moves = moves.slice(0, currentPly);
+        reviewData = null;
+      }
+      moves.push(played);
+      currentPly = moves.length;
+      playMoveSfx(played, g);
+      onPositionChanged();
+      return true;
+    },
+  });
+
+  function updateEvalBar(evalCp, mateIn = null) {
+    const whitePct = evalToWhitePercent(evalCp, mateIn);
+    const label = formatEval(evalCp, mateIn);
+    evalBarEl.classList.toggle('flipped', orientation === 'b');
+    evalFillEl.style.height = `${whitePct}%`;
+
+    const whiteAdvantage = mateIn !== null ? mateIn > 0 : evalCp >= 0;
+    if (orientation === 'w') {
+      evalTopEl.textContent = whiteAdvantage ? '' : label;
+      evalBotEl.textContent = whiteAdvantage ? label : '';
+    } else {
+      evalTopEl.textContent = whiteAdvantage ? label : '';
+      evalBotEl.textContent = whiteAdvantage ? '' : label;
+    }
+  }
+
+  function applyAnnotations() {
+    board.clearAnnotations();
+    const arrows = [];
+    if (showBestArrow && engineEnabled && lastEngineResult?.lines?.length) {
+      const top = lastEngineResult.lines[0];
+      if (top.uci && top.uci.length >= 4) {
+        arrows.push({
+          from: top.uci.slice(0, 2),
+          to: top.uci.slice(2, 4),
+          color: '#22c55e',
+        });
+      }
+    }
+
+    // If review exists for current ply, show move quality badge + engine recommended arrow if mistake
+    if (reviewData && currentPly > 0) {
+      const rm = reviewData.moves[currentPly - 1];
+      if (rm) {
+        if (rm.classification && rm.to) {
+          board.setBadge(rm.to, {
+            symbol: rm.classification.symbol,
+            color: rm.classification.color,
+            label: rm.classification.label,
+          });
+        }
+        if (
+          showBestArrow &&
+          rm.bestUci &&
+          rm.bestUci.length >= 4 &&
+          ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key)
+        ) {
+          // Also show what should have been played in amber if viewing a mistake
+          if (!arrows.length) {
+            arrows.push({
+              from: rm.bestUci.slice(0, 2),
+              to: rm.bestUci.slice(2, 4),
+              color: '#22c55e',
+            });
+          }
+        }
+      }
+    }
+    if (arrows.length) board.setArrows(arrows);
+  }
+
+  function syncBoardDisplay() {
+    const g = getChessAtPly(currentPly);
+    const last = currentPly > 0 ? moves[currentPly - 1] : null;
+    board.setOrientation(orientation);
+    board.setPosition(g.fen(), {
+      lastMove: last ? { from: last.from, to: last.to } : null,
+      checkSq: getCheckSquare(g),
+    });
+
+    const topColor = orientation === 'w' ? 'b' : 'w';
+    const botColor = orientation === 'w' ? 'w' : 'b';
+    capTopEl.innerHTML = renderCapturedHtml(g, topColor);
+    capBotEl.innerHTML = renderCapturedHtml(g, botColor);
+
+    if (g.isCheckmate()) {
+      turnPillEl.textContent = `Checkmate · ${g.turn === 'w' ? 'Black' : 'White'} wins`;
+    } else if (g.isDraw()) {
+      turnPillEl.textContent = 'Draw';
+    } else {
+      turnPillEl.textContent = `${g.turn === 'w' ? 'White' : 'Black'} to move · Ply ${currentPly}/${moves.length}`;
+    }
+
+    applyAnnotations();
+  }
+
+  function playSanOnBoard(san) {
+    const g = getChessAtPly(currentPly);
+    const played = g.move(san);
+    if (!played) return;
+    if (currentPly < moves.length) {
+      moves = moves.slice(0, currentPly);
+      reviewData = null;
+    }
+    moves.push(played);
+    currentPly = moves.length;
+    playMoveSfx(played, g);
+    onPositionChanged();
+  }
+
+  function jumpToPly(ply) {
+    const next = Math.max(0, Math.min(moves.length, ply));
+    if (next === currentPly) return;
+    currentPly = next;
+    Sound.move();
+    onPositionChanged();
+  }
+
+  async function runLiveQueries() {
+    const seq = ++analysisSeq;
+    const g = getChessAtPly(currentPly);
+    const fen = g.fen();
+
+    // Update UI placeholders if on Engine tab
+    if (activeTab === 'engine') renderActiveTab();
+
+    // Query Engine
+    if (engineEnabled) {
+      try {
+        const res = await analyzeFen(fen, { maxDepth: 3, timeLimitMs: 360, multiPv: 3 });
+        if (destroyed || seq !== analysisSeq) return;
+        lastEngineResult = res;
+        updateEvalBar(res.evalCp, res.mateIn);
+        applyAnnotations();
+        if (activeTab === 'engine') renderEngineBlock();
+      } catch {
+        // Ignore transient worker errors
+      }
+    } else {
+      lastEngineResult = null;
+      applyAnnotations();
+    }
+
+    // Query Opening Explorer
+    try {
+      const exp = await fetchOpeningExplorer(fen, { source: explorerSource, ratingBand });
+      if (destroyed || seq !== analysisSeq) return;
+      lastExplorerResult = exp;
+      if (activeTab === 'engine') renderExplorerBlock();
+    } catch {
+      // Fallback already handled inside fetchOpeningExplorer
+    }
+  }
+
+  function onPositionChanged() {
+    syncBoardDisplay();
+    if (reviewData && reviewData.evals[currentPly] !== undefined) {
+      updateEvalBar(reviewData.evals[currentPly], null);
+    }
+    renderActiveTab();
+    runLiveQueries();
+  }
+
+  // --- Partial renders for Engine & Explorer to prevent textarea focus loss ---
+  function renderEngineBlock() {
+    const mount = tabBodyEl.querySelector('#an-engine-lines-box');
+    const meta = tabBodyEl.querySelector('#an-engine-meta');
+    if (!mount) return;
+    if (!engineEnabled) {
+      if (meta) meta.textContent = 'Paused';
+      mount.innerHTML = `<div style="font-size:12.5px;color:#71717a;padding:6px 0;">Engine paused. Toggle on to see 3 live Multi-PV candidate lines.</div>`;
+      return;
+    }
+    const g = getChessAtPly(currentPly);
+    if (!lastEngineResult || lastEngineResult.fen !== g.fen()) {
+      if (meta) meta.textContent = 'Analyzing...';
+      mount.innerHTML = `<div style="font-size:12.5px;color:#a1a1aa;padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
+      return;
+    }
+    if (meta) {
+      meta.textContent = `Depth ${lastEngineResult.depth} · ${formatCompactCount(lastEngineResult.nodes)} nodes`;
+    }
+    if (!lastEngineResult.lines.length) {
+      mount.innerHTML = `<div style="font-size:12.5px;color:#a1a1aa;padding:6px 0;">Game over — no legal moves.</div>`;
+      return;
+    }
+    mount.innerHTML = `
+      <div class="an-pv-list">
+        ${lastEngineResult.lines
+          .map((line, idx) => {
+            const evalTxt = formatEval(line.evalCp, line.mateIn);
+            const isWhiteFav = line.mateIn !== null ? line.mateIn > 0 : line.evalCp >= 0;
+            const pvStr = line.pvSan.join(' ');
+            return `
+              <button class="an-pv-row" data-pv-san="${escapeHtml(line.san)}" title="Click to play ${escapeHtml(line.san)}">
+                <span class="an-eval-pill ${isWhiteFav ? 'white' : 'black'}">${escapeHtml(evalTxt)}</span>
+                <span class="an-pv-moves">${escapeHtml(pvStr)}</span>
+                <span style="font-size:11px;color:#71717a;">#${idx + 1}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+    mount.querySelectorAll('[data-pv-san]').forEach((btn) => {
+      btn.addEventListener('click', () => playSanOnBoard(btn.dataset.pvSan));
+    });
+  }
+
+  function renderExplorerBlock() {
+    const mount = tabBodyEl.querySelector('#an-explorer-box');
+    if (!mount) return;
+    if (!lastExplorerResult) {
+      mount.innerHTML = `<div style="font-size:12.5px;color:#a1a1aa;padding:6px 0;">Loading opening explorer…</div>`;
+      return;
+    }
+    const exp = lastExplorerResult;
+    const openingHtml = exp.opening
+      ? `<div class="an-opening-banner">
+           <span class="an-eco-badge">${escapeHtml(exp.opening.eco || 'ECO')}</span>
+           <span>${escapeHtml(exp.opening.name)}</span>
+           <span class="an-meta-pill" style="margin-left:auto;">${exp.live ? 'Live' : 'Offline Book'}</span>
+         </div>`
+      : `<div class="an-opening-banner">
+           <span style="color:#a1a1aa;">Out of opening book</span>
+           <span class="an-meta-pill" style="margin-left:auto;">${exp.live ? 'Live' : 'Offline'}</span>
+         </div>`;
+
+    if (!exp.moves.length) {
+      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:#71717a;">No database games in this position.</div>`;
+      return;
+    }
+
+    mount.innerHTML = `
+      ${openingHtml}
+      <div class="an-exp-list">
+        ${exp.moves
+          .slice(0, 7)
+          .map(
+            (m) => `
+          <button class="an-exp-row" data-exp-san="${escapeHtml(m.san)}" title="Play ${escapeHtml(m.san)}">
+            <span class="an-exp-san">${escapeHtml(m.san)}</span>
+            <span class="an-exp-count">${formatCompactCount(m.total)}</span>
+            <div class="an-wdl-bar" title="White ${m.whitePct}% · Draw ${m.drawPct}% · Black ${m.blackPct}%">
+              <div class="an-wdl-w" style="width:${m.whitePct}%;">${m.whitePct >= 14 ? `${m.whitePct}%` : ''}</div>
+              <div class="an-wdl-d" style="width:${m.drawPct}%;">${m.drawPct >= 14 ? `${m.drawPct}%` : ''}</div>
+              <div class="an-wdl-b" style="width:${m.blackPct}%;">${m.blackPct >= 14 ? `${m.blackPct}%` : ''}</div>
+            </div>
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+    mount.querySelectorAll('[data-exp-san]').forEach((btn) => {
+      btn.addEventListener('click', () => playSanOnBoard(btn.dataset.expSan));
+    });
+  }
+
+  function renderMoveListHtml() {
+    if (!moves.length) {
+      return `<span style="font-size:12px;color:#71717a;padding:3px 4px;">Make moves on the board or load a PGN/FEN below.</span>`;
+    }
+    const startChess = new Chess(baseFen);
+    const startIsBlack = startChess.turn === 'b';
+    const startFullmove = startChess.fullmove;
+    const parts = [];
+    for (let i = 0; i < moves.length; i++) {
+      const ply = i + 1;
+      const mv = moves[i];
+      const isWhiteMove = mv.color === 'w';
+      const moveNum = startFullmove + Math.floor((i + (startIsBlack ? 1 : 0)) / 2);
+      if (isWhiteMove) {
+        parts.push(`<span class="an-move-num">${moveNum}.</span>`);
+      } else if (i === 0) {
+        parts.push(`<span class="an-move-num">${moveNum}...</span>`);
+      }
+      const cls = reviewData?.moves?.[i]?.classification;
+      const badgeHtml =
+        cls && ['brilliant', 'inaccuracy', 'mistake', 'blunder'].includes(cls.key)
+          ? `<span class="an-badge-dot" style="background:${cls.color};">${escapeHtml(cls.symbol)}</span>`
+          : '';
+      parts.push(
+        `<button class="an-move-chip ${currentPly === ply ? 'active' : ''}" data-ply="${ply}">${escapeHtml(mv.san)}${badgeHtml}</button>`
+      );
+    }
+    return parts.join('');
+  }
+
+  function renderEngineTab() {
+    tabBodyEl.innerHTML = `
+      <!-- Multi-PV Engine Card -->
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">🧠 Engine Analysis</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="an-meta-pill" id="an-engine-meta">Ready</span>
+            <label class="an-switch">
+              <input type="checkbox" id="an-engine-toggle" ${engineEnabled ? 'checked' : ''} />
+              <span>${engineEnabled ? 'ON' : 'OFF'}</span>
+            </label>
+          </div>
+        </div>
+        <div id="an-engine-lines-box"></div>
+      </div>
+
+      <!-- Opening Explorer Card -->
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">📖 Live Opening Explorer</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="an-seg">
+              <button class="an-seg-btn ${explorerSource === 'lichess' ? 'active' : ''}" data-exp-src="lichess">Lichess</button>
+              <button class="an-seg-btn ${explorerSource === 'masters' ? 'active' : ''}" data-exp-src="masters">Masters</button>
+            </div>
+            ${
+              explorerSource === 'lichess'
+                ? `<select id="an-rating-sel" class="an-meta-pill" style="background:#18181b;color:#e4e4e7;cursor:pointer;">
+                    ${['1000', '1200', '1400', '1600', '1800', '2000', '2200']
+                      .map((r) => `<option value="${r}" ${String(ratingBand) === r ? 'selected' : ''}>${r} Elo</option>`)
+                      .join('')}
+                  </select>`
+                : `<span class="an-meta-pill">2200+ OTB</span>`
+            }
+          </div>
+        </div>
+        <div id="an-explorer-box"></div>
+      </div>
+
+      <!-- Move List + Quick PGN/FEN -->
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">♟️ Move List (${moves.length} plies)</div>
+          <div class="an-row-actions">
+            <button class="an-btn sm" id="an-t1-prev">&lt;</button>
+            <button class="an-btn sm" id="an-t1-next">&gt;</button>
+            <button class="an-btn sm" id="an-t1-flip">⇅ Flip</button>
+            <button class="an-btn sm" id="an-t1-copy-fen">Copy FEN</button>
+            <button class="an-btn sm" id="an-t1-copy-pgn">Copy PGN</button>
+          </div>
+        </div>
+        <div class="an-moves-strip" id="an-moves-strip">${renderMoveListHtml()}</div>
+
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <textarea class="an-textarea" id="an-quick-input" placeholder="Paste PGN or FEN here, or drop a .pgn file below…"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <label class="an-btn sm" style="cursor:pointer;">
+              📄 Upload .pgn
+              <input type="file" id="an-quick-file" accept=".pgn,.txt" style="display:none;" />
+            </label>
+            <button class="an-btn primary sm" id="an-quick-load">Load PGN / FEN</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    renderEngineBlock();
+    renderExplorerBlock();
+
+    tabBodyEl.querySelector('#an-engine-toggle')?.addEventListener('change', (e) => {
+      engineEnabled = e.target.checked;
+      renderActiveTab();
+      runLiveQueries();
+    });
+
+    tabBodyEl.querySelectorAll('[data-exp-src]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        explorerSource = btn.dataset.expSrc;
+        lastExplorerResult = null;
+        renderActiveTab();
+        runLiveQueries();
+      });
+    });
+
+    tabBodyEl.querySelector('#an-rating-sel')?.addEventListener('change', (e) => {
+      ratingBand = e.target.value;
+      lastExplorerResult = null;
+      runLiveQueries();
+    });
+
+    tabBodyEl.querySelectorAll('[data-ply]').forEach((btn) => {
+      btn.addEventListener('click', () => jumpToPly(parseInt(btn.dataset.ply, 10)));
+    });
+
+    tabBodyEl.querySelector('#an-t1-prev')?.addEventListener('click', () => jumpToPly(currentPly - 1));
+    tabBodyEl.querySelector('#an-t1-next')?.addEventListener('click', () => jumpToPly(currentPly + 1));
+    tabBodyEl.querySelector('#an-t1-flip')?.addEventListener('click', flipBoard);
+    tabBodyEl.querySelector('#an-t1-copy-fen')?.addEventListener('click', copyCurrentFen);
+    tabBodyEl.querySelector('#an-t1-copy-pgn')?.addEventListener('click', copyCurrentPgn);
+
+    const quickInput = tabBodyEl.querySelector('#an-quick-input');
+    tabBodyEl.querySelector('#an-quick-load')?.addEventListener('click', () => {
+      if (loadPositionFromText(quickInput.value)) {
+        onPositionChanged();
+      }
+    });
+
+    // Drag & drop on quick textarea
+    quickInput?.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      quickInput.style.borderColor = '#a78bfa';
+    });
+    quickInput?.addEventListener('dragleave', () => {
+      quickInput.style.borderColor = '';
+    });
+    quickInput?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      quickInput.style.borderColor = '';
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        quickInput.value = txt;
+        if (loadPositionFromText(txt)) onPositionChanged();
+      });
+    });
+
+    tabBodyEl.querySelector('#an-quick-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        if (loadPositionFromText(txt)) onPositionChanged();
+      });
+    });
+  }
+
+  // --- Full Game Review Runner ---
+  async function runFullGameReview() {
+    if (!moves.length) {
+      showToast('Load a PGN or play some moves first to run Game Review.', 'info');
+      return;
+    }
+    const mySeq = ++reviewSeq;
+    reviewRunning = true;
+    reviewProgress = 0;
+    reviewTotal = moves.length + 1;
+    reviewData = null;
+    renderActiveTab();
+
+    const evals = [];
+    const bestMoves = [];
+    const g = new Chess(baseFen);
+
+    // Evaluate starting position + every ply after
+    for (let ply = 0; ply <= moves.length; ply++) {
+      if (destroyed || mySeq !== reviewSeq) return;
+      const fen = g.fen();
+      const res = await analyzeFen(fen, { maxDepth: 2, timeLimitMs: 135, multiPv: 1 });
+      if (destroyed || mySeq !== reviewSeq) return;
+
+      // Clamp mate scores cleanly for eval graph
+      let cp = res.evalCp || 0;
+      if (res.mateIn !== null && res.mateIn !== undefined) {
+        cp = res.mateIn > 0 ? 1500 : -1500;
+      }
+      evals.push(cp);
+      bestMoves.push(res.lines[0] || null);
+
+      reviewProgress = ply + 1;
+      const bar = tabBodyEl.querySelector('#an-rev-bar');
+      const txt = tabBodyEl.querySelector('#an-rev-prog-txt');
+      if (bar) bar.style.width = `${Math.round((reviewProgress / reviewTotal) * 100)}%`;
+      if (txt) txt.textContent = `Analyzing ply ${reviewProgress} of ${reviewTotal}…`;
+
+      if (ply < moves.length) {
+        g.move(moves[ply].san);
+      }
+    }
+
+    // Classify every move
+    const whiteCpls = [];
+    const blackCpls = [];
+    const counts = {
+      w: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+      b: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+    };
+
+    const reviewedMoves = moves.map((mv, i) => {
+      const beforeCp = evals[i];
+      const afterCp = evals[i + 1];
+      const best = bestMoves[i];
+      const isTopMove = best && (best.san === mv.san || best.uci === mv.uci);
+      const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove);
+      if (mv.color === 'w') whiteCpls.push(classification.cpl);
+      else blackCpls.push(classification.cpl);
+      counts[mv.color][classification.key] = (counts[mv.color][classification.key] || 0) + 1;
+
+      return {
+        ply: i + 1,
+        san: mv.san,
+        from: mv.from,
+        to: mv.to,
+        color: mv.color,
+        beforeCp,
+        afterCp,
+        bestSan: best?.san || mv.san,
+        bestUci: best?.uci || '',
+        bestPv: best?.pvSan || [best?.san || mv.san],
+        classification,
+      };
+    });
+
+    reviewRunning = false;
+    reviewData = {
+      evals,
+      moves: reviewedMoves,
+      whiteAcc: computeAccuracy(whiteCpls),
+      blackAcc: computeAccuracy(blackCpls),
+      counts,
+    };
+
+    Sound.complete();
+    showToast('Game Review complete!', 'success');
+    syncBoardDisplay();
+    renderActiveTab();
+  }
+
+  function createDrillCourseFromReview() {
+    if (!reviewData) return;
+    const issues = reviewData.moves.filter((m) =>
+      ['blunder', 'mistake', 'inaccuracy'].includes(m.classification.key)
+    );
+    if (!issues.length) {
+      showToast('Clean game! No mistakes or inaccuracies detected to drill.', 'info');
+      return;
+    }
+
+    // Pick side with more mistakes (or White on tie)
+    const wIssues = issues.filter((m) => m.color === 'w');
+    const bIssues = issues.filter((m) => m.color === 'b');
+    const targetColor = bIssues.length > wIssues.length ? 'b' : 'w';
+    const chosen = (targetColor === 'w' ? wIssues : bIssues).slice(0, 12);
+
+    const lines = chosen.map((item, idx) => {
+      const prefixMoves = moves.slice(0, item.ply - 1).map((m) => m.san);
+      const pvAddition = (item.bestPv && item.bestPv.length ? item.bestPv : [item.bestSan]).slice(0, 4);
+
+      // Verify legality from baseFen
+      const g = new Chess(baseFen);
+      const validMoves = [];
+      for (const s of [...prefixMoves, ...pvAddition]) {
+        const played = g.move(s);
+        if (!played) break;
+        validMoves.push(played.san);
+      }
+
+      const moveNum = Math.floor((item.ply - 1) / 2) + 1;
+      const prefixDot = item.color === 'w' ? `${moveNum}.` : `${moveNum}...`;
+      const cplStr = (item.classification.cpl / 100).toFixed(1);
+      const notes = {};
+      notes[item.ply - 1] = `Game Review Fix: You played ${prefixDot} ${item.san} (${item.classification.label}, -${cplStr}). Find the engine's best move ${item.bestSan}!`;
+
+      return {
+        id: `rev-line-${Date.now()}-${idx}`,
+        name: `Fix ${prefixDot} ${item.san} → ${item.bestSan}`,
+        tier: 'essentials',
+        fen: baseFen !== START_FEN ? baseFen : undefined,
+        moves: validMoves,
+        notes,
+        plan: `Remember ${prefixDot} ${item.bestSan} instead of ${item.san} (${item.classification.label}).`,
+      };
+    }).filter((l) => l.moves.length > 0);
+
+    if (!lines.length) {
+      showToast('Could not construct drill lines from this game.', 'error');
+      return;
+    }
+
+    const id = `review-drill-${Date.now()}`;
+    const course = {
+      id,
+      slug: id,
+      title: `Game Review Mistakes (${targetColor === 'w' ? 'White' : 'Black'})`,
+      color: targetColor,
+      author: 'Game Review',
+      badge: 'Custom',
+      style: 'Mistake Fix · Personalized',
+      level: 'Personalized',
+      isCustom: true,
+      sharedPrefix: [],
+      previewMoves: lines[0].moves.slice(0, 8),
+      description: `Auto-generated from Full Game Review: ${lines.length} critical ${targetColor === 'w' ? 'White' : 'Black'} mistake fixes ready for FSRS spaced repetition.`,
+      middlegamePlans: [
+        'Drill every inaccuracy and blunder until the winning tactical or positional refutation becomes automatic.',
+      ],
+      lines,
+    };
+
+    saveCustomCourse(course);
+    showToast(`Created "${course.title}" with ${lines.length} drill lines!`, 'success');
+    navigate(`/opening/${course.slug}`);
+  }
+
+  function renderEvalGraphSvg() {
+    if (!reviewData || !reviewData.evals.length) return '';
+    const evals = reviewData.evals;
+    const W = 480;
+    const H = 120;
+    const midY = H / 2;
+    const n = evals.length;
+    const stepX = n > 1 ? W / (n - 1) : W;
+
+    const pts = evals.map((cp, i) => {
+      const clamped = Math.max(-700, Math.min(700, cp));
+      const y = midY - (clamped / 700) * (midY - 8);
+      const x = n > 1 ? i * stepX : W / 2;
+      return { x, y, i, cp };
+    });
+
+    const linePath = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const areaPath = `${linePath} L${W},${H} L0,${H} Z`;
+    const curPt = pts[Math.min(currentPly, pts.length - 1)];
+
+    // Mistake markers
+    const markers = reviewData.moves
+      .filter((m) => ['blunder', 'mistake', 'brilliant'].includes(m.classification.key))
+      .map((m) => {
+        const pt = pts[m.ply];
+        if (!pt) return '';
+        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${m.classification.color}" stroke="#09090b" stroke-width="1.5" />`;
+      })
+      .join('');
+
+    return `
+      <div class="an-graph-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a1a1aa;margin-bottom:4px;">
+          <span>Evaluation Advantage Graph (click any point to jump)</span>
+          <span class="an-mono">Ply ${currentPly}/${moves.length}</span>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" class="an-graph-svg" id="an-eval-svg" preserveAspectRatio="none">
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#18181b" rx="6" />
+          <path d="${areaPath}" fill="rgba(244,244,245,0.85)" />
+          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="#71717a" stroke-dasharray="3,3" stroke-width="1" />
+          <path d="${linePath}" fill="none" stroke="#8b5cf6" stroke-width="2" />
+          ${markers}
+          ${
+            curPt
+              ? `<line x1="${curPt.x.toFixed(1)}" y1="0" x2="${curPt.x.toFixed(1)}" y2="${H}" stroke="#22d3ee" stroke-width="1.8" />
+                 <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.5" fill="#22d3ee" stroke="#09090b" stroke-width="1.5" />`
+              : ''
+          }
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderReviewTab() {
+    if (reviewRunning) {
+      const pct = reviewTotal > 0 ? Math.round((reviewProgress / reviewTotal) * 100) : 0;
+      tabBodyEl.innerHTML = `
+        <div class="an-card" style="text-align:center;padding:24px 16px;">
+          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">🔍 Running Full Game Review…</div>
+          <div id="an-rev-prog-txt" style="font-size:12.5px;color:#a1a1aa;">Analyzing ply ${reviewProgress} of ${reviewTotal}…</div>
+          <div class="an-progress"><div class="an-progress-bar" id="an-rev-bar" style="width:${pct}%;"></div></div>
+          <button class="an-btn sm" id="an-rev-cancel" style="margin-top:14px;">Cancel</button>
+        </div>
+      `;
+      tabBodyEl.querySelector('#an-rev-cancel')?.addEventListener('click', () => {
+        reviewSeq++;
+        reviewRunning = false;
+        renderActiveTab();
+      });
+      return;
+    }
+
+    if (!reviewData) {
+      tabBodyEl.innerHTML = `
+        <div class="an-card" style="text-align:center;padding:24px 16px;">
+          <div style="font-size:28px;margin-bottom:6px;">📊</div>
+          <div style="font-size:16px;font-weight:900;margin-bottom:6px;">Free Full Game Review</div>
+          <p style="font-size:13px;color:#a1a1aa;margin:0 auto 14px;max-width:360px;line-height:1.5;">
+            Walk every move with our in-browser PeSTO engine to compute White & Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
+          </p>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button class="an-btn primary" id="an-start-review" ${moves.length ? '' : 'disabled'}>
+              ⚡ Review Game (${moves.length} plies)
+            </button>
+            ${
+              !moves.length
+                ? `<button class="an-btn emerald" id="an-load-and-review">Load Sample Game & Review</button>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+      tabBodyEl.querySelector('#an-start-review')?.addEventListener('click', runFullGameReview);
+      tabBodyEl.querySelector('#an-load-and-review')?.addEventListener('click', () => {
+        loadPositionFromText(SAMPLE_GAMES[1].pgn, { silent: true });
+        syncBoardDisplay();
+        runFullGameReview();
+      });
+      return;
+    }
+
+    const mistakes = reviewData.moves.filter((m) =>
+      ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
+    );
+    const qualDefs = [
+      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#1baca6' },
+      { key: 'best', symbol: '★', label: 'Best', color: '#96bc4a' },
+      { key: 'good', symbol: '✓', label: 'Good', color: '#96ae8b' },
+      { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#f7c045' },
+      { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ff9800' },
+      { key: 'blunder', symbol: '??', label: 'Blunder', color: '#ef4444' },
+    ];
+
+    const curMoveReview = currentPly > 0 ? reviewData.moves[currentPly - 1] : null;
+
+    tabBodyEl.innerHTML = `
+      <div class="an-acc-grid">
+        <div class="an-acc-card">
+          <div class="an-acc-val" style="color:#f4f4f5;">${reviewData.whiteAcc !== null ? `${reviewData.whiteAcc}%` : '—'}</div>
+          <div class="an-acc-sub">⬜ White Accuracy</div>
+        </div>
+        <div class="an-acc-card">
+          <div class="an-acc-val" style="color:#c4b5fd;">${reviewData.blackAcc !== null ? `${reviewData.blackAcc}%` : '—'}</div>
+          <div class="an-acc-sub">⬛ Black Accuracy</div>
+        </div>
+      </div>
+
+      ${renderEvalGraphSvg()}
+
+      ${
+        curMoveReview
+          ? `<div class="an-card" style="border-color:${curMoveReview.classification.color}55;padding:10px 12px;">
+               <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;">
+                 <div>
+                   <span class="an-badge-dot" style="background:${curMoveReview.classification.color};padding:2px 6px;font-size:11px;">${escapeHtml(curMoveReview.classification.symbol)}</span>
+                   <strong class="an-mono" style="margin-left:6px;">${Math.floor((curMoveReview.ply - 1) / 2) + 1}${curMoveReview.color === 'w' ? '.' : '...'} ${escapeHtml(curMoveReview.san)}</strong>
+                   <span style="color:#a1a1aa;font-size:12.5px;margin-left:6px;">${escapeHtml(curMoveReview.classification.label)}</span>
+                 </div>
+                 <span class="an-meta-pill">Best: ${escapeHtml(curMoveReview.bestSan)}</span>
+               </div>
+             </div>`
+          : ''
+      }
+
+      <div class="an-card">
+        <div class="an-card-head" style="margin-bottom:4px;">
+          <div class="an-card-title">Move Quality Breakdown (W / B)</div>
+          <button class="an-btn sm" id="an-rerun-review">↻ Re-run</button>
+        </div>
+        <div class="an-qual-grid">
+          ${qualDefs
+            .map(
+              (q) => `
+            <div class="an-qual-pill">
+              <span style="color:${q.color};font-weight:800;">${q.symbol} ${q.label}</span>
+              <span class="an-mono" style="font-weight:700;">${reviewData.counts.w[q.key] || 0} / ${reviewData.counts.b[q.key] || 0}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">⚠️ Key Mistakes & Blunders (${mistakes.length})</div>
+        </div>
+        ${
+          mistakes.length
+            ? `<div class="an-mistake-list">
+                ${mistakes
+                  .map((m) => {
+                    const mn = Math.floor((m.ply - 1) / 2) + 1;
+                    const dot = m.color === 'w' ? '.' : '...';
+                    return `
+                      <button class="an-mistake-item" data-jump-ply="${m.ply}">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          <span class="an-badge-dot" style="background:${m.classification.color};padding:2px 6px;">${escapeHtml(m.classification.symbol)}</span>
+                          <span class="an-mono" style="font-weight:800;">${mn}${dot} ${escapeHtml(m.san)}</span>
+                          <span style="font-size:12px;color:#a1a1aa;">${escapeHtml(m.classification.label)}</span>
+                        </div>
+                        <span class="an-mono" style="font-size:12px;color:#6ee7b7;">Best: ${escapeHtml(m.bestSan)}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+            : `<div style="font-size:12.5px;color:#6ee7b7;">Flawless play! Zero mistakes or blunders detected.</div>`
+        }
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="an-btn emerald" id="an-make-drill" style="width:100%;" ${mistakes.length ? '' : 'disabled'}>
+            ⚡ Turn Mistakes into Custom Drill Course
+          </button>
+        </div>
+      </div>
+    `;
+
+    // Interactive SVG click -> jump to ply
+    const svgEl = tabBodyEl.querySelector('#an-eval-svg');
+    if (svgEl) {
+      svgEl.addEventListener('click', (e) => {
+        const rect = svgEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetPly = Math.round(ratio * moves.length);
+        jumpToPly(targetPly);
+      });
+    }
+
+    tabBodyEl.querySelectorAll('[data-jump-ply]').forEach((btn) => {
+      btn.addEventListener('click', () => jumpToPly(parseInt(btn.dataset.jumpPly, 10)));
+    });
+    tabBodyEl.querySelector('#an-rerun-review')?.addEventListener('click', runFullGameReview);
+    tabBodyEl.querySelector('#an-make-drill')?.addEventListener('click', createDrillCourseFromReview);
+  }
+
+  function renderStudioTab() {
+    const curFen = getChessAtPly(currentPly).fen();
+    const curPgn = buildPgnString();
+
+    tabBodyEl.innerHTML = `
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">📥 Drag & Drop .PGN or Paste PGN / FEN</div>
+        </div>
+        <div class="an-dropzone" id="an-dropzone">
+          Drop a <strong>.pgn</strong> file here, or click to browse
+          <input type="file" id="an-studio-file" accept=".pgn,.txt" style="display:none;" />
+        </div>
+        <textarea class="an-textarea" id="an-studio-input" style="margin-top:10px;min-height:110px;" placeholder="Paste full PGN (headers + moves) or a FEN string…">${escapeHtml(curPgn)}</textarea>
+        <div class="an-row-actions" style="margin-top:8px;justify-content:space-between;">
+          <div class="an-row-actions">
+            <button class="an-btn sm" id="an-st-copy-fen">Copy FEN</button>
+            <button class="an-btn sm" id="an-st-copy-pgn">Copy PGN</button>
+            <button class="an-btn sm" id="an-st-dl-pgn">⬇ Download .pgn</button>
+          </div>
+          <button class="an-btn primary sm" id="an-st-load">Load PGN / FEN</button>
+        </div>
+      </div>
+
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">Current FEN</div>
+        </div>
+        <input type="text" readonly class="an-textarea" style="min-height:auto;padding:8px 10px;" value="${escapeHtml(curFen)}" id="an-fen-readonly" />
+      </div>
+
+      ${
+        importedGames.length > 1
+          ? `<div class="an-card">
+               <div class="an-card-head">
+                 <div class="an-card-title">📚 Multi-Game PGN Chapters (${importedGames.length})</div>
+               </div>
+               <div class="an-mistake-list">
+                 ${importedGames
+                   .map(
+                     (g, idx) => `
+                   <button class="an-pv-row" data-imp-idx="${idx}">
+                     <span class="an-eco-badge">#${idx + 1}</span>
+                     <span style="font-size:12.5px;font-weight:700;flex:1;">${escapeHtml(g.headers.Event || g.headers.White || `Game ${idx + 1}`)}</span>
+                     <span class="an-meta-pill">${g.lines[0]?.moves?.length || 0} plies</span>
+                   </button>
+                 `
+                   )
+                   .join('')}
+               </div>
+             </div>`
+          : ''
+      }
+
+      <div class="an-card">
+        <div class="an-card-head">
+          <div class="an-card-title">⚡ Classic Sample Games</div>
+        </div>
+        <div class="an-pv-list">
+          ${SAMPLE_GAMES.map(
+            (sg, idx) => `
+            <button class="an-pv-row" data-sample-idx="${idx}">
+              <span style="font-weight:700;font-size:12.5px;flex:1;">${escapeHtml(sg.label)}</span>
+              <span class="an-meta-pill">Load →</span>
+            </button>
+          `
+          ).join('')}
+        </div>
+      </div>
+    `;
+
+    const dropzone = tabBodyEl.querySelector('#an-dropzone');
+    const fileInput = tabBodyEl.querySelector('#an-studio-file');
+    const studioInput = tabBodyEl.querySelector('#an-studio-input');
+
+    dropzone?.addEventListener('click', () => fileInput?.click());
+    dropzone?.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        studioInput.value = txt;
+        if (loadPositionFromText(txt)) onPositionChanged();
+      });
+    });
+    fileInput?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        studioInput.value = txt;
+        if (loadPositionFromText(txt)) onPositionChanged();
+      });
+    });
+
+    tabBodyEl.querySelector('#an-st-load')?.addEventListener('click', () => {
+      if (loadPositionFromText(studioInput.value)) onPositionChanged();
+    });
+    tabBodyEl.querySelector('#an-st-copy-fen')?.addEventListener('click', copyCurrentFen);
+    tabBodyEl.querySelector('#an-st-copy-pgn')?.addEventListener('click', copyCurrentPgn);
+    tabBodyEl.querySelector('#an-st-dl-pgn')?.addEventListener('click', () => {
+      const blob = new Blob([buildPgnString()], { type: 'application/x-chess-pgn' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'openreps-analysis.pgn';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded openreps-analysis.pgn', 'success');
+    });
+
+    tabBodyEl.querySelectorAll('[data-imp-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const g = importedGames[parseInt(btn.dataset.impIdx, 10)];
+        if (g?.lines?.[0]) {
+          loadParsedLine(g.lines[0]);
+          activeTab = 'engine';
+          syncTabButtons();
+          onPositionChanged();
+        }
+      });
+    });
+
+    tabBodyEl.querySelectorAll('[data-sample-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sg = SAMPLE_GAMES[parseInt(btn.dataset.sampleIdx, 10)];
+        if (sg && loadPositionFromText(sg.pgn)) {
+          activeTab = 'engine';
+          syncTabButtons();
+          onPositionChanged();
+        }
+      });
+    });
+  }
+
+  function renderActiveTab() {
+    if (activeTab === 'engine') renderEngineTab();
+    else if (activeTab === 'review') renderReviewTab();
+    else renderStudioTab();
+  }
+
+  function syncTabButtons() {
+    containerEl.querySelectorAll('.an-tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.tab === activeTab);
+    });
+  }
+
+  function flipBoard() {
+    orientation = orientation === 'w' ? 'b' : 'w';
+    syncBoardDisplay();
+    if (lastEngineResult) updateEvalBar(lastEngineResult.evalCp, lastEngineResult.mateIn);
+  }
+
+  async function copyCurrentFen() {
+    const fen = getChessAtPly(currentPly).fen();
+    try {
+      await navigator.clipboard.writeText(fen);
+      showToast('FEN copied to clipboard!', 'success');
+    } catch {
+      showToast(fen, 'info');
+    }
+  }
+
+  async function copyCurrentPgn() {
+    const pgn = buildPgnString();
+    try {
+      await navigator.clipboard.writeText(pgn || START_FEN);
+      showToast('PGN copied to clipboard!', 'success');
+    } catch {
+      showToast('Could not copy PGN automatically.', 'error');
+    }
+  }
+
+  // Bind persistent shell events
+  containerEl.querySelectorAll('.an-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      syncTabButtons();
+      renderActiveTab();
+    });
+  });
+
+  containerEl.querySelector('#an-nav-start')?.addEventListener('click', () => jumpToPly(0));
+  containerEl.querySelector('#an-nav-prev')?.addEventListener('click', () => jumpToPly(currentPly - 1));
+  containerEl.querySelector('#an-nav-next')?.addEventListener('click', () => jumpToPly(currentPly + 1));
+  containerEl.querySelector('#an-nav-end')?.addEventListener('click', () => jumpToPly(moves.length));
+  containerEl.querySelector('#an-btn-flip')?.addEventListener('click', flipBoard);
+  containerEl.querySelector('#an-btn-reset')?.addEventListener('click', () => {
+    baseFen = START_FEN;
+    moves = [];
+    currentPly = 0;
+    reviewData = null;
+    reviewSeq++;
+    reviewRunning = false;
+    onPositionChanged();
+    showToast('Board reset', 'info');
+  });
+  arrowBtn?.addEventListener('click', () => {
+    showBestArrow = !showBestArrow;
+    arrowBtn.classList.toggle('active', showBestArrow);
+    applyAnnotations();
+  });
+  containerEl.querySelector('#an-quick-sample')?.addEventListener('click', () => {
+    loadPositionFromText(SAMPLE_GAMES[0].pgn);
+    onPositionChanged();
+  });
+
+  function onKeyDown(e) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); jumpToPly(currentPly - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); jumpToPly(currentPly + 1); }
+    else if (e.key === 'Home') { e.preventDefault(); jumpToPly(0); }
+    else if (e.key === 'End') { e.preventDefault(); jumpToPly(moves.length); }
+    else if (e.key === 'f' || e.key === 'F') { flipBoard(); }
+  }
+  window.addEventListener('keydown', onKeyDown);
+
+  const unsubscribe = subscribe((st) => {
+    if (destroyed) return;
+    const s = st.settings || {};
+    board.setTheme(s.boardTheme || 'default');
+    board.setPieceSet(s.pieceSet || 'lichess');
+    board.setShowCoords(s.coordinates !== false);
+    const nextSrc = s.explorerSource || 'lichess';
+    const nextBand = s.ratingBracket && s.ratingBracket !== 'Masters' ? String(s.ratingBracket) : ratingBand;
+    if (nextSrc !== explorerSource || nextBand !== ratingBand) {
+      explorerSource = nextSrc;
+      ratingBand = nextBand;
+      lastExplorerResult = null;
+      runLiveQueries();
+    }
+  });
+
+  // Initial render
+  onPositionChanged();
+
+  return () => {
+    destroyed = true;
+    analysisSeq++;
+    reviewSeq++;
+    unsubscribe();
+    window.removeEventListener('keydown', onKeyDown);
+    board.destroy();
+  };
+}

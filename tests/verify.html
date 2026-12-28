@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>OpenReps Automated Verification Suite</title>
+  <style>
+    body { background: #090b10; color: #f4f4f5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 24px; line-height: 1.5; }
+    h1 { color: #10b981; margin-top: 0; }
+    .pass { color: #10b981; }
+    .fail { color: #f43f5e; font-weight: bold; }
+    .summary { padding: 14px 18px; border-radius: 10px; background: #11151e; border: 1px solid #27272a; margin-bottom: 18px; font-size: 16px; }
+    pre { background: #11151e; padding: 14px; border-radius: 10px; border: 1px solid #27272a; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>OpenReps Automated Verification Suite</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { Chess, START_FEN, parsePgnGames } from '../src/core/chess.js';
+    import { createCard, reviewCard, Rating, getRetrievability } from '../src/core/fsrs.js';
+    import { Engine } from '../src/engine/chess-engine.js';
+    import { BUILTIN_COURSES, buildRepertoireTree, searchCoursesByPosition } from '../src/data/courses.js';
+    import { VERIFIED_PUZZLES } from '../src/data/puzzles.js';
+    import { ENDGAMES } from '../src/data/endgames.js';
+    import { MODEL_GAMES } from '../src/data/model-games.js';
+
+    const logEl = document.getElementById('log');
+    const summaryEl = document.getElementById('summary');
+    let passed = 0;
+    let failed = 0;
+    const failures = [];
+
+    function assert(cond, label, detail = '') {
+      if (cond) {
+        passed++;
+        logEl.innerHTML += `<span class="pass">[PASS]</span> ${label}\n`;
+      } else {
+        failed++;
+        failures.push(`${label}${detail ? ': ' + detail : ''}`);
+        logEl.innerHTML += `<span class="fail">[FAIL]</span> ${label}${detail ? ' — ' + detail : ''}\n`;
+      }
+    }
+
+    function perft(chess, depth) {
+      if (depth === 0) return 1;
+      const moves = chess.legalMovesRaw();
+      if (depth === 1) return moves.length;
+      let nodes = 0;
+      for (const m of moves) {
+        const prev = chess._makeRaw(m);
+        nodes += perft(chess, depth - 1);
+        chess._unmakeRaw(m, prev);
+      }
+      return nodes;
+    }
+
+    // 1. Chess Rules Perft
+    const gStart = new Chess();
+    assert(perft(gStart, 1) === 20, 'Perft depth 1 == 20');
+    assert(perft(gStart, 2) === 400, 'Perft depth 2 == 400');
+    assert(perft(gStart, 3) === 8902, 'Perft depth 3 == 8902');
+
+    // En passant & Promotion & Castling
+    const gEp = new Chess('rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3');
+    const epMove = gEp.move('exd6');
+    assert(!!epMove && gEp.get('d5') === null && gEp.get('d6')?.type === 'p', 'En passant capture executes accurately');
+
+    const gPromo = new Chess('8/4P3/8/8/8/8/7k/4K3 w - - 0 1');
+    const promoMove = gPromo.move('e8=Q');
+    assert(!!promoMove && gPromo.get('e8')?.type === 'q', 'Pawn promotion executes accurately');
+
+    const gMate = new Chess();
+    ['f3', 'e5', 'g4', 'Qh4#'].forEach((m) => gMate.move(m));
+    assert(gMate.isCheckmate(), 'Fool’s Mate checkmate detection works');
+
+    // PGN Parser with comments and nested variations
+    const parsedPgn = parsePgnGames('[Event "Test"]\n1. e4 {Best by test} e5 (1... c5 {Sicilian}) 2. Nf3 Nc6 3. Bc4 *');
+    assert(parsedPgn.length === 1 && parsedPgn[0].lines.length === 2, 'PGN parser extracts main line and nested variations');
+    assert(parsedPgn[0].lines[0].notes[0] === 'Best by test', 'PGN parser preserves move comments');
+
+    // 2. FSRS-5 Sanity
+    let card = createCard(1000000);
+    card = reviewCard(card, Rating.Good, 1000000);
+    assert(card.stability > 2 && card.scheduledDays >= 1, `FSRS-5 Good review schedules interval (${card.scheduledDays}d, S=${card.stability.toFixed(2)})`);
+    const card2 = reviewCard(card, Rating.Good, 1000000 + card.scheduledDays * 86400000);
+    assert(card2.stability > card.stability, `FSRS-5 subsequent Good review increases stability (${card.stability.toFixed(2)} -> ${card2.stability.toFixed(2)})`);
+    const rNow = getRetrievability(card2, card2.lastReview);
+    assert(rNow > 0.99, 'FSRS-5 retrievability immediately after review is ~100%');
+
+    // 3. Verify 100% of ALL Built-in Course Lines
+    let totalLinesChecked = 0;
+    let totalMovesChecked = 0;
+    let courseErrors = [];
+    for (const course of BUILTIN_COURSES) {
+      // Check preview moves
+      const pg = new Chess();
+      for (const m of (course.previewMoves || [])) {
+        if (!pg.move(m)) courseErrors.push(`${course.id} preview illegal move: ${m}`);
+      }
+      for (const line of course.lines) {
+        totalLinesChecked++;
+        const cg = new Chess(line.fen || START_FEN);
+        for (let i = 0; i < line.moves.length; i++) {
+          const mv = cg.move(line.moves[i]);
+          totalMovesChecked++;
+          if (!mv) {
+            courseErrors.push(`${course.id}/${line.id} ply ${i} illegal move: "${line.moves[i]}" (FEN: ${cg.fen()})`);
+            break;
+          }
+        }
+      }
+    }
+    assert(courseErrors.length === 0, `All ${BUILTIN_COURSES.length} courses (${totalLinesChecked} lines, ${totalMovesChecked} moves) 100% legal`, courseErrors.join('; '));
+
+    // 4. Verify 100% of Puzzles
+    let puzzleErrors = [];
+    for (const p of VERIFIED_PUZZLES) {
+      const g = new Chess();
+      for (const m of p.setupMoves) {
+        if (!g.move(m)) { puzzleErrors.push(`${p.id} setup illegal: ${m}`); break; }
+      }
+      for (const m of p.solution) {
+        if (!g.move(m)) { puzzleErrors.push(`${p.id} solution illegal: ${m} (FEN: ${g.fen()})`); break; }
+      }
+    }
+    assert(puzzleErrors.length === 0, `All ${VERIFIED_PUZZLES.length} opening puzzles 100% legal`, puzzleErrors.join('; '));
+
+    // 5. Verify 100% of Endgames
+    let egErrors = [];
+    for (const eg of ENDGAMES) {
+      const g = new Chess();
+      if (!g.load(eg.fen) || g.moves().length === 0) {
+        egErrors.push(`${eg.id} invalid FEN or 0 legal moves`);
+      }
+    }
+    assert(egErrors.length === 0, `All ${ENDGAMES.length} endgame FENs valid & playable`, egErrors.join('; '));
+
+    // 6. Verify 100% of Model Games
+    let mgErrors = [];
+    for (const mg of MODEL_GAMES) {
+      const g = new Chess();
+      for (let i = 0; i < mg.moves.length; i++) {
+        if (!g.move(mg.moves[i])) {
+          mgErrors.push(`${mg.id} ply ${i} illegal: ${mg.moves[i]}`);
+          break;
+        }
+      }
+    }
+    assert(mgErrors.length === 0, `All ${MODEL_GAMES.length} Grandmaster model games 100% legal`, mgErrors.join('; '));
+
+    // 7. Repertoire Tree & Position Search
+    const italianTree = buildRepertoireTree(BUILTIN_COURSES[0]);
+    assert(italianTree.totalPositions > 30, `Repertoire tree built cleanly (${italianTree.totalPositions} unique positions)`);
+    const posSearch = searchCoursesByPosition(['e4', 'e5']);
+    assert(posSearch.matchingCourses.length >= 5 && posSearch.nextMoves.length >= 2, `Search-by-Position finds ${posSearch.matchingCourses.length} courses after 1.e4 e5`);
+
+    // 8. Chess Engine Sanity (Mate in 1)
+    const eng = new Engine();
+    const mateIn1 = eng.analyze('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', { maxDepth: 2, timeLimitMs: 300, multiPv: 2 });
+    assert(mateIn1.lines[0]?.san === 'Ra8#', `PeSTO Engine finds mate-in-1 (got: ${mateIn1.lines[0]?.san})`);
+
+    window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };
+    summaryEl.innerHTML = failed === 0
+      ? `<span class="pass">ALL ${passed} TESTS PASSED!</span> (${BUILTIN_COURSES.length} courses, ${totalLinesChecked} lines, ${totalMovesChecked} moves, ${VERIFIED_PUZZLES.length} puzzles, ${ENDGAMES.length} endgames, ${MODEL_GAMES.length} model games)`
+      : `<span class="fail">${failed} FAILED</span> / ${passed} passed`;
+  </script>
+</body>
+</html>

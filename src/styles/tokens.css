@@ -1,0 +1,214 @@
+/* ==========================================================================
+   OpenReps Design System — "Obsidian Atelier" Design Tokens
+   ========================================================================== */
+
+:root {
+  /* Canvas & Surfaces */
+  --bg: #090b10;
+  --bg-elevated: #0d1018;
+  --surface: #11151e;
+  --bg-surface: var(--surface);
+  --surface-2: #171c28;
+  --surface-3: #1e2536;
+  --surface-hover: #252e42;
+  --surface-glass: rgba(17, 21, 30, 0.78);
+
+  /* Borders & Specular Rims */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --rim-soft: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  /* Typography Colors */
+  --fg: #f8fafc;
+  --fg-primary: var(--fg);
+  --text-primary: var(--fg);
+  --fg-soft: #e2e8f0;
+  --fg-muted: #94a3b8;
+  --fg-subtle: #64748b;
+  --fg-dim: #475569;
+
+  /* Vibrant Tactile Accents */
+  --violet: #7c5cff;
+  --violet-light: #9b82ff;
+  --violet-dark: #5b3df5;
+  --violet-deep: #4328cc;
+  --violet-bg: rgba(124, 92, 255, 0.15);
+  --violet-border: rgba(124, 92, 255, 0.36);
+
+  --emerald: #10b981;
+  --emerald-light: #34d399;
+  --emerald-dark: #059669;
+  --emerald-deep: #047857;
+  --emerald-bg: rgba(16, 185, 129, 0.15);
+  --emerald-border: rgba(16, 185, 129, 0.36);
+
+  --blue: #3b82f6;
+  --blue-light: #60a5fa;
+  --blue-dark: #2563eb;
+  --blue-deep: #1d4ed8;
+  --blue-bg: rgba(59, 130, 246, 0.15);
+  --blue-border: rgba(59, 130, 246, 0.36);
+
+  --amber: #f59e0b;
+  --amber-dark: #d97706;
+  --amber-deep: #b45309;
+  --gold: #fbbf24;
+  --amber-bg: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(245, 158, 11, 0.36);
+
+  --rose: #f43f5e;
+  --rose-light: #fb7185;
+  --rose-dark: #e11d48;
+  --rose-deep: #be123c;
+  --rose-bg: rgba(244, 63, 94, 0.15);
+  --rose-border: rgba(244, 63, 94, 0.36);
+
+  --cyan: #06b6d4;
+  --cyan-light: #22d3ee;
+  --cyan-dark: #0891b2;
+  --cyan-deep: #0e7490;
+  --cyan-bg: rgba(6, 182, 212, 0.15);
+  --cyan-border: rgba(6, 182, 212, 0.36);
+
+  /* Fonts */
+  --font-sans: 'Nunito', ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 20px 56px rgba(0, 0, 0, 0.62);
+  --shadow-board: 0 18px 48px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.09);
+
+  /* Layout & Sizing */
+  --navbar-h: 64px;
+  --container-max: 1260px;
+  --board-max: 560px;
+  --coach-font-size: 0.96rem;
+  --coach-line-height: 1.58;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 140ms;
+  --t-med: 220ms;
+
+  /* Z-Index Scale */
+  --z-base: 1;
+  --z-navbar: 100;
+  --z-floating: 200;
+  --z-modal: 500;
+  --z-toast: 700;
+  --z-drag: 900;
+  --z-confetti: 950;
+
+  /* Default Chessboard Palette (Obsidian Walnut) */
+  --sq-light: #ecdab9;
+  --sq-dark: #b88f64;
+  --sq-coord-on-light: #966f47;
+  --sq-coord-on-dark: #f2e4ca;
+  --sq-last-light: rgba(251, 191, 36, 0.48);
+  --sq-last-dark: rgba(245, 158, 11, 0.44);
+  --sq-selected: rgba(124, 92, 255, 0.46);
+  --sq-hint: rgba(6, 182, 212, 0.48);
+  --sq-correct: rgba(16, 185, 129, 0.52);
+  --sq-wrong: rgba(244, 63, 94, 0.54);
+  --sq-gap: rgba(245, 158, 11, 0.5);
+  --sq-user-amber: rgba(245, 158, 11, 0.58);
+  --sq-user-emerald: rgba(16, 185, 129, 0.58);
+  --sq-user-rose: rgba(244, 63, 94, 0.58);
+}
+
+/* ==========================================================================
+   5 Chessboard Themes (Root attribute & scoped board class)
+   ========================================================================== */
+
+:root[data-board-theme="default"],
+[data-board-theme="default"],
+.board-theme-default {
+  --sq-light: #ecdab9;
+  --sq-dark: #b88f64;
+  --sq-coord-on-light: #966f47;
+  --sq-coord-on-dark: #f2e4ca;
+}
+
+:root[data-board-theme="brown"],
+[data-board-theme="brown"],
+.board-theme-brown {
+  --sq-light: #efd9b5;
+  --sq-dark: #b58864;
+  --sq-coord-on-light: #8f6544;
+  --sq-coord-on-dark: #f6e7ce;
+}
+
+:root[data-board-theme="green"],
+[data-board-theme="green"],
+.board-theme-green {
+  --sq-light: #e6f0dc;
+  --sq-dark: #5d8f61;
+  --sq-coord-on-light: #447048;
+  --sq-coord-on-dark: #ecf5e4;
+}
+
+:root[data-board-theme="blue"],
+[data-board-theme="blue"],
+.board-theme-blue {
+  --sq-light: #dceaf7;
+  --sq-dark: #6b93b8;
+  --sq-coord-on-light: #4c7294;
+  --sq-coord-on-dark: #eaf3fb;
+}
+
+:root[data-board-theme="dark-blue"],
+[data-board-theme="dark-blue"],
+.board-theme-dark-blue {
+  --sq-light: #e3e4d0;
+  --sq-dark: #46698c;
+  --sq-coord-on-light: #33506d;
+  --sq-coord-on-dark: #ededde;
+}
+
+/* ==========================================================================
+   Dynamic User Preferences (Board Size & Coach Text Scale)
+   ========================================================================== */
+
+:root[data-board-size="small"] {
+  --board-max: 420px;
+}
+
+:root[data-board-size="medium"] {
+  --board-max: 500px;
+}
+
+:root[data-board-size="large"] {
+  --board-max: 576px;
+}
+
+:root[data-board-size="full"] {
+  --board-max: 680px;
+}
+
+:root[data-coach-text-size="default"] {
+  --coach-font-size: 0.96rem;
+  --coach-line-height: 1.58;
+}
+
+:root[data-coach-text-size="large"] {
+  --coach-font-size: 1.1rem;
+  --coach-line-height: 1.62;
+}
+
+:root[data-coach-text-size="xl"] {
+  --coach-font-size: 1.24rem;
+  --coach-line-height: 1.65;
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#09090b"/>
+  <!-- Gold Crown -->
+  <path d="M22 17L26 9L32 14L38 9L42 17H22Z" fill="#ffab33" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="26" cy="8.5" r="1.8" fill="#fde047"/>
+  <circle cx="32" cy="11.5" r="1.8" fill="#fde047"/>
+  <circle cx="38" cy="8.5" r="1.8" fill="#fde047"/>
+  <!-- White Pawn -->
+  <circle cx="32" cy="24" r="7.5" fill="#fafafa"/>
+  <path d="M25.5 32.5C25.5 31 27 30 32 30C37 30 38.5 31 38.5 32.5L36.5 35H27.5L25.5 32.5Z" fill="#e4e4e7"/>
+  <path d="M27.5 35H36.5L40.5 47H23.5L27.5 35Z" fill="#fafafa"/>
+  <rect x="19" y="47" width="26" height="6" rx="3" fill="#fafafa"/>
+</svg>
