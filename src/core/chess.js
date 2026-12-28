@@ -739,6 +739,18 @@ export class Chess {
     return false;
   }
 
+  isFiftyMoveDraw() {
+    return this.halfmove >= 100;
+  }
+
+  getDrawReason() {
+    if (this.isStalemate()) return 'Stalemate';
+    if (this.isThreefoldRepetition()) return 'Threefold repetition';
+    if (this.isFiftyMoveDraw()) return '50-move rule';
+    if (this.isInsufficientMaterial()) return 'Insufficient material';
+    return null;
+  }
+
   isDraw() {
     return (
       this.isStalemate() ||

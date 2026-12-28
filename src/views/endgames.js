@@ -6,7 +6,7 @@
 import { Chess, idxToSq } from '../core/chess.js';
 import { ENDGAMES } from '../data/endgames.js';
 import { analyzeFen, chooseBotMove } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
 import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
 import { fireStarConfetti } from '../core/confetti.js';
@@ -30,12 +30,13 @@ function ensureStyles() {
 
     .eg-board-col { display: flex; flex-direction: column; gap: 10px; }
     .eg-stage { display: flex; gap: 10px; align-items: stretch; }
-    .eg-eval-wrap { width: 34px; min-width: 34px; border-radius: 8px; overflow: hidden; background: #efe8d8; border: 1px solid rgba(26,29,22,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .eg-eval-wrap { width: 32px; min-width: 32px; border-radius: 8px; overflow: hidden; background: #1a1d16; border: 1.5px solid #1a1d16; position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .eg-eval-wrap.flipped { justify-content: flex-start; }
-    .eg-eval-fill { width: 100%; background: #1a1d16;  }
-    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 800; padding: 3px 1px; z-index: 2; }
-    .eg-eval-label.top { top: 2px; color: #1a1d16; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
-    .eg-eval-label.bot { bottom: 2px; color: #f4efe3; }
+    .eg-eval-fill { width: 100%; background: #fbf8f0; transition: height 180ms ease; }
+    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 900; padding: 3px 1px; z-index: 2; background: #fbf8f0; color: #1a1d16; }
+    .eg-eval-label:empty { display: none; }
+    .eg-eval-label.top { top: 0; border-bottom: 1.5px solid #1a1d16; }
+    .eg-eval-label.bot { bottom: 0; border-top: 1.5px solid #1a1d16; }
     .eg-board-box { flex: 1; min-width: 0; }
 
     .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(251,248,240,0.88); border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; font-size: 12px; color: #454a3e; }
@@ -221,6 +222,8 @@ export function renderEndgames(containerEl, route) {
   const board = new Chessboard(boardMount, {
     orientation: endgame.color,
     interactive: true,
+    allowPremove: true,
+    premoveColor: endgame.color,
     showCoords: settings.coordinates !== false,
     theme: settings.boardTheme || 'default',
     pieceSet: settings.pieceSet || 'lichess',
@@ -253,7 +256,12 @@ export function renderEndgames(containerEl, route) {
     const label = formatEval(evalCp, mateIn);
     evalBarEl.classList.toggle('flipped', endgame.color === 'b');
     evalFillEl.style.height = `${whitePct}%`;
-    const whiteAdv = mateIn !== null ? mateIn > 0 : evalCp >= 0;
+    const whiteAdv =
+      mateIn !== null && mateIn !== undefined
+        ? mateIn === 0
+          ? evalCp > 0
+          : mateIn > 0
+        : evalCp >= 0;
     if (endgame.color === 'w') {
       evalTopEl.textContent = whiteAdv ? '' : label;
       evalBotEl.textContent = whiteAdv ? label : '';
@@ -265,10 +273,15 @@ export function renderEndgames(containerEl, route) {
 
   function syncBoard() {
     const last = playedMoves.length ? playedMoves[playedMoves.length - 1] : null;
-    board.setOrientation(endgame.color);
-    board.setPosition(chess.fen(), {
+    const canPlay = status === 'playing' && chess.turn === endgame.color;
+    board.setAllowPremove(status === 'thinking', endgame.color);
+    board.setState({
+      orientation: endgame.color,
+      fen: chess.fen(),
       lastMove: last ? { from: last.from, to: last.to } : null,
       checkSq: getCheckSquare(chess),
+      interactive: canPlay,
+      announceText: last ? `${last.san}${chess.inCheck() ? ', Check' : ''}` : undefined,
     });
     const oppColor = endgame.color === 'w' ? 'b' : 'w';
     const oppLabel = ` PeSTO Engine (${endgame.elo} Elo)`;
@@ -280,6 +293,7 @@ export function renderEndgames(containerEl, route) {
   function finishEndgame(won, message) {
     status = won ? 'won' : 'lost';
     statusMsg = message;
+    board.clearPremove();
     const playerElo = getState().endgames?.elo || 800;
     const expected = 1 / (1 + Math.pow(10, (endgame.elo - playerElo) / 400));
     let delta;
@@ -301,6 +315,7 @@ export function renderEndgames(containerEl, route) {
       showToast(`Endgame failed (${delta} Elo) — click Retry to try again!`, 'error');
     }
 
+    syncBoard();
     renderPanel();
     renderLibrary();
   }
@@ -308,7 +323,7 @@ export function renderEndgames(containerEl, route) {
   async function refreshEvalAndCheckGoal({ justPromoted = false } = {}) {
     const seq = ++opSeq;
     try {
-      const res = await analyzeFen(chess.fen(), { maxDepth: 2, timeLimitMs: 180, multiPv: 1 });
+      const res = await analyzeFen(chess.fen(), { maxDepth: 3, timeLimitMs: 180, multiPv: 1 });
       if (destroyed || seq !== opSeq) return false;
       updateEvalBar(res.evalCp, res.mateIn);
 
@@ -351,12 +366,13 @@ export function renderEndgames(containerEl, route) {
       return;
     }
     if (chess.isDraw()) {
+      const drawReason = chess.getDrawReason() || 'Draw';
       if (endgame.goal === 'draw') {
-        finishEndgame(true, 'Theoretical draw achieved! Mission accomplished.');
+        finishEndgame(true, `${drawReason} — theoretical draw achieved!`);
       } else {
         const reason = chess.isStalemate()
           ? 'Stalemate! Watch out for trapping the enemy king without check.'
-          : 'Draw reached — try again to convert the win!';
+          : `${drawReason} — try again to convert the win!`;
         finishEndgame(false, reason);
       }
       return;
@@ -364,6 +380,7 @@ export function renderEndgames(containerEl, route) {
 
     status = 'thinking';
     statusMsg = 'Engine thinking…';
+    syncBoard();
     renderPanel();
 
     const endedByEval = await refreshEvalAndCheckGoal({ justPromoted: !!mv.promotion });
@@ -396,22 +413,32 @@ export function renderEndgames(containerEl, route) {
           return;
         }
         if (chess.isDraw()) {
+          const drawReason = chess.getDrawReason() || 'Draw';
           if (endgame.goal === 'draw') {
-            finishEndgame(true, 'Draw secured! Solid defensive technique.');
+            finishEndgame(true, `${drawReason} secured! Solid defensive technique.`);
           } else {
-            finishEndgame(false, 'Game ended in a draw — retry to convert the win!');
+            finishEndgame(false, `Game ended in a draw (${drawReason}) — retry to convert the win!`);
           }
           return;
         }
 
         status = 'playing';
         statusMsg = '';
+        syncBoard();
         renderPanel();
         await refreshEvalAndCheckGoal();
+
+        // Execute queued premove if still legal
+        const pm = board.consumePremove();
+        if (pm && !destroyed && status === 'playing' && chess.turn === endgame.color) {
+          const preMv = chess.move({ from: pm.from, to: pm.to, promotion: 'q' });
+          if (preMv) handlePlayerMove(preMv);
+        }
       } catch {
         if (!destroyed) {
           status = 'playing';
           statusMsg = '';
+          syncBoard();
           renderPanel();
         }
       }
@@ -497,6 +524,16 @@ export function renderEndgames(containerEl, route) {
       statusText = ` ${statusMsg}`;
     }
 
+    const posRepCount = chess.positionCounts.get(chess.positionKey()) || 0;
+    const drawWarnMsg =
+      status === 'playing' || status === 'thinking'
+        ? posRepCount >= 2
+          ? 'Watch out: this position has already occurred twice — repeating once more triggers a threefold draw.'
+          : chess.halfmove >= 80
+            ? `50-move rule alert: ${Math.ceil((100 - chess.halfmove) / 2)} moves left without a capture or pawn push.`
+            : ''
+        : '';
+
     panelEl.innerHTML = `
       <div class="eg-header">
         <div style="display:flex;align-items:center;gap:8px;">
@@ -532,6 +569,7 @@ export function renderEndgames(containerEl, route) {
           }
         </div>
 
+        ${drawWarnMsg ? `<div class="eg-hint-box" style="background:rgba(150,105,15,0.14);border-color:rgba(150,105,15,0.42);color:#6b470d;"><strong>Draw Alert:</strong> ${escapeHtml(drawWarnMsg)}</div>` : ''}
         ${hintBannerText ? `<div class="eg-hint-box"> ${hintBannerText}</div>` : ''}
       </div>
 

@@ -209,12 +209,45 @@ function scoreMoveOrder(m) {
 }
 
 const MATE_SCORE = 30000;
+const TT_EXACT = 0;
+const TT_LOWER = 1;
+const TT_UPPER = 2;
+const TT_MAX_SIZE = 50000;
 
 export class Engine {
   constructor() {
     this.nodes = 0;
     this.deadline = 0;
     this.aborted = false;
+    this.tt = new Map();
+    this.killers = new Map();
+  }
+
+  _moveKey(m) {
+    return `${m.from}-${m.to}-${m.promotion || ''}`;
+  }
+
+  _scoreMove(m, ttBestKey, ply) {
+    const key = this._moveKey(m);
+    if (ttBestKey && key === ttBestKey) return 100000;
+    let s = scoreMoveOrder(m);
+    if (!m.captured && !m.promotion) {
+      const pair = this.killers.get(ply);
+      if (pair) {
+        if (pair[0] === key) s += 5000;
+        else if (pair[1] === key) s += 4500;
+      }
+    }
+    return s;
+  }
+
+  _recordKiller(ply, m) {
+    if (m.captured || m.promotion) return;
+    const key = this._moveKey(m);
+    const pair = this.killers.get(ply) || [null, null];
+    if (pair[0] !== key) {
+      this.killers.set(ply, [key, pair[0]]);
+    }
   }
 
   _quiesce(chess, alpha, beta, qDepth) {
@@ -243,11 +276,37 @@ export class Engine {
     return alpha;
   }
 
-  _negamax(chess, depth, alpha, beta, ply) {
+  _negamax(chess, depth, alpha, beta, ply, pathCounts) {
     this.nodes++;
     if ((this.nodes & 2047) === 0 && performance.now() > this.deadline) {
       this.aborted = true;
       return { score: 0, pv: [] };
+    }
+
+    // 50-move and repetition draw awareness
+    if (chess.halfmove >= 100) {
+      return { score: 0, pv: [] };
+    }
+    const posKey = chess.positionKey();
+    if (ply > 0 && (pathCounts.get(posKey) || 0) >= 2) {
+      return { score: 0, pv: [] };
+    }
+
+    const origAlpha = alpha;
+    const ttEntry = this.tt.get(posKey);
+    if (ttEntry && ttEntry.depth >= depth) {
+      let ttScore = ttEntry.score;
+      if (ttScore > MATE_SCORE - 200) ttScore -= ply;
+      else if (ttScore < -MATE_SCORE + 200) ttScore += ply;
+
+      if (ttEntry.flag === TT_EXACT && ttEntry.pv) {
+        return { score: ttScore, pv: ttEntry.pv };
+      }
+      if (ttEntry.flag === TT_LOWER && ttScore > alpha) alpha = ttScore;
+      else if (ttEntry.flag === TT_UPPER && ttScore < beta) beta = ttScore;
+      if (alpha >= beta) {
+        return { score: ttScore, pv: ttEntry.pv || [] };
+      }
     }
 
     const moves = chess.legalMovesRaw();
@@ -260,24 +319,50 @@ export class Engine {
       return { score: this._quiesce(chess, alpha, beta, 4), pv: [] };
     }
 
-    moves.sort((a, b) => scoreMoveOrder(b) - scoreMoveOrder(a));
+    const ttBestKey = ttEntry?.bestKey || null;
+    moves.sort((a, b) => this._scoreMove(b, ttBestKey, ply) - this._scoreMove(a, ttBestKey, ply));
 
     let bestScore = -Infinity;
     let bestPv = [];
+    let bestMove = null;
 
+    pathCounts.set(posKey, (pathCounts.get(posKey) || 0) + 1);
     for (const m of moves) {
       const prev = chess._makeRaw(m);
-      const res = this._negamax(chess, depth - 1, -beta, -alpha, ply + 1);
+      const res = this._negamax(chess, depth - 1, -beta, -alpha, ply + 1, pathCounts);
       chess._unmakeRaw(m, prev);
-      if (this.aborted) return { score: 0, pv: [] };
+      if (this.aborted) {
+        pathCounts.set(posKey, (pathCounts.get(posKey) || 1) - 1);
+        return { score: 0, pv: [] };
+      }
 
       const score = -res.score;
       if (score > bestScore) {
         bestScore = score;
+        bestMove = m;
         bestPv = [m, ...res.pv];
       }
       if (score > alpha) alpha = score;
-      if (alpha >= beta) break;
+      if (alpha >= beta) {
+        this._recordKiller(ply, m);
+        break;
+      }
+    }
+    pathCounts.set(posKey, Math.max(0, (pathCounts.get(posKey) || 1) - 1));
+
+    if (!this.aborted) {
+      if (this.tt.size >= TT_MAX_SIZE) this.tt.clear();
+      let storeScore = bestScore;
+      if (storeScore > MATE_SCORE - 200) storeScore += ply;
+      else if (storeScore < -MATE_SCORE + 200) storeScore -= ply;
+      const flag = bestScore <= origAlpha ? TT_UPPER : bestScore >= beta ? TT_LOWER : TT_EXACT;
+      this.tt.set(posKey, {
+        depth,
+        score: storeScore,
+        flag,
+        bestKey: bestMove ? this._moveKey(bestMove) : null,
+        pv: flag === TT_EXACT ? bestPv.slice(0, 6) : null,
+      });
     }
 
     return { score: bestScore, pv: bestPv };
@@ -286,7 +371,7 @@ export class Engine {
   /**
    * Analyze a FEN position and return top `multiPv` lines with scores normalized to White's perspective.
    */
-  analyze(fen, { maxDepth = 3, timeLimitMs = 350, multiPv = 3 } = {}) {
+  analyze(fen, { maxDepth = 4, timeLimitMs = 350, multiPv = 3 } = {}) {
     const chess = new Chess(fen);
     const legal = chess.legalMovesRaw();
     const isWhiteTurn = chess.turn === 'w';
@@ -307,6 +392,8 @@ export class Engine {
     this.nodes = 0;
     this.deadline = performance.now() + timeLimitMs;
     this.aborted = false;
+    this.killers.clear();
+    const pathCounts = new Map([[chess.positionKey(), 1]]);
 
     const results = new Map();
     let completedDepth = 1;
@@ -316,13 +403,22 @@ export class Engine {
 
     for (let depth = 1; depth <= maxDepth; depth++) {
       const depthScores = [];
-      for (const m of rootMoves) {
+      let rootAlpha = -MATE_SCORE - 10;
+      const rootBeta = MATE_SCORE + 10;
+
+      for (let idx = 0; idx < rootMoves.length; idx++) {
+        const m = rootMoves[idx];
         const prev = chess._makeRaw(m);
-        const res = this._negamax(chess, depth - 1, -MATE_SCORE - 10, MATE_SCORE + 10, 1);
+        // Narrow alpha-beta window when single-PV (much faster depth reach), full window for top multiPv candidates
+        const searchAlpha = multiPv === 1 ? rootAlpha : -MATE_SCORE - 10;
+        const res = this._negamax(chess, depth - 1, -rootBeta, -searchAlpha, 1, pathCounts);
         chess._unmakeRaw(m, prev);
         if (this.aborted && depth > 1) break;
 
         const sideScore = -res.score;
+        if (multiPv === 1 && sideScore > rootAlpha) {
+          rootAlpha = sideScore;
+        }
         const whiteScore = isWhiteTurn ? sideScore : -sideScore;
         depthScores.push({
           move: m,
@@ -340,7 +436,7 @@ export class Engine {
 
       results.clear();
       for (const item of depthScores.slice(0, multiPv)) {
-        const key = `${item.move.from}-${item.move.to}-${item.move.promotion || ''}`;
+        const key = this._moveKey(item.move);
         results.set(key, item);
       }
 
@@ -389,8 +485,8 @@ export class Engine {
    * Choose a move scaled to target Elo rating (for Arena Mode & Endgame Arena).
    */
   chooseMoveForElo(fen, elo = 1200) {
-    const depth = elo >= 1700 ? 3 : elo >= 1100 ? 2 : 2;
-    const timeLimitMs = elo >= 1700 ? 400 : 220;
+    const depth = elo >= 1700 ? 4 : elo >= 1100 ? 3 : 2;
+    const timeLimitMs = elo >= 1700 ? 420 : 240;
     const analysis = this.analyze(fen, { maxDepth: depth, timeLimitMs, multiPv: 6 });
     if (!analysis.lines.length) return null;
 
@@ -434,11 +530,12 @@ export function formatEval(evalCp, mateIn = null) {
 }
 
 /**
- * Convert White-perspective centipawns to White bar percentage (5% .. 95%).
+ * Convert White-perspective centipawns to White bar percentage (4% .. 96%).
  */
 export function evalToWhitePercent(evalCp, mateIn = null) {
   if (mateIn !== null && mateIn !== undefined) {
-    return mateIn > 0 ? 96 : 4;
+    const whiteWinning = mateIn === 0 ? evalCp > 0 : mateIn > 0;
+    return whiteWinning ? 96 : 4;
   }
   // Smooth sigmoid win-probability curve
   const pct = 50 + 50 * (2 / (1 + Math.exp(-0.004 * evalCp)) - 1);

@@ -10,7 +10,7 @@
 
 import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
 import { analyzeFen } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-contrast2';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
 import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
@@ -48,10 +48,11 @@ function ensureStyles() {
 
     .an-board-col { display: flex; flex-direction: column; gap: 10px; }
     .an-board-stage { display: flex; gap: 10px; align-items: stretch; }
-    .an-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #efe8d8; border: 1px solid rgba(26,29,22,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
-    .an-eval-fill { width: 100%; background: #1a1d16;  }
+    .an-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #1a1d16; border: 1.5px solid #1a1d16; position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .an-eval-fill { width: 100%; background: #fbf8f0; transition: height 180ms ease; }
     .an-eval-wrap.flipped { justify-content: flex-start; }
     .an-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 900; padding: 3px 1px; letter-spacing: -0.03em; z-index: 2; }
+    .an-eval-label:empty { display: none; }
     .an-eval-label.top { top: 0; color: #1a1d16; background: #fbf8f0; border-bottom: 1.5px solid #1a1d16; }
     .an-eval-label.bot { bottom: 0; color: #1a1d16; background: #fbf8f0; border-top: 1.5px solid #1a1d16; }
     .an-board-box { flex: 1; min-width: 0; }
@@ -92,8 +93,8 @@ function ensureStyles() {
     .an-pv-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(26,29,22,0.03); border: 1px solid rgba(26,29,22,0.05); cursor: pointer; transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, opacity 120ms ease; text-align: left; width: 100%; color: inherit; font-family: inherit; }
     .an-pv-row:hover { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); }
     .an-eval-pill { min-width: 50px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 6px; border-radius: 6px; }
-    .an-eval-pill.white { background: #1a1d16; color: #f4efe3; }
-    .an-eval-pill.black { background: #d8cfb6; color: #1a1d16; border: 1px solid rgba(26,29,22,0.16); }
+    .an-eval-pill.white { background: #fbf8f0; color: #1a1d16; border: 1.5px solid #1a1d16; }
+    .an-eval-pill.black { background: #1a1d16; color: #f4efe3; border: 1.5px solid #1a1d16; }
     .an-pv-moves { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #2c3026; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 
     .an-seg { display: inline-flex; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 8px; padding: 2px; gap: 2px; }
@@ -109,15 +110,18 @@ function ensureStyles() {
     .an-exp-san { font-family: 'IBM Plex Mono', monospace; font-weight: 800; font-size: 13px; color: #102b1f; }
     .an-exp-count { font-size: 11px; color: #454a3e; text-align: right; font-family: 'IBM Plex Mono', monospace; }
     .an-wdl-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; font-size: 10px; font-weight: 800; font-family: 'IBM Plex Mono', monospace; border: 1px solid rgba(26,29,22,0.1); }
-    .an-wdl-w { background: #1a1d16; color: #f4efe3; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-wdl-w { background: #fbf8f0; color: #1a1d16; display: flex; align-items: center; justify-content: center; overflow: hidden; border-right: 1px solid rgba(26,29,22,0.12); }
     .an-wdl-d { background: #5c6252; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .an-wdl-b { background: #d8cfb6; color: #1a1d16; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .an-wdl-b { background: #1a1d16; color: #f4efe3; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
-    .an-moves-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 140px; overflow-y: auto; padding: 6px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; }
+    .an-moves-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; max-height: 168px; overflow-y: auto; padding: 6px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; }
     .an-move-num { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700; color: #454a3e; padding: 3px 2px 3px 4px; }
     .an-move-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #2c3026; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
     .an-move-chip:hover { background: rgba(26,29,22,0.08); }
     .an-move-chip.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
+    .an-var-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 1px 5px; margin: 1px 2px; border-radius: 6px; background: rgba(46,90,99,0.09); border: 1px solid rgba(46,90,99,0.22); font-size: 11px; }
+    .an-var-paren { font-family: 'IBM Plex Mono', monospace; font-weight: 800; color: #2e5a63; font-size: 11px; }
+    .an-move-comment { width: 100%; margin-top: 6px; padding: 6px 9px; border-radius: 7px; background: rgba(30,77,56,0.08); border-left: 3px solid #1e4d38; font-size: 12px; color: #2c3026; line-height: 1.45; }
     .an-badge-dot { font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 4px; color: #f4efe3; }
 
     .an-textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 9px 11px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.11); color: #1a1d16; font-family: 'IBM Plex Mono', monospace; font-size: 12px; resize: vertical; }
@@ -211,10 +215,124 @@ export function renderAnalysis(containerEl, route) {
   const settings = getSettings();
   let destroyed = false;
 
-  // Game timeline state
+  // Non-destructive branching move tree state
   let baseFen = START_FEN;
-  let moves = []; // array of { san, from, to, uci, flags, captured, fenAfter, color }
-  let currentPly = 0; // 0 = baseFen, k = after moves[k-1]
+  let nodeSeq = 1;
+  let rootNode = null;
+  let currentNode = null;
+  const nodeById = new Map();
+
+  function initTree(fen = START_FEN) {
+    baseFen = fen || START_FEN;
+    nodeById.clear();
+    const g = new Chess(baseFen);
+    rootNode = {
+      id: 'root',
+      ply: 0,
+      san: null,
+      from: null,
+      to: null,
+      uci: null,
+      flags: null,
+      captured: null,
+      color: null,
+      fenAfter: g.fen(),
+      comment: '',
+      parent: null,
+      children: [],
+    };
+    nodeById.set(rootNode.id, rootNode);
+    currentNode = rootNode;
+  }
+
+  function getMainlineNodes() {
+    const list = [];
+    let cur = rootNode;
+    while (cur && cur.children.length) {
+      cur = cur.children[0];
+      list.push(cur);
+    }
+    return list;
+  }
+
+  function isOnMainline(node) {
+    let cur = node;
+    while (cur && cur.parent) {
+      if (cur.parent.children[0] !== cur) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
+
+  function getPathToNode(node) {
+    const path = [];
+    let cur = node;
+    while (cur && cur.parent) {
+      path.push(cur);
+      cur = cur.parent;
+    }
+    path.reverse();
+    return path;
+  }
+
+  function getChessAtNode(node = currentNode) {
+    const g = new Chess(baseFen);
+    for (const step of getPathToNode(node)) {
+      g.move(step.san);
+    }
+    return g;
+  }
+
+  function addMoveChild(parentNode, played, comment = '') {
+    const existing = parentNode.children.find((c) => c.uci === played.uci || c.san === played.san);
+    if (existing) {
+      if (comment && !existing.comment) existing.comment = comment;
+      return existing;
+    }
+    const child = {
+      id: `n${nodeSeq++}`,
+      ply: parentNode.ply + 1,
+      san: played.san,
+      from: played.from,
+      to: played.to,
+      uci: played.uci,
+      flags: played.flags,
+      captured: played.captured,
+      color: played.color,
+      fenAfter: played.fenAfter,
+      comment: comment || '',
+      parent: parentNode,
+      children: [],
+    };
+    parentNode.children.push(child);
+    nodeById.set(child.id, child);
+    return child;
+  }
+
+  function loadParsedLinesIntoTree(linesArr) {
+    if (!linesArr || !linesArr.length) return;
+    initTree(linesArr[0].fen || START_FEN);
+    if (linesArr[0].notes?.[-1]) {
+      rootNode.comment = linesArr[0].notes[-1];
+    }
+    let mainEnd = rootNode;
+    linesArr.forEach((lineObj, lineIdx) => {
+      const g = new Chess(baseFen);
+      let cursor = rootNode;
+      for (let i = 0; i < (lineObj.moves || []).length; i++) {
+        const mv = g.move(lineObj.moves[i]);
+        if (!mv) break;
+        const note = lineObj.notes?.[i] || '';
+        cursor = addMoveChild(cursor, mv, note);
+      }
+      if (lineIdx === 0) mainEnd = cursor;
+    });
+    currentNode = mainEnd;
+    reviewData = null;
+  }
+
+  initTree(START_FEN);
+
   let orientation = 'w';
   let activeTab = 'engine'; // 'engine' | 'review' | 'studio'
 
@@ -224,6 +342,7 @@ export function renderAnalysis(containerEl, route) {
   let explorerSource = settings.explorerSource || 'lichess';
   let ratingBand = settings.ratingBracket || '1400';
   let analysisSeq = 0;
+  let queryDebounceTimer = null;
   let lastEngineResult = null;
   let lastExplorerResult = null;
 
@@ -245,23 +364,24 @@ export function renderAnalysis(containerEl, route) {
     // Try FEN first
     const fenTest = new Chess();
     if (text.split('/').length === 8 && fenTest.load(text)) {
-      baseFen = fenTest.fen();
-      moves = [];
-      currentPly = 0;
+      initTree(fenTest.fen());
       reviewData = null;
       importedGames = [];
       if (!silent) showToast('Loaded FEN position', 'success');
       return true;
     }
 
-    // Try PGN
+    // Try PGN (preserving all variations & move comments!)
     const parsed = parsePgnGames(text);
     if (parsed.length && parsed[0].lines.length) {
       importedGames = parsed;
-      loadParsedLine(parsed[0].lines[0]);
+      loadParsedLinesIntoTree(parsed[0].lines);
+      const mainLen = getMainlineNodes().length;
+      const varCount = parsed[0].lines.length - 1;
       if (!silent) {
+        const varNote = varCount > 0 ? ` + ${varCount} variation${varCount === 1 ? '' : 's'}` : '';
         const extra = parsed.length > 1 ? ` (${parsed.length} games in Studio tab)` : '';
-        showToast(`Loaded PGN (${moves.length} plies)${extra}`, 'success');
+        showToast(`Loaded PGN (${mainLen} plies${varNote})${extra}`, 'success');
       }
       return true;
     }
@@ -280,9 +400,10 @@ export function renderAnalysis(containerEl, route) {
       built.push(mv);
     }
     if (built.length) {
-      baseFen = START_FEN;
-      moves = built;
-      currentPly = built.length;
+      initTree(START_FEN);
+      let cursor = rootNode;
+      for (const mv of built) cursor = addMoveChild(cursor, mv);
+      currentNode = cursor;
       reviewData = null;
       if (!silent) showToast(`Loaded ${built.length} moves`, 'success');
       return true;
@@ -290,19 +411,6 @@ export function renderAnalysis(containerEl, route) {
 
     if (!silent) showToast('Could not parse PGN or FEN. Check the format and try again.', 'error');
     return false;
-  }
-
-  function loadParsedLine(lineObj) {
-    baseFen = lineObj.fen || START_FEN;
-    const g = new Chess(baseFen);
-    moves = [];
-    for (const san of lineObj.moves) {
-      const mv = g.move(san);
-      if (!mv) break;
-      moves.push(mv);
-    }
-    currentPly = moves.length;
-    reviewData = null;
   }
 
   const qFen = route?.params?.get('fen');
@@ -315,36 +423,61 @@ export function renderAnalysis(containerEl, route) {
   } else if (qMoves) {
     const tokens = qMoves.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
     const g = new Chess();
-    const built = [];
+    initTree(START_FEN);
+    let cursor = rootNode;
     for (const tok of tokens) {
       const mv = g.move(tok);
       if (!mv) break;
-      built.push(mv);
+      cursor = addMoveChild(cursor, mv);
     }
-    if (built.length) {
-      baseFen = START_FEN;
-      moves = built;
-      currentPly = built.length;
-    }
-  }
-
-  function getChessAtPly(ply = currentPly) {
-    const g = new Chess(baseFen);
-    const limit = Math.max(0, Math.min(ply, moves.length));
-    for (let i = 0; i < limit; i++) {
-      g.move(moves[i].san);
-    }
-    return g;
+    currentNode = cursor;
   }
 
   function buildPgnString() {
-    const g = getChessAtPly(moves.length);
-    const headers = {};
+    const startChess = new Chess(baseFen);
+    const startIsBlack = startChess.turn === 'b';
+    const startFullmove = startChess.fullmove;
+    const headers = [];
     if (baseFen !== START_FEN) {
-      headers.SetUp = '1';
-      headers.FEN = baseFen;
+      headers.push('[SetUp "1"]', `[FEN "${baseFen}"]`);
     }
-    return g.pgn(headers) || (baseFen !== START_FEN ? `[FEN "${baseFen}"]` : '');
+
+    function moveNumFor(ply) {
+      return startFullmove + Math.floor((ply - 1 + (startIsBlack ? 1 : 0)) / 2);
+    }
+
+    function serializeLine(node, forceMoveNum = false) {
+      const tokens = [];
+      let cur = node;
+      let force = forceMoveNum;
+      while (cur) {
+        const mn = moveNumFor(cur.ply);
+        if (cur.color === 'w') {
+          tokens.push(`${mn}. ${cur.san}`);
+        } else if (force) {
+          tokens.push(`${mn}... ${cur.san}`);
+        } else {
+          tokens.push(cur.san);
+        }
+        if (cur.comment) {
+          tokens.push(`{${cur.comment.replace(/[{}]/g, '')}}`);
+        }
+        force = false;
+        const siblings = cur.parent ? cur.parent.children : [];
+        if (siblings.length > 1 && siblings[0] === cur) {
+          for (let s = 1; s < siblings.length; s++) {
+            tokens.push(`(${serializeLine(siblings[s], true)})`);
+          }
+          force = true;
+        }
+        cur = cur.children[0] || null;
+      }
+      return tokens.join(' ');
+    }
+
+    const body = rootNode.children[0] ? serializeLine(rootNode.children[0], true) : '';
+    if (!headers.length) return body;
+    return `${headers.join('\n')}\n\n${body}`.trim();
   }
 
   // Render Shell
@@ -353,7 +486,7 @@ export function renderAnalysis(containerEl, route) {
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <a class="page-back" href="#/more">&larr; Back to More</a><h1 style="margin:6px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
-          <div style="font-size:13px;color:#454a3e;margin-top:2px;">Move pieces on the board. The computer shows the best move.</div>
+          <div style="font-size:13px;color:#454a3e;margin-top:2px;">Move pieces on the board. Sidelines branch automatically without erasing the mainline.</div>
         </div>
         <div class="an-row-actions">
           <span class="an-meta-pill" id="an-turn-pill">White to move</span>
@@ -368,9 +501,9 @@ export function renderAnalysis(containerEl, route) {
 
           <div class="an-board-stage">
             <div class="an-eval-wrap" id="an-eval-bar" title="Engine Evaluation">
-              <div class="an-eval-label top" id="an-eval-top">0.0</div>
+              <div class="an-eval-label top" id="an-eval-top"></div>
               <div class="an-eval-fill" id="an-eval-fill" style="height:50%;"></div>
-              <div class="an-eval-label bot" id="an-eval-bot"></div>
+              <div class="an-eval-label bot" id="an-eval-bot">0.0</div>
             </div>
             <div class="an-board-box" id="an-board-mount"></div>
           </div>
@@ -378,10 +511,10 @@ export function renderAnalysis(containerEl, route) {
           <div class="an-cap-bar" id="an-cap-bot"></div>
 
           <div class="an-board-controls">
-            <button class="an-btn sm" id="an-nav-start" title="First move">|&lt; Start</button>
-            <button class="an-btn sm" id="an-nav-prev" title="Previous move">&lt; Back</button>
-            <button class="an-btn sm" id="an-nav-next" title="Next move">Next &gt;</button>
-            <button class="an-btn sm" id="an-nav-end" title="Last move">End &gt;|</button>
+            <button class="an-btn sm" id="an-nav-start" title="First move (Home)">|&lt; Start</button>
+            <button class="an-btn sm" id="an-nav-prev" title="Previous move (←)">&lt; Back</button>
+            <button class="an-btn sm" id="an-nav-next" title="Next move (→)">Next &gt;</button>
+            <button class="an-btn sm" id="an-nav-end" title="Last move (End)">End &gt;|</button>
             <span style="flex:1;"></span>
             <button class="an-btn sm active" id="an-toggle-arrow" title="Toggle best-move green arrow">↗ Best Arrow</button>
             <button class="an-btn sm" id="an-btn-flip" title="Flip Board (F)">⇅ Flip</button>
@@ -392,9 +525,9 @@ export function renderAnalysis(containerEl, route) {
         <!-- Right Panel: 3 Crisp Tabs -->
         <div class="an-panel">
           <div class="an-tabs" role="tablist">
-            <button class="an-tab active" data-tab="engine" role="tab">Best moves</button>
-            <button class="an-tab" data-tab="review" role="tab">Check a whole game</button>
-            <button class="an-tab" data-tab="studio" role="tab">Paste a game</button>
+            <button class="an-tab active" data-tab="engine" role="tab" aria-selected="true">Best moves</button>
+            <button class="an-tab" data-tab="review" role="tab" aria-selected="false">Check a whole game</button>
+            <button class="an-tab" data-tab="studio" role="tab" aria-selected="false">Paste a game</button>
           </div>
           <div class="an-tab-body" id="an-tab-body"></div>
         </div>
@@ -421,21 +554,19 @@ export function renderAnalysis(containerEl, route) {
     pieceSet: settings.pieceSet || 'lichess',
     onMove(a, b, c) {
       const { from, to, promotion } = parseMoveEvent(a, b, c);
-      const g = getChessAtPly(currentPly);
+      const g = getChessAtNode(currentNode);
       const played = g.move({ from, to, promotion });
       if (!played) {
         syncBoardDisplay();
         return false;
       }
-      // If branching earlier, truncate forward history
-      if (currentPly < moves.length) {
-        moves = moves.slice(0, currentPly);
+      const isAppendingMainline = isOnMainline(currentNode) && currentNode.children.length === 0;
+      currentNode = addMoveChild(currentNode, played);
+      if (isAppendingMainline) {
         reviewData = null;
       }
-      moves.push(played);
-      currentPly = moves.length;
       playMoveSfx(played, g);
-      onPositionChanged();
+      onPositionChanged({ immediate: true, moveListDirty: true });
       return true;
     },
   });
@@ -446,7 +577,13 @@ export function renderAnalysis(containerEl, route) {
     evalBarEl.classList.toggle('flipped', orientation === 'b');
     evalFillEl.style.height = `${whitePct}%`;
 
-    const whiteAdvantage = mateIn !== null ? mateIn > 0 : evalCp >= 0;
+    const whiteAdvantage =
+      mateIn !== null && mateIn !== undefined
+        ? mateIn === 0
+          ? evalCp > 0
+          : mateIn > 0
+        : evalCp >= 0;
+
     if (orientation === 'w') {
       evalTopEl.textContent = whiteAdvantage ? '' : label;
       evalBotEl.textContent = whiteAdvantage ? label : '';
@@ -456,10 +593,11 @@ export function renderAnalysis(containerEl, route) {
     }
   }
 
-  function applyAnnotations() {
-    board.clearAnnotations();
+  function computeBoardAnnotations() {
     const arrows = [];
-    if (showBestArrow && engineEnabled && lastEngineResult?.lines?.length) {
+    const badges = {};
+
+    if (showBestArrow && engineEnabled && lastEngineResult?.lines?.length && lastEngineResult.fen === currentNode.fenAfter) {
       const top = lastEngineResult.lines[0];
       if (top.uci && top.uci.length >= 4) {
         arrows.push({
@@ -470,44 +608,57 @@ export function renderAnalysis(containerEl, route) {
       }
     }
 
-    // If review exists for current ply, show move quality badge + engine recommended arrow if mistake
-    if (reviewData && currentPly > 0) {
-      const rm = reviewData.moves[currentPly - 1];
+    if (reviewData && currentNode.ply > 0 && isOnMainline(currentNode)) {
+      const rm = reviewData.moves[currentNode.ply - 1];
       if (rm) {
         if (rm.classification && rm.to) {
-          board.setBadge(rm.to, {
+          badges[rm.to] = {
             symbol: rm.classification.symbol,
             color: rm.classification.color,
             label: rm.classification.label,
-          });
+          };
         }
         if (
           showBestArrow &&
           rm.bestUci &&
           rm.bestUci.length >= 4 &&
-          ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key)
+          ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key) &&
+          !arrows.length
         ) {
-          // Also show what should have been played in amber if viewing a mistake
-          if (!arrows.length) {
-            arrows.push({
-              from: rm.bestUci.slice(0, 2),
-              to: rm.bestUci.slice(2, 4),
-              color: '#1e6b4a',
-            });
-          }
+          arrows.push({
+            from: rm.bestUci.slice(0, 2),
+            to: rm.bestUci.slice(2, 4),
+            color: '#1e6b4a',
+          });
         }
       }
     }
-    if (arrows.length) board.setArrows(arrows);
+    return { arrows, badges };
+  }
+
+  function applyAnnotations() {
+    const { arrows, badges } = computeBoardAnnotations();
+    board.setState({ arrows, badges, highlights: {} });
   }
 
   function syncBoardDisplay() {
-    const g = getChessAtPly(currentPly);
-    const last = currentPly > 0 ? moves[currentPly - 1] : null;
-    board.setOrientation(orientation);
-    board.setPosition(g.fen(), {
-      lastMove: last ? { from: last.from, to: last.to } : null,
+    const g = getChessAtNode(currentNode);
+    const mainLen = getMainlineNodes().length;
+    const { arrows, badges } = computeBoardAnnotations();
+
+    const announceText = currentNode.san
+      ? `${currentNode.san}${g.isCheckmate() ? ', Checkmate' : g.inCheck() ? ', Check' : ''}`
+      : 'Starting position';
+
+    board.setState({
+      orientation,
+      fen: g.fen(),
+      lastMove: currentNode.from && currentNode.to ? { from: currentNode.from, to: currentNode.to } : null,
       checkSq: getCheckSquare(g),
+      arrows,
+      badges,
+      highlights: {},
+      announceText,
     });
 
     const topColor = orientation === 'w' ? 'b' : 'w';
@@ -518,55 +669,83 @@ export function renderAnalysis(containerEl, route) {
     if (g.isCheckmate()) {
       turnPillEl.textContent = `Checkmate · ${g.turn === 'w' ? 'Black' : 'White'} wins`;
     } else if (g.isDraw()) {
-      turnPillEl.textContent = 'Draw';
+      const reason = g.getDrawReason();
+      turnPillEl.textContent = reason ? `Draw · ${reason}` : 'Draw';
     } else {
-      turnPillEl.textContent = `${g.turn === 'w' ? 'White' : 'Black'} to move · Ply ${currentPly}/${moves.length}`;
+      const branchTag = isOnMainline(currentNode) ? `Ply ${currentNode.ply}/${mainLen}` : `Variation · Ply ${currentNode.ply}`;
+      turnPillEl.textContent = `${g.turn === 'w' ? 'White' : 'Black'} to move · ${branchTag}`;
     }
-
-    applyAnnotations();
   }
 
   function playSanOnBoard(san) {
-    const g = getChessAtPly(currentPly);
+    const g = getChessAtNode(currentNode);
     const played = g.move(san);
     if (!played) return;
-    if (currentPly < moves.length) {
-      moves = moves.slice(0, currentPly);
-      reviewData = null;
-    }
-    moves.push(played);
-    currentPly = moves.length;
+    const isAppendingMainline = isOnMainline(currentNode) && currentNode.children.length === 0;
+    currentNode = addMoveChild(currentNode, played);
+    if (isAppendingMainline) reviewData = null;
     playMoveSfx(played, g);
-    onPositionChanged();
+    onPositionChanged({ immediate: true, moveListDirty: true });
+  }
+
+  function jumpToNode(node) {
+    if (!node || node === currentNode) return;
+    currentNode = node;
+    Sound.move();
+    onPositionChanged({ immediate: false, moveListDirty: false });
   }
 
   function jumpToPly(ply) {
-    const next = Math.max(0, Math.min(moves.length, ply));
-    if (next === currentPly) return;
-    currentPly = next;
-    Sound.move();
-    onPositionChanged();
+    const mainline = getMainlineNodes();
+    const clamped = Math.max(0, Math.min(mainline.length, ply));
+    const target = clamped === 0 ? rootNode : mainline[clamped - 1];
+    jumpToNode(target);
+  }
+
+  function stepPrev() {
+    if (currentNode.parent) jumpToNode(currentNode.parent);
+  }
+
+  function stepNext() {
+    if (currentNode.children.length) jumpToNode(currentNode.children[0]);
+  }
+
+  function jumpToLineEnd() {
+    let cursor = currentNode;
+    while (cursor.children.length) cursor = cursor.children[0];
+    jumpToNode(cursor);
+  }
+
+  function scheduleLiveQueries(immediate = false) {
+    if (queryDebounceTimer) {
+      clearTimeout(queryDebounceTimer);
+      queryDebounceTimer = null;
+    }
+    const delay = immediate ? 0 : 120;
+    if (activeTab === 'engine') {
+      renderEngineBlock();
+    }
+    queryDebounceTimer = setTimeout(() => {
+      queryDebounceTimer = null;
+      runLiveQueries();
+    }, delay);
   }
 
   async function runLiveQueries() {
     const seq = ++analysisSeq;
-    const g = getChessAtPly(currentPly);
-    const fen = g.fen();
-
-    // Update UI placeholders if on Engine tab
-    if (activeTab === 'engine') renderActiveTab();
+    const fen = currentNode.fenAfter;
 
     // Query Engine
     if (engineEnabled) {
       try {
-        const res = await analyzeFen(fen, { maxDepth: 3, timeLimitMs: 360, multiPv: 3 });
+        const res = await analyzeFen(fen, { maxDepth: 4, timeLimitMs: 320, multiPv: 3 });
         if (destroyed || seq !== analysisSeq) return;
         lastEngineResult = res;
         updateEvalBar(res.evalCp, res.mateIn);
         applyAnnotations();
         if (activeTab === 'engine') renderEngineBlock();
       } catch {
-        // Ignore transient worker errors
+        // Ignore superseded or transient worker errors
       }
     } else {
       lastEngineResult = null;
@@ -584,13 +763,47 @@ export function renderAnalysis(containerEl, route) {
     }
   }
 
-  function onPositionChanged() {
-    syncBoardDisplay();
-    if (reviewData && reviewData.evals[currentPly] !== undefined) {
-      updateEvalBar(reviewData.evals[currentPly], null);
+  function refreshMoveListHighlight(rebuild = false) {
+    const strip = tabBodyEl.querySelector('#an-moves-strip');
+    const titleEl = tabBodyEl.querySelector('#an-moves-title');
+    if (!strip) return;
+    if (titleEl) {
+      titleEl.textContent = `♟ Move List (${getMainlineNodes().length} plies)`;
     }
-    renderActiveTab();
-    runLiveQueries();
+    if (rebuild) {
+      strip.innerHTML = renderMoveListHtml();
+      bindMoveChipClicks(strip);
+    } else {
+      strip.querySelectorAll('.an-move-chip.active').forEach((el) => el.classList.remove('active'));
+      const activeChip = strip.querySelector(`[data-node-id="${currentNode.id}"]`);
+      if (activeChip) {
+        activeChip.classList.add('active');
+        activeChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+      const commentBox = tabBodyEl.querySelector('#an-node-comment');
+      if (commentBox) {
+        if (currentNode.comment) {
+          commentBox.textContent = currentNode.comment;
+          commentBox.style.display = 'block';
+        } else {
+          commentBox.textContent = '';
+          commentBox.style.display = 'none';
+        }
+      }
+    }
+  }
+
+  function onPositionChanged({ immediate = false, moveListDirty = true } = {}) {
+    syncBoardDisplay();
+    if (reviewData && isOnMainline(currentNode) && reviewData.evals[currentNode.ply] !== undefined) {
+      updateEvalBar(reviewData.evals[currentNode.ply], null);
+    }
+    if (activeTab === 'engine' && tabBodyEl.querySelector('#an-moves-strip')) {
+      refreshMoveListHighlight(moveListDirty);
+    } else {
+      renderActiveTab();
+    }
+    scheduleLiveQueries(immediate);
   }
 
   // --- Partial renders for Engine & Explorer to prevent textarea focus loss ---
@@ -603,8 +816,8 @@ export function renderAnalysis(containerEl, route) {
       mount.innerHTML = `<div style="font-size:12.5px;color:#5c6252;padding:6px 0;">Engine paused. Toggle on to see 3 live Multi-PV candidate lines.</div>`;
       return;
     }
-    const g = getChessAtPly(currentPly);
-    if (!lastEngineResult || lastEngineResult.fen !== g.fen()) {
+    const fen = currentNode.fenAfter;
+    if (!lastEngineResult || lastEngineResult.fen !== fen) {
       if (meta) meta.textContent = 'Analyzing...';
       mount.innerHTML = `<div style="font-size:12.5px;color:#454a3e;padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
       return;
@@ -621,7 +834,12 @@ export function renderAnalysis(containerEl, route) {
         ${lastEngineResult.lines
           .map((line, idx) => {
             const evalTxt = formatEval(line.evalCp, line.mateIn);
-            const isWhiteFav = line.mateIn !== null ? line.mateIn > 0 : line.evalCp >= 0;
+            const isWhiteFav =
+              line.mateIn !== null && line.mateIn !== undefined
+                ? line.mateIn === 0
+                  ? line.evalCp > 0
+                  : line.mateIn > 0
+                : line.evalCp >= 0;
             const pvStr = line.pvSan.join(' ');
             return `
               <button class="an-pv-row" data-pv-san="${escapeHtml(line.san)}" title="Click to play ${escapeHtml(line.san)}">
@@ -647,19 +865,29 @@ export function renderAnalysis(containerEl, route) {
       return;
     }
     const exp = lastExplorerResult;
+    const statusLabel = exp.live
+      ? 'Live'
+      : exp.error === 'auth_required'
+        ? 'Offline Book (API auth required)'
+        : exp.error === 'rate_limited'
+          ? 'Rate Limited'
+          : 'Offline Book';
     const openingHtml = exp.opening
       ? `<div class="an-opening-banner">
            <span class="an-eco-badge">${escapeHtml(exp.opening.eco || 'ECO')}</span>
            <span>${escapeHtml(exp.opening.name)}</span>
-           <span class="an-meta-pill" style="margin-left:auto;">${exp.live ? 'Live' : 'Offline Book'}</span>
+           <span class="an-meta-pill" style="margin-left:auto;">${statusLabel}</span>
          </div>`
       : `<div class="an-opening-banner">
-           <span style="color:#454a3e;">Out of opening book</span>
-           <span class="an-meta-pill" style="margin-left:auto;">${exp.live ? 'Live' : 'Offline'}</span>
+           <span style="color:#454a3e;">${exp.live ? 'Out of opening book' : 'Live Lichess Explorer unavailable'}</span>
+           <span class="an-meta-pill" style="margin-left:auto;">${statusLabel}</span>
          </div>`;
 
     if (!exp.moves.length) {
-      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:#5c6252;">No database games in this position.</div>`;
+      const emptyMsg = !exp.live
+        ? 'Could not reach Lichess Explorer for this position (showing local opening book only when available).'
+        : 'No database games in this position.';
+      mount.innerHTML = `${openingHtml}<div style="font-size:12px;color:#5c6252;">${emptyMsg}</div>`;
       return;
     }
 
@@ -690,33 +918,64 @@ export function renderAnalysis(containerEl, route) {
   }
 
   function renderMoveListHtml() {
-    if (!moves.length) {
+    if (!rootNode.children.length) {
       return `<span style="font-size:12px;color:#5c6252;padding:3px 4px;">Make moves on the board or load a PGN/FEN below.</span>`;
     }
     const startChess = new Chess(baseFen);
     const startIsBlack = startChess.turn === 'b';
     const startFullmove = startChess.fullmove;
-    const parts = [];
-    for (let i = 0; i < moves.length; i++) {
-      const ply = i + 1;
-      const mv = moves[i];
-      const isWhiteMove = mv.color === 'w';
-      const moveNum = startFullmove + Math.floor((i + (startIsBlack ? 1 : 0)) / 2);
-      if (isWhiteMove) {
-        parts.push(`<span class="an-move-num">${moveNum}.</span>`);
-      } else if (i === 0) {
-        parts.push(`<span class="an-move-num">${moveNum}...</span>`);
-      }
-      const cls = reviewData?.moves?.[i]?.classification;
-      const badgeHtml =
-        cls && ['brilliant', 'inaccuracy', 'mistake', 'blunder'].includes(cls.key)
-          ? `<span class="an-badge-dot" style="background:${cls.color};">${escapeHtml(cls.symbol)}</span>`
-          : '';
-      parts.push(
-        `<button class="an-move-chip ${currentPly === ply ? 'active' : ''}" data-ply="${ply}">${escapeHtml(mv.san)}${badgeHtml}</button>`
-      );
+
+    function moveNumFor(ply) {
+      return startFullmove + Math.floor((ply - 1 + (startIsBlack ? 1 : 0)) / 2);
     }
-    return parts.join('');
+
+    function renderNodeSequence(startNode, isVariation = false) {
+      const parts = [];
+      let cur = startNode;
+      let forceNum = isVariation;
+
+      while (cur) {
+        const mn = moveNumFor(cur.ply);
+        if (cur.color === 'w') {
+          parts.push(`<span class="an-move-num">${mn}.</span>`);
+        } else if (forceNum || cur.ply === 1) {
+          parts.push(`<span class="an-move-num">${mn}...</span>`);
+        }
+        forceNum = false;
+
+        const cls = !isVariation && isOnMainline(cur) ? reviewData?.moves?.[cur.ply - 1]?.classification : null;
+        const badgeHtml =
+          cls && ['brilliant', 'inaccuracy', 'mistake', 'blunder'].includes(cls.key)
+            ? `<span class="an-badge-dot" style="background:${cls.color};">${escapeHtml(cls.symbol)}</span>`
+            : '';
+        parts.push(
+          `<button type="button" class="an-move-chip ${currentNode.id === cur.id ? 'active' : ''}" data-node-id="${cur.id}">${escapeHtml(cur.san)}${badgeHtml}</button>`
+        );
+
+        const siblings = cur.parent ? cur.parent.children : [];
+        if (siblings.length > 1 && siblings[0] === cur) {
+          for (let s = 1; s < siblings.length; s++) {
+            parts.push(
+              `<span class="an-var-group"><span class="an-var-paren">(</span>${renderNodeSequence(siblings[s], true)}<span class="an-var-paren">)</span></span>`
+            );
+          }
+          forceNum = true;
+        }
+        cur = cur.children[0] || null;
+      }
+      return parts.join('');
+    }
+
+    return renderNodeSequence(rootNode.children[0], false);
+  }
+
+  function bindMoveChipClicks(scope) {
+    scope.querySelectorAll('[data-node-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = nodeById.get(btn.dataset.nodeId);
+        if (target) jumpToNode(target);
+      });
+    });
   }
 
   function renderEngineTab() {
@@ -762,16 +1021,17 @@ export function renderAnalysis(containerEl, route) {
       <!-- Move List + Quick PGN/FEN -->
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title">♟ Move List (${moves.length} plies)</div>
+          <div class="an-card-title" id="an-moves-title">♟ Move List (${getMainlineNodes().length} plies)</div>
           <div class="an-row-actions">
-            <button class="an-btn sm" id="an-t1-prev">&lt;</button>
-            <button class="an-btn sm" id="an-t1-next">&gt;</button>
+            <button class="an-btn sm" id="an-t1-prev" aria-label="Previous move">&lt;</button>
+            <button class="an-btn sm" id="an-t1-next" aria-label="Next move">&gt;</button>
             <button class="an-btn sm" id="an-t1-flip">⇅ Flip</button>
             <button class="an-btn sm" id="an-t1-copy-fen">Copy FEN</button>
             <button class="an-btn sm" id="an-t1-copy-pgn">Copy PGN</button>
           </div>
         </div>
         <div class="an-moves-strip" id="an-moves-strip">${renderMoveListHtml()}</div>
+        <div class="an-move-comment" id="an-node-comment" style="${currentNode.comment ? '' : 'display:none;'}">${escapeHtml(currentNode.comment || '')}</div>
 
         <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
           <textarea class="an-textarea" id="an-quick-input" aria-label="Paste PGN or FEN" placeholder="Paste PGN or FEN here, or drop a .pgn file below…"></textarea>
@@ -788,11 +1048,12 @@ export function renderAnalysis(containerEl, route) {
 
     renderEngineBlock();
     renderExplorerBlock();
+    bindMoveChipClicks(tabBodyEl.querySelector('#an-moves-strip'));
 
     tabBodyEl.querySelector('#an-engine-toggle')?.addEventListener('change', (e) => {
       engineEnabled = e.target.checked;
       renderActiveTab();
-      runLiveQueries();
+      scheduleLiveQueries(true);
     });
 
     tabBodyEl.querySelectorAll('[data-exp-src]').forEach((btn) => {
@@ -800,22 +1061,18 @@ export function renderAnalysis(containerEl, route) {
         explorerSource = btn.dataset.expSrc;
         lastExplorerResult = null;
         renderActiveTab();
-        runLiveQueries();
+        scheduleLiveQueries(true);
       });
     });
 
     tabBodyEl.querySelector('#an-rating-sel')?.addEventListener('change', (e) => {
       ratingBand = e.target.value;
       lastExplorerResult = null;
-      runLiveQueries();
+      scheduleLiveQueries(true);
     });
 
-    tabBodyEl.querySelectorAll('[data-ply]').forEach((btn) => {
-      btn.addEventListener('click', () => jumpToPly(parseInt(btn.dataset.ply, 10)));
-    });
-
-    tabBodyEl.querySelector('#an-t1-prev')?.addEventListener('click', () => jumpToPly(currentPly - 1));
-    tabBodyEl.querySelector('#an-t1-next')?.addEventListener('click', () => jumpToPly(currentPly + 1));
+    tabBodyEl.querySelector('#an-t1-prev')?.addEventListener('click', stepPrev);
+    tabBodyEl.querySelector('#an-t1-next')?.addEventListener('click', stepNext);
     tabBodyEl.querySelector('#an-t1-flip')?.addEventListener('click', flipBoard);
     tabBodyEl.querySelector('#an-t1-copy-fen')?.addEventListener('click', copyCurrentFen);
     tabBodyEl.querySelector('#an-t1-copy-pgn')?.addEventListener('click', copyCurrentPgn);
@@ -823,7 +1080,7 @@ export function renderAnalysis(containerEl, route) {
     const quickInput = tabBodyEl.querySelector('#an-quick-input');
     tabBodyEl.querySelector('#an-quick-load')?.addEventListener('click', () => {
       if (loadPositionFromText(quickInput.value)) {
-        onPositionChanged();
+        onPositionChanged({ immediate: true, moveListDirty: true });
       }
     });
 
@@ -842,7 +1099,7 @@ export function renderAnalysis(containerEl, route) {
       if (!file) return;
       file.text().then((txt) => {
         quickInput.value = txt;
-        if (loadPositionFromText(txt)) onPositionChanged();
+        if (loadPositionFromText(txt)) onPositionChanged({ immediate: true, moveListDirty: true });
       });
     });
 
@@ -850,21 +1107,22 @@ export function renderAnalysis(containerEl, route) {
       const file = e.target.files?.[0];
       if (!file) return;
       file.text().then((txt) => {
-        if (loadPositionFromText(txt)) onPositionChanged();
+        if (loadPositionFromText(txt)) onPositionChanged({ immediate: true, moveListDirty: true });
       });
     });
   }
 
   // --- Full Game Review Runner ---
   async function runFullGameReview() {
-    if (!moves.length) {
+    const mainline = getMainlineNodes();
+    if (!mainline.length) {
       showToast('Load a PGN or play some moves first to run Game Review.', 'info');
       return;
     }
     const mySeq = ++reviewSeq;
     reviewRunning = true;
     reviewProgress = 0;
-    reviewTotal = moves.length + 1;
+    reviewTotal = mainline.length + 1;
     reviewData = null;
     renderActiveTab();
 
@@ -872,17 +1130,18 @@ export function renderAnalysis(containerEl, route) {
     const bestMoves = [];
     const g = new Chess(baseFen);
 
-    // Evaluate starting position + every ply after
-    for (let ply = 0; ply <= moves.length; ply++) {
+    // Evaluate starting position + every mainline ply after (serial batch, never superseded)
+    for (let ply = 0; ply <= mainline.length; ply++) {
       if (destroyed || mySeq !== reviewSeq) return;
       const fen = g.fen();
-      const res = await analyzeFen(fen, { maxDepth: 2, timeLimitMs: 135, multiPv: 1 });
+      const res = await analyzeFen(fen, { maxDepth: 3, timeLimitMs: 180, multiPv: 1, latestOnly: false });
       if (destroyed || mySeq !== reviewSeq) return;
 
-      // Clamp mate scores cleanly for eval graph
+      // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
       let cp = res.evalCp || 0;
       if (res.mateIn !== null && res.mateIn !== undefined) {
-        cp = res.mateIn > 0 ? 1500 : -1500;
+        const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
+        cp = whiteWinning ? 1500 : -1500;
       }
       evals.push(cp);
       bestMoves.push(res.lines[0] || null);
@@ -893,12 +1152,12 @@ export function renderAnalysis(containerEl, route) {
       if (bar) bar.style.width = `${Math.round((reviewProgress / reviewTotal) * 100)}%`;
       if (txt) txt.textContent = `Analyzing ply ${reviewProgress} of ${reviewTotal}…`;
 
-      if (ply < moves.length) {
-        g.move(moves[ply].san);
+      if (ply < mainline.length) {
+        g.move(mainline[ply].san);
       }
     }
 
-    // Classify every move
+    // Classify every mainline move
     const whiteCpls = [];
     const blackCpls = [];
     const counts = {
@@ -906,7 +1165,7 @@ export function renderAnalysis(containerEl, route) {
       b: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
     };
 
-    const reviewedMoves = moves.map((mv, i) => {
+    const reviewedMoves = mainline.map((mv, i) => {
       const beforeCp = evals[i];
       const afterCp = evals[i + 1];
       const best = bestMoves[i];
@@ -948,6 +1207,7 @@ export function renderAnalysis(containerEl, route) {
 
   function createDrillCourseFromReview() {
     if (!reviewData) return;
+    const mainline = getMainlineNodes();
     const issues = reviewData.moves.filter((m) =>
       ['blunder', 'mistake', 'inaccuracy'].includes(m.classification.key)
     );
@@ -956,17 +1216,15 @@ export function renderAnalysis(containerEl, route) {
       return;
     }
 
-    // Pick side with more mistakes (or White on tie)
     const wIssues = issues.filter((m) => m.color === 'w');
     const bIssues = issues.filter((m) => m.color === 'b');
     const targetColor = bIssues.length > wIssues.length ? 'b' : 'w';
     const chosen = (targetColor === 'w' ? wIssues : bIssues).slice(0, 12);
 
     const lines = chosen.map((item, idx) => {
-      const prefixMoves = moves.slice(0, item.ply - 1).map((m) => m.san);
+      const prefixMoves = mainline.slice(0, item.ply - 1).map((m) => m.san);
       const pvAddition = (item.bestPv && item.bestPv.length ? item.bestPv : [item.bestSan]).slice(0, 4);
 
-      // Verify legality from baseFen
       const g = new Chess(baseFen);
       const validMoves = [];
       for (const s of [...prefixMoves, ...pvAddition]) {
@@ -1025,6 +1283,8 @@ export function renderAnalysis(containerEl, route) {
   function renderEvalGraphSvg() {
     if (!reviewData || !reviewData.evals.length) return '';
     const evals = reviewData.evals;
+    const mainLen = getMainlineNodes().length;
+    const activePly = isOnMainline(currentNode) ? currentNode.ply : 0;
     const W = 480;
     const H = 120;
     const midY = H / 2;
@@ -1039,10 +1299,10 @@ export function renderAnalysis(containerEl, route) {
     });
 
     const linePath = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    const areaPath = `${linePath} L${W},${H} L0,${H} Z`;
-    const curPt = pts[Math.min(currentPly, pts.length - 1)];
+    // White area fills BELOW the curve to bottom (so White rising fills light paper, Black dropping exposes dark ink above)
+    const whiteAreaPath = `${linePath} L${W},${H} L0,${H} Z`;
+    const curPt = pts[Math.min(activePly, pts.length - 1)];
 
-    // Mistake markers
     const markers = reviewData.moves
       .filter((m) => ['blunder', 'mistake', 'brilliant'].includes(m.classification.key))
       .map((m) => {
@@ -1055,13 +1315,13 @@ export function renderAnalysis(containerEl, route) {
     return `
       <div class="an-graph-wrap">
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#454a3e;margin-bottom:4px;">
-          <span>Evaluation Advantage Graph (click any point to jump)</span>
-          <span class="an-mono">Ply ${currentPly}/${moves.length}</span>
+          <span>Evaluation Advantage Graph (White ↑ / Black ↓ · click to jump)</span>
+          <span class="an-mono">Ply ${activePly}/${mainLen}</span>
         </div>
         <svg viewBox="0 0 ${W} ${H}" class="an-graph-svg" id="an-eval-svg" preserveAspectRatio="none">
-          <rect x="0" y="0" width="${W}" height="${H}" fill="#fbf8f0" rx="6" />
-          <path d="${areaPath}" fill="rgba(26,29,22,0.85)" />
-          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="#5c6252" stroke-dasharray="3,3" stroke-width="1" />
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#1a1d16" rx="6" />
+          <path d="${whiteAreaPath}" fill="#fbf8f0" />
+          <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="#9a9685" stroke-dasharray="3,3" stroke-width="1" />
           <path d="${linePath}" fill="none" stroke="#1e4d38" stroke-width="2" />
           ${markers}
           ${
@@ -1076,6 +1336,7 @@ export function renderAnalysis(containerEl, route) {
   }
 
   function renderReviewTab() {
+    const mainLen = getMainlineNodes().length;
     if (reviewRunning) {
       const pct = reviewTotal > 0 ? Math.round((reviewProgress / reviewTotal) * 100) : 0;
       tabBodyEl.innerHTML = `
@@ -1100,15 +1361,15 @@ export function renderAnalysis(containerEl, route) {
           <div style="font-size:28px;margin-bottom:6px;"></div>
           <div style="font-size:16px;font-weight:900;margin-bottom:6px;">Free Full Game Review</div>
           <p style="font-size:13px;color:#454a3e;margin:0 auto 14px;max-width:360px;line-height:1.5;">
-            Walk every move with our in-browser PeSTO engine to compute White & Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
+            Walk every move with our in-browser PeSTO engine to compute White &amp; Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
           </p>
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-            <button class="an-btn primary" id="an-start-review" ${moves.length ? '' : 'disabled'}>
-               Review Game (${moves.length} plies)
+            <button class="an-btn primary" id="an-start-review" ${mainLen ? '' : 'disabled'}>
+               Review Game (${mainLen} plies)
             </button>
             ${
-              !moves.length
-                ? `<button class="an-btn emerald" id="an-load-and-review">Load Sample Game & Review</button>`
+              !mainLen
+                ? `<button class="an-btn emerald" id="an-load-and-review">Load Sample Game &amp; Review</button>`
                 : ''
             }
           </div>
@@ -1135,7 +1396,7 @@ export function renderAnalysis(containerEl, route) {
       { key: 'blunder', symbol: '??', label: 'Blunder', color: '#9c3229' },
     ];
 
-    const curMoveReview = currentPly > 0 ? reviewData.moves[currentPly - 1] : null;
+    const curMoveReview = currentNode.ply > 0 && isOnMainline(currentNode) ? reviewData.moves[currentNode.ply - 1] : null;
 
     tabBodyEl.innerHTML = `
       <div class="an-acc-grid">
@@ -1187,7 +1448,7 @@ export function renderAnalysis(containerEl, route) {
 
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title"> Key Mistakes & Blunders (${mistakes.length})</div>
+          <div class="an-card-title"> Key Mistakes &amp; Blunders (${mistakes.length})</div>
         </div>
         ${
           mistakes.length
@@ -1225,7 +1486,7 @@ export function renderAnalysis(containerEl, route) {
       svgEl.addEventListener('click', (e) => {
         const rect = svgEl.getBoundingClientRect();
         const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const targetPly = Math.round(ratio * moves.length);
+        const targetPly = Math.round(ratio * mainLen);
         jumpToPly(targetPly);
       });
     }
@@ -1238,19 +1499,19 @@ export function renderAnalysis(containerEl, route) {
   }
 
   function renderStudioTab() {
-    const curFen = getChessAtPly(currentPly).fen();
+    const curFen = currentNode.fenAfter;
     const curPgn = buildPgnString();
 
     tabBodyEl.innerHTML = `
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title"> Drag & Drop .PGN or Paste PGN / FEN</div>
+          <div class="an-card-title"> Drag &amp; Drop .PGN or Paste PGN / FEN</div>
         </div>
         <div class="an-dropzone" id="an-dropzone">
           Drop a <strong>.pgn</strong> file here, or click to browse
           <input type="file" id="an-studio-file" accept=".pgn,.txt" style="display:none;" />
         </div>
-        <textarea class="an-textarea" id="an-studio-input" aria-label="Paste PGN or FEN to analyse" style="margin-top:10px;min-height:110px;" placeholder="Paste full PGN (headers + moves) or a FEN string…">${escapeHtml(curPgn)}</textarea>
+        <textarea class="an-textarea" id="an-studio-input" aria-label="Paste PGN or FEN to analyse" style="margin-top:10px;min-height:110px;" placeholder="Paste full PGN (headers + moves + variations) or a FEN string…">${escapeHtml(curPgn)}</textarea>
         <div class="an-row-actions" style="margin-top:8px;justify-content:space-between;">
           <div class="an-row-actions">
             <button class="an-btn sm" id="an-st-copy-fen">Copy FEN</button>
@@ -1325,7 +1586,7 @@ export function renderAnalysis(containerEl, route) {
       if (!file) return;
       file.text().then((txt) => {
         studioInput.value = txt;
-        if (loadPositionFromText(txt)) onPositionChanged();
+        if (loadPositionFromText(txt)) onPositionChanged({ immediate: true, moveListDirty: true });
       });
     });
     fileInput?.addEventListener('change', (e) => {
@@ -1333,12 +1594,12 @@ export function renderAnalysis(containerEl, route) {
       if (!file) return;
       file.text().then((txt) => {
         studioInput.value = txt;
-        if (loadPositionFromText(txt)) onPositionChanged();
+        if (loadPositionFromText(txt)) onPositionChanged({ immediate: true, moveListDirty: true });
       });
     });
 
     tabBodyEl.querySelector('#an-st-load')?.addEventListener('click', () => {
-      if (loadPositionFromText(studioInput.value)) onPositionChanged();
+      if (loadPositionFromText(studioInput.value)) onPositionChanged({ immediate: true, moveListDirty: true });
     });
     tabBodyEl.querySelector('#an-st-copy-fen')?.addEventListener('click', copyCurrentFen);
     tabBodyEl.querySelector('#an-st-copy-pgn')?.addEventListener('click', copyCurrentPgn);
@@ -1356,11 +1617,11 @@ export function renderAnalysis(containerEl, route) {
     tabBodyEl.querySelectorAll('[data-imp-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const g = importedGames[parseInt(btn.dataset.impIdx, 10)];
-        if (g?.lines?.[0]) {
-          loadParsedLine(g.lines[0]);
+        if (g?.lines?.length) {
+          loadParsedLinesIntoTree(g.lines);
           activeTab = 'engine';
           syncTabButtons();
-          onPositionChanged();
+          onPositionChanged({ immediate: true, moveListDirty: true });
         }
       });
     });
@@ -1371,7 +1632,7 @@ export function renderAnalysis(containerEl, route) {
         if (sg && loadPositionFromText(sg.pgn)) {
           activeTab = 'engine';
           syncTabButtons();
-          onPositionChanged();
+          onPositionChanged({ immediate: true, moveListDirty: true });
         }
       });
     });
@@ -1385,7 +1646,9 @@ export function renderAnalysis(containerEl, route) {
 
   function syncTabButtons() {
     containerEl.querySelectorAll('.an-tab').forEach((t) => {
-      t.classList.toggle('active', t.dataset.tab === activeTab);
+      const isAct = t.dataset.tab === activeTab;
+      t.classList.toggle('active', isAct);
+      t.setAttribute('aria-selected', String(isAct));
     });
   }
 
@@ -1396,7 +1659,7 @@ export function renderAnalysis(containerEl, route) {
   }
 
   async function copyCurrentFen() {
-    const fen = getChessAtPly(currentPly).fen();
+    const fen = currentNode.fenAfter;
     try {
       await navigator.clipboard.writeText(fen);
       showToast('FEN copied to clipboard!', 'success');
@@ -1424,19 +1687,17 @@ export function renderAnalysis(containerEl, route) {
     });
   });
 
-  containerEl.querySelector('#an-nav-start')?.addEventListener('click', () => jumpToPly(0));
-  containerEl.querySelector('#an-nav-prev')?.addEventListener('click', () => jumpToPly(currentPly - 1));
-  containerEl.querySelector('#an-nav-next')?.addEventListener('click', () => jumpToPly(currentPly + 1));
-  containerEl.querySelector('#an-nav-end')?.addEventListener('click', () => jumpToPly(moves.length));
+  containerEl.querySelector('#an-nav-start')?.addEventListener('click', () => jumpToNode(rootNode));
+  containerEl.querySelector('#an-nav-prev')?.addEventListener('click', stepPrev);
+  containerEl.querySelector('#an-nav-next')?.addEventListener('click', stepNext);
+  containerEl.querySelector('#an-nav-end')?.addEventListener('click', jumpToLineEnd);
   containerEl.querySelector('#an-btn-flip')?.addEventListener('click', flipBoard);
   containerEl.querySelector('#an-btn-reset')?.addEventListener('click', () => {
-    baseFen = START_FEN;
-    moves = [];
-    currentPly = 0;
+    initTree(START_FEN);
     reviewData = null;
     reviewSeq++;
     reviewRunning = false;
-    onPositionChanged();
+    onPositionChanged({ immediate: true, moveListDirty: true });
     showToast('Board reset', 'info');
   });
   arrowBtn?.addEventListener('click', () => {
@@ -1446,16 +1707,17 @@ export function renderAnalysis(containerEl, route) {
   });
   containerEl.querySelector('#an-quick-sample')?.addEventListener('click', () => {
     loadPositionFromText(SAMPLE_GAMES[0].pgn);
-    onPositionChanged();
+    onPositionChanged({ immediate: true, moveListDirty: true });
   });
 
   function onKeyDown(e) {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); jumpToPly(currentPly - 1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); jumpToPly(currentPly + 1); }
-    else if (e.key === 'Home') { e.preventDefault(); jumpToPly(0); }
-    else if (e.key === 'End') { e.preventDefault(); jumpToPly(moves.length); }
+    if (document.activeElement?.closest?.('.chessboard')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepPrev(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepNext(); }
+    else if (e.key === 'Home') { e.preventDefault(); jumpToNode(rootNode); }
+    else if (e.key === 'End') { e.preventDefault(); jumpToLineEnd(); }
     else if (e.key === 'f' || e.key === 'F') { flipBoard(); }
   }
   window.addEventListener('keydown', onKeyDown);
@@ -1472,17 +1734,21 @@ export function renderAnalysis(containerEl, route) {
       explorerSource = nextSrc;
       ratingBand = nextBand;
       lastExplorerResult = null;
-      runLiveQueries();
+      scheduleLiveQueries(true);
     }
   });
 
   // Initial render
-  onPositionChanged();
+  onPositionChanged({ immediate: true, moveListDirty: true });
 
   return () => {
     destroyed = true;
     analysisSeq++;
     reviewSeq++;
+    if (queryDebounceTimer) {
+      clearTimeout(queryDebounceTimer);
+      queryDebounceTimer = null;
+    }
     unsubscribe();
     window.removeEventListener('keydown', onKeyDown);
     board.destroy();

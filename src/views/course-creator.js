@@ -12,7 +12,7 @@ import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
 import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js';
 import { fetchLichessStudyPgn } from '../core/lichess-api.js';
 import { analyzeFen } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
 import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
 import { navigate } from '../core/router.js';
@@ -33,12 +33,13 @@ function ensureStyles() {
 
     .cc-board-col { display: flex; flex-direction: column; gap: 10px; }
     .cc-stage { display: flex; gap: 10px; align-items: stretch; }
-    .cc-eval-wrap { width: 26px; min-width: 26px; border-radius: 8px; overflow: hidden; background: #efe8d8; border: 1px solid rgba(26,29,22,0.1); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    .cc-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #1a1d16; border: 1.5px solid #1a1d16; position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .cc-eval-wrap.flipped { justify-content: flex-start; }
-    .cc-eval-fill { width: 100%; background: #1a1d16;  }
-    .cc-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 800; padding: 3px 1px; z-index: 2; }
-    .cc-eval-label.top { top: 2px; color: #1a1d16; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
-    .cc-eval-label.bot { bottom: 2px; color: #f4efe3; }
+    .cc-eval-fill { width: 100%; background: #fbf8f0; transition: height 180ms ease; }
+    .cc-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 900; padding: 3px 1px; z-index: 2; background: #fbf8f0; color: #1a1d16; }
+    .cc-eval-label:empty { display: none; }
+    .cc-eval-label.top { top: 0; border-bottom: 1.5px solid #1a1d16; }
+    .cc-eval-label.bot { bottom: 0; border-top: 1.5px solid #1a1d16; }
     .cc-board-box { flex: 1; min-width: 0; }
 
     .cc-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 9px 10px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 10px; min-height: 40px; }
@@ -339,7 +340,12 @@ export function renderCourseCreator(containerEl, route) {
     const label = formatEval(evalCp, mateIn);
     evalBarEl.classList.toggle('flipped', orientation === 'b');
     evalFillEl.style.height = `${whitePct}%`;
-    const whiteAdv = mateIn !== null ? mateIn > 0 : evalCp >= 0;
+    const whiteAdv =
+      mateIn !== null && mateIn !== undefined
+        ? mateIn === 0
+          ? evalCp > 0
+          : mateIn > 0
+        : evalCp >= 0;
     if (orientation === 'w') {
       evalTopEl.textContent = whiteAdv ? '' : label;
       evalBotEl.textContent = whiteAdv ? label : '';

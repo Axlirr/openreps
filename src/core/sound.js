@@ -116,4 +116,9 @@ export const Sound = {
       playTone(n, 0.28, 'sine', 0.12, null, idx * 0.065);
     });
   },
+
+  tick() {
+    if (!this.enabled) return;
+    playTone(880, 0.045, 'triangle', 0.07, 660);
+  },
 };

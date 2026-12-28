@@ -52,8 +52,50 @@ function callWorker(type, payload) {
   });
 }
 
+let liveAnalyzeSeq = 0;
+let liveAnalyzeBusy = false;
+let queuedLiveAnalyze = null;
+
+/**
+ * Analyze a FEN position.
+ * By default (`latestOnly: true`), superseded queued live-scrubbing requests are dropped
+ * before posting to the worker so fast move scrubbing stays responsive.
+ * Pass `{ latestOnly: false }` for batch jobs like Full Game Review.
+ */
 export function analyzeFen(fen, options = {}) {
-  return callWorker('analyze', { fen, options });
+  const { latestOnly = true, ...engineOpts } = options || {};
+  if (!latestOnly) {
+    return callWorker('analyze', { fen, options: engineOpts });
+  }
+
+  const token = ++liveAnalyzeSeq;
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      if (token !== liveAnalyzeSeq) {
+        reject(new DOMException('Superseded analysis request', 'AbortError'));
+        return;
+      }
+      liveAnalyzeBusy = true;
+      callWorker('analyze', { fen, options: engineOpts })
+        .then(resolve, reject)
+        .finally(() => {
+          liveAnalyzeBusy = false;
+          if (queuedLiveAnalyze) {
+            const next = queuedLiveAnalyze;
+            queuedLiveAnalyze = null;
+            next();
+          }
+        });
+    };
+
+    if (liveAnalyzeBusy) {
+      if (queuedLiveAnalyze?.cancel) queuedLiveAnalyze.cancel();
+      start.cancel = () => reject(new DOMException('Superseded analysis request', 'AbortError'));
+      queuedLiveAnalyze = start;
+    } else {
+      start();
+    }
+  });
 }
 
 export function chooseBotMove(fen, elo = 1200) {

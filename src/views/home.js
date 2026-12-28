@@ -411,10 +411,9 @@ function ensureHubStyles() {
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .or-tool-pill:hover {
-      border-color: rgba(30, 77, 56, 0.45);
-      background: rgba(30, 77, 56, 0.14);
+      border-color: #1e4d38;
+      background: #1e4d38;
       color: #fff;
-      
     }
 
     /* Expandable Position + Live Lichess Explorer Panel */
@@ -476,7 +475,8 @@ function ensureHubStyles() {
       color: #102b1f;
     }
     .or-btn-sm.accent:hover {
-      background: rgba(30, 77, 56, 0.36);
+      background: #1e4d38;
+      border-color: #102b1f;
       color: #fff;
     }
     .or-fen-row {
@@ -508,7 +508,7 @@ function ensureHubStyles() {
     .or-preset-chip:hover {
       border-color: #1e4d38;
       color: #fff;
-      background: rgba(30, 77, 56, 0.18);
+      background: #1e4d38;
     }
     .or-pos-right {
       display: flex;
@@ -575,13 +575,14 @@ function ensureHubStyles() {
     .or-next-move-pill:hover {
       background: #1e4d38;
       border-color: #2c6a4c;
-      
+      color: #fff;
     }
     .or-next-move-san {
       font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-weight: 700;
-      color: #fff;
+      color: var(--ink, #1a1d16);
     }
+    .or-next-move-pill:hover .or-next-move-san { color: #fff; }
     .or-next-move-meta {
       font-size: 11px;
       color: #1e4d38;
@@ -656,7 +657,7 @@ function ensureHubStyles() {
       font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 13.5px;
       font-weight: 700;
-      color: #fff;
+      color: var(--ink, #1a1d16);
     }
     .or-exp-freq {
       font-size: 11.5px;
@@ -671,11 +672,11 @@ function ensureHubStyles() {
       overflow: hidden;
       font-size: 10px;
       font-weight: 900;
-      border: 1px solid rgba(26, 29, 22, 0.1);
+      border: 1px solid rgba(26, 29, 22, 0.18);
     }
     .or-wdl-w {
-      background: #2c3026;
-      color: #fbf8f0;
+      background: #fbf8f0;
+      color: #1a1d16;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -683,7 +684,7 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-wdl-d {
-      background: #5c6252;
+      background: #8c8a7e;
       color: #ffffff;
       display: flex;
       align-items: center;
@@ -692,8 +693,8 @@ function ensureHubStyles() {
       white-space: nowrap;
     }
     .or-wdl-b {
-      background: #d8cfb6;
-      color: #2c3026;
+      background: #1a1d16;
+      color: #fbf8f0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1405,13 +1406,35 @@ export function renderHome(containerEl, route) {
 
   containerEl.innerHTML = `
     <div class="or-home">
-      <!-- ONE QUESTION, ONE MAIN ACTION -->
-      <section class="or-simple-hero" aria-label="Start learning">
-        <h1 class="or-simple-title">Pick an opening.<br />Learn it move by move.</h1>
-        <p class="or-simple-sub">Tap the big green button. We show you one move at a time. It is free.</p>
-        <a class="or-big-start" href="${primaryHref}">${primaryLabel}&nbsp;&rarr;</a>
-        ${dueCount > 0 ? `<a class="or-review-banner" href="#/review">Time to review ${dueCount} ${dueCount === 1 ? 'move line' : 'move lines'} &rarr;</a>` : ''}
-        ${quietLine ? `<p class="or-quiet-line">${escapeHtml(quietLine)}</p>` : ''}
+      <!-- INSTANT PLAYABLE HERO + CLEAR DIFFERENTIATION -->
+      <section class="or-hero-split" aria-label="Start learning">
+        <div class="or-hero-copy">
+          <div class="or-hero-pills">
+            <span class="or-hero-pill">FSRS-5 Spaced Repetition</span>
+            <span class="or-hero-pill">Free Game Review</span>
+            <span class="or-hero-pill">Local-First · MIT Open Source</span>
+          </div>
+          <h1 class="or-simple-title" style="margin:0;">Pick an opening.<br />Learn it move by move.</h1>
+          <p class="or-simple-sub" style="margin:0;">No account, no paywalls, no daily caps. Drill repertoires with FSRS-5 memory scheduling or play a move on the board right now.</p>
+          <div class="or-hero-ctas">
+            <a class="or-big-start" href="${primaryHref}">${primaryLabel}&nbsp;&rarr;</a>
+            <a class="or-secondary-cta" href="#/analysis">Open Analysis Board</a>
+          </div>
+          ${dueCount > 0 ? `<a class="or-review-banner" href="#/review">Time to review ${dueCount} ${dueCount === 1 ? 'move line' : 'move lines'} &rarr;</a>` : ''}
+          ${quietLine ? `<p class="or-quiet-line" style="margin:0;">${escapeHtml(quietLine)}</p>` : ''}
+        </div>
+
+        <div class="or-hero-board-card" aria-label="Interactive opening board preview">
+          <div class="or-hero-board-head">
+            <span id="or-hero-board-title">Try a move: 1. e4, 1. d4, or 1. c4</span>
+            <button type="button" id="or-hero-board-reset" class="or-btn-sm" style="padding:4px 8px;font-size:11.5px;">↺ Reset</button>
+          </div>
+          <div id="or-hero-board-mount"></div>
+          <div class="or-hero-board-foot">
+            <span id="or-hero-board-status">Drag or click any piece — zero sign-up needed.</span>
+            <a id="or-hero-board-cta" class="or-hero-try-link" href="#/opening/italian-game">Train Italian Game &rarr;</a>
+          </div>
+        </div>
       </section>
 
       <section class="or-colour-choice" id="or-learn" aria-label="Choose your colour">
@@ -1602,17 +1625,22 @@ export function renderHome(containerEl, route) {
             <div class="or-footer-logo">♞</div>
             <div>
               <div style="font-weight:900;font-size:1rem;color:#1a1d16;">OpenReps</div>
-              <div style="font-size:12px;color:#454a3e;">Learn chess openings by playing them. Free.</div>
+              <div style="font-size:12px;color:#454a3e;">Learn chess openings by playing them. Free &amp; open source.</div>
             </div>
           </div>
           <nav class="or-footer-nav" aria-label="Footer navigation">
-            <a href="#/more">More things to do</a>
+            <a href="#/analysis">Analysis Board</a>
+            <a href="#/tree">Repertoire Tree</a>
+            <a href="#/more">All Tools</a>
+            <a href="https://github.com/Axlirr/openreps" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+            <a href="https://github.com/Axlirr/openreps/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute</a>
+            <a href="https://github.com/Axlirr/openreps/issues" target="_blank" rel="noopener noreferrer">Issues</a>
           </nav>
         </div>
         <div class="or-footer-bottom">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <span class="or-pill or-pill-badge-solid">MIT License</span>
-            <span>Free and open source. Your progress stays on this device.</span>
+            <a class="or-pill or-pill-badge-solid" href="https://github.com/Axlirr/openreps/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">MIT License</a>
+            <span>Zero build step, local-first storage. Fork or self-host anytime.</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
             <span>Shortcuts:</span>
@@ -1886,12 +1914,21 @@ export function renderHome(containerEl, route) {
     const data = await fetchOpeningExplorer(fen, { source: explorerSource, ratingBand: explorerRating });
     if (destroyed || token !== explorerReqToken) return;
 
+    const offlineLabel = data.error === 'auth_required'
+      ? 'Lichess Explorer requires auth · showing local book'
+      : data.error === 'rate_limited'
+        ? 'Lichess Explorer rate-limited'
+        : 'Offline Book Fallback';
+
     const openingBanner = data.opening
       ? `<div class="or-exp-eco"><span>${escapeHtml(data.opening.eco || '')}</span><span>${escapeHtml(data.opening.name || '')}</span><span style="font-weight:700;color:#454a3e;">· ${data.live ? 'Live' : 'Offline Book'}</span></div>`
-      : `<div style="font-size:11.5px;color:#5c6252;margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : 'Offline Book Fallback'} · ${formatCompactCount(data.total)} games</div>`;
+      : `<div style="font-size:11.5px;color:#5c6252;margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : offlineLabel}${data.total ? ` · ${formatCompactCount(data.total)} games` : ''}</div>`;
 
     if (!data.moves || !data.moves.length) {
-      expContentEl.innerHTML = `${openingBanner}<div style="font-size:12.5px;color:#5c6252;">No database games found for this exact position.</div>`;
+      const emptyMsg = !data.live
+        ? 'No local book moves stored for this position (live Lichess Explorer is currently unavailable).'
+        : 'No database games found for this exact position.';
+      expContentEl.innerHTML = `${openingBanner}<div style="font-size:12.5px;color:#5c6252;">${emptyMsg}</div>`;
       return;
     }
 
@@ -2066,6 +2103,90 @@ export function renderHome(containerEl, route) {
     btn.setAttribute('aria-expanded', String(isOpen));
   });
 
+  // Interactive Hero Board (instant playability above the fold)
+  const heroBoardMount = containerEl.querySelector('#or-hero-board-mount');
+  const heroBoardTitleEl = containerEl.querySelector('#or-hero-board-title');
+  const heroBoardStatusEl = containerEl.querySelector('#or-hero-board-status');
+  const heroBoardCtaEl = containerEl.querySelector('#or-hero-board-cta');
+  const heroBoardResetBtn = containerEl.querySelector('#or-hero-board-reset');
+  const heroChess = new Chess();
+  const heroMovesSan = [];
+  let heroBoard = null;
+
+  function syncHeroBoard() {
+    if (!heroBoard) return;
+    const lastRec = heroChess.history[heroChess.history.length - 1];
+    const checkSq = heroChess.inCheck() ? idxToSq(heroChess.findKing(heroChess.turn)) : null;
+    heroBoard.setState({
+      fen: heroChess.fen(),
+      lastMove: lastRec ? { from: lastRec.fromSq, to: lastRec.toSq } : null,
+      checkSq,
+    });
+    if (!heroMovesSan.length) {
+      if (heroBoardTitleEl) heroBoardTitleEl.textContent = 'Try a move: 1. e4, 1. d4, or 1. c4';
+      if (heroBoardStatusEl) heroBoardStatusEl.textContent = 'Drag or click any piece — zero sign-up needed.';
+      if (heroBoardCtaEl) {
+        heroBoardCtaEl.href = primaryHref;
+        heroBoardCtaEl.innerHTML = `Train ${escapeHtml(lastCourse?.title || 'Italian Game')} &rarr;`;
+      }
+      return;
+    }
+    const fen = heroChess.fen();
+    const { matchingCourses } = searchCoursesByExactFen(fen, heroMovesSan);
+    if (heroBoardTitleEl) heroBoardTitleEl.textContent = formatMoveList(heroMovesSan);
+    if (matchingCourses.length) {
+      const top = matchingCourses[0];
+      if (heroBoardStatusEl) {
+        heroBoardStatusEl.textContent = `${matchingCourses.length} matching ${matchingCourses.length === 1 ? 'course' : 'courses'} in OpenReps`;
+      }
+      if (heroBoardCtaEl) {
+        heroBoardCtaEl.href = `#/opening/${encodeURIComponent(top.slug)}`;
+        heroBoardCtaEl.innerHTML = `Train ${escapeHtml(top.title)} &rarr;`;
+      }
+    } else {
+      if (heroBoardStatusEl) heroBoardStatusEl.textContent = 'Explore this position with our local PeSTO engine.';
+      if (heroBoardCtaEl) {
+        heroBoardCtaEl.href = `#/analysis?fen=${encodeURIComponent(fen)}`;
+        heroBoardCtaEl.innerHTML = 'Analyze position &rarr;';
+      }
+    }
+  }
+
+  if (heroBoardMount) {
+    const heroSettings = getSettings();
+    heroBoard = new Chessboard(heroBoardMount, {
+      orientation: 'w',
+      interactive: true,
+      showCoords: heroSettings.coordinates !== false,
+      theme: heroSettings.boardTheme || 'default',
+      pieceSet: heroSettings.pieceSet || 'lichess',
+      onMove: (a, b, c) => {
+        const mvInput = typeof a === 'object' && a !== null
+          ? a
+          : { from: a, to: b, promotion: c || undefined };
+        const played = heroChess.move(mvInput);
+        if (!played) {
+          syncHeroBoard();
+          return false;
+        }
+        heroMovesSan.push(played.san);
+        if (played.captured) Sound.capture();
+        else Sound.move();
+        syncHeroBoard();
+        return true;
+      },
+    });
+    syncHeroBoard();
+  }
+
+  if (heroBoardResetBtn) {
+    heroBoardResetBtn.addEventListener('click', () => {
+      heroChess.reset();
+      heroMovesSan.length = 0;
+      syncHeroBoard();
+    });
+  }
+
   // Initial catalog render
   renderCourseCatalog();
   if (isLearn) {
@@ -2077,6 +2198,10 @@ export function renderHome(containerEl, route) {
   return function cleanup() {
     destroyed = true;
     explorerReqToken++;
+    if (heroBoard) {
+      try { heroBoard.destroy(); } catch { /* ignore */ }
+      heroBoard = null;
+    }
     if (posBoard) {
       try { posBoard.destroy(); } catch { /* ignore */ }
       posBoard = null;

@@ -23,7 +23,7 @@ import {
   getLinesForDepth,
   buildRepertoireTree,
 } from '../data/courses.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
 import { analyzeFen } from '../engine/engine-client.js';
 import { Chessboard } from '../components/chessboard.js';
 import { showToast } from '../components/modals.js';
@@ -486,7 +486,7 @@ function ensureTreeStyles() {
       font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 13.5px;
       font-weight: 800;
-      color: #fff;
+      color: var(--ink, #1a1d16);
       min-width: 44px;
       background: none;
       border: none;
@@ -551,11 +551,11 @@ function ensureTreeStyles() {
       height: 11px;
       border-radius: 5px;
       overflow: hidden;
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      border: 1px solid rgba(26, 29, 22, 0.16);
     }
-    .or-gap-wdl-w { background: #2c3026; }
-    .or-gap-wdl-d { background: #5c6252; }
-    .or-gap-wdl-b { background: #e7dec9; }
+    .or-gap-wdl-w { background: #fbf8f0; }
+    .or-gap-wdl-d { background: #8c8a7e; }
+    .or-gap-wdl-b { background: #1a1d16; }
 
     /* Inline Plug Gap Studio Drawer */
     .or-plug-drawer {
@@ -715,7 +715,7 @@ function ensureTreeStyles() {
       gap: 10px;
       padding: 13px 15px;
       border-radius: 13px;
-      background: rgba(140, 43, 35, 0.14), var(--surface-2, #efe8d8);
+      background: var(--rose-bg, #f2ddd8);
       border: 1px solid rgba(140, 43, 35, 0.34);
     }
     .or-scan-report.visible { display: flex; }
@@ -1705,9 +1705,15 @@ export function renderRepertoireTree(containerEl, route) {
     const coveragePct = totalWeight > 0 ? Math.min(100, Math.round((coveredWeight / totalWeight) * 100)) : 0;
     const meterColor = coveragePct >= 80 ? '#124a32' : coveragePct >= 45 ? '#7a5410' : '#8c2b23';
 
+    const offlineNote = data.error === 'auth_required'
+      ? 'Live Lichess Explorer requires sign-in/token · showing local book only'
+      : data.error === 'rate_limited'
+        ? 'Lichess Explorer rate-limited · try again shortly'
+        : 'Offline mode · not in local opening book';
+
     const openingInfo = data.opening
       ? `<div style="font-size:11.5px;color:#2e5a63;font-weight:800;">${escapeHtml(data.opening.eco || '')} ${escapeHtml(data.opening.name || '')} · ${formatCompactCount(data.total)} games (${data.live ? 'Live' : 'Offline Book'})</div>`
-      : `<div style="font-size:11.5px;color:#5c6252;font-weight:700;">${hasRealStats ? `${formatCompactCount(data.total)} games · ${data.live ? 'Live Lichess Explorer' : 'Offline Book'}` : 'Offline mode · legal moves shown (connect for live Lichess stats)'}</div>`;
+      : `<div style="font-size:11.5px;color:#5c6252;font-weight:700;">${hasRealStats ? `${formatCompactCount(data.total)} games · ${data.live ? 'Live Lichess Explorer' : 'Offline Book'}` : offlineNote}</div>`;
 
     const meterHtml = `
       <div class="or-cov-meter-box">
@@ -1733,7 +1739,10 @@ export function renderRepertoireTree(containerEl, route) {
     `;
 
     if (!moves.length) {
-      gapFinderBodyEl.innerHTML = `${meterHtml}<div style="font-size:12px;color:#5c6252;">No human game data available at this depth.</div>`;
+      const emptyDetail = !data.live
+        ? 'No local book frequencies are stored at this depth. Live Lichess stats are unavailable right now.'
+        : 'No human game data available at this depth.';
+      gapFinderBodyEl.innerHTML = `${meterHtml}<div style="font-size:12px;color:#5c6252;">${emptyDetail}</div>`;
       return;
     }
 
@@ -2312,6 +2321,7 @@ export function renderRepertoireTree(containerEl, route) {
   function onKeyDown(e) {
     const tag = (e.target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target?.closest?.('.chessboard') || document.activeElement?.closest?.('.chessboard')) return;
 
     const cur = getSelectedNode();
     if (e.key === 'ArrowLeft') {

@@ -47,7 +47,7 @@ import { Sound } from '../core/sound.js';
 import { fireStarConfetti } from '../core/confetti.js';
 import { navigate } from '../core/router.js';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
 import { analyzeFen, chooseBotMove } from '../engine/engine-client.js';
 import {
   getAllCourses,
@@ -254,8 +254,8 @@ body.zen-mode .tr-zen-hide {
   flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
-  background: #efe8d8;
-  border: 1px solid var(--border-strong, rgba(26, 29, 22, 0.14));
+  background: #1a1d16;
+  border: 1.5px solid #1a1d16;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -269,8 +269,8 @@ body.zen-mode .tr-zen-hide {
   position: absolute;
   left: 0;
   right: 0;
-  background: #1a1d16;
-  
+  background: #fbf8f0;
+  transition: height 180ms ease;
 }
 .tr-eval-bar[data-orient="w"] .tr-eval-white {
   bottom: 0;
@@ -289,25 +289,72 @@ body.zen-mode .tr-zen-hide {
   background: #fbf8f0;
   color: #1a1d16;
   line-height: 1;
-  padding: 5px 1px;
+  padding: 4px 1px;
   z-index: 2;
   letter-spacing: -0.04em;
   pointer-events: none;
 }
+.tr-eval-score:empty {
+  display: none;
+}
 .tr-eval-score.pos-top {
-  top: 2px;
-  color: #2c3026;
+  top: 0;
+  border-bottom: 1.5px solid #1a1d16;
 }
 .tr-eval-score.pos-bottom {
-  bottom: 2px;
-  color: #22303c;
+  bottom: 0;
+  border-top: 1.5px solid #1a1d16;
 }
-.tr-eval-bar[data-orient="b"] .tr-eval-score.pos-top {
-  color: #22303c;
+
+/* Mobile Quickbar: keeps Back/Next, Hint, Flip, and Time Trial clock above the fold */
+.tr-mobile-quickbar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--surface, #fbf8f0);
+  border: 1.5px solid var(--ink, #1a1d16);
 }
-.tr-eval-bar[data-orient="b"] .tr-eval-score.pos-bottom {
-  color: #2c3026;
+@media (max-width: 980px) {
+  .tr-mobile-quickbar {
+    display: flex;
+  }
 }
+.tr-mq-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-strong, #b9ad8e);
+  background: var(--paper-raised, #fbf8f0);
+  color: var(--ink, #1a1d16);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.tr-mq-btn:hover {
+  background: var(--paper-sunk, #efe8d8);
+}
+.tr-mq-clock {
+  display: none;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 15px;
+  font-weight: 900;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--paper-sunk, #efe8d8);
+  border: 1.5px solid var(--ink, #1a1d16);
+  color: var(--ink, #1a1d16);
+  white-space: nowrap;
+}
+.tr-mq-clock.is-visible { display: inline-flex; align-items: center; }
+.tr-mq-clock.warn { background: var(--amber-bg, #f0e4c4); color: var(--amber-deep, #6b470d); }
+.tr-mq-clock.danger { background: var(--rose-bg, #f2ddd8); color: var(--rose-dark, #7c241d); }
 
 /* Captured Material Rows */
 .tr-player-row {
@@ -1523,6 +1570,14 @@ export function renderTrainer(containerEl, route) {
             <div class="tr-player-id" id="tr-bottom-label"></div>
             <div class="tr-material-strip" id="tr-bottom-mat"></div>
           </div>
+
+          <div class="tr-mobile-quickbar" id="tr-mobile-quickbar" aria-label="Quick board controls">
+            <span class="tr-mq-clock" id="tr-mq-clock" aria-live="off">60.0s</span>
+            <button type="button" class="tr-mq-btn" id="tr-mq-prev" aria-label="Previous move">‹ Back</button>
+            <button type="button" class="tr-mq-btn" id="tr-mq-next" aria-label="Next move">Next ›</button>
+            <button type="button" class="tr-mq-btn" id="tr-mq-hint">Hint</button>
+            <button type="button" class="tr-mq-btn" id="tr-mq-flip">⇅ Flip</button>
+          </div>
         </div>
 
         <!-- Right Panel: Header + Dynamic HUD + Coach + Moves + Mode Grid + Controls -->
@@ -1551,6 +1606,7 @@ export function renderTrainer(containerEl, route) {
             <span><kbd class="tr-kbd">R</kbd> Restart</span>
             <span><kbd class="tr-kbd">F</kbd> Flip</span>
             <span><kbd class="tr-kbd">Z</kbd> Zen</span>
+            <span><kbd class="tr-kbd">Space</kbd> Next</span>
             <span id="tr-space-kbd-hint" style="display:none"><kbd class="tr-kbd">Space</kbd> Peek</span>
           </div>
         </aside>
@@ -1569,6 +1625,12 @@ export function renderTrainer(containerEl, route) {
   const bottomMatEl = containerEl.querySelector('#tr-bottom-mat');
   const boardFrameEl = containerEl.querySelector('#tr-board-frame');
   const boardMountEl = containerEl.querySelector('#tr-board-mount');
+  const mqClockEl = containerEl.querySelector('#tr-mq-clock');
+
+  containerEl.querySelector('#tr-mq-prev')?.addEventListener('click', () => stepBackward());
+  containerEl.querySelector('#tr-mq-next')?.addEventListener('click', () => stepForward());
+  containerEl.querySelector('#tr-mq-hint')?.addEventListener('click', () => handleHintOrSolve());
+  containerEl.querySelector('#tr-mq-flip')?.addEventListener('click', () => flipBoard());
 
   const headerEl = containerEl.querySelector('#tr-header');
   const lineSubEl = containerEl.querySelector('#tr-line-subtitle');
@@ -1590,6 +1652,8 @@ export function renderTrainer(containerEl, route) {
   const board = new Chessboard(boardMountEl, {
     orientation,
     interactive: true,
+    allowPremove: mode === 'arena',
+    premoveColor: playerColor,
     showCoords: settings.coordinates !== false,
     theme: settings.boardTheme || 'default',
     pieceSet: settings.pieceSet || 'lichess',
@@ -1601,14 +1665,14 @@ export function renderTrainer(containerEl, route) {
   function applyBoardAnnotations(overrideArrows = null, overrideHighlights = null, preserveBadges = false) {
     const arrowsToUse = overrideArrows ?? activeArrows;
     const hlToUse = overrideHighlights ?? activeHighlights;
+    const patch = {
+      arrows: arrowsToUse || [],
+      highlights: hlToUse || {},
+    };
     if (!preserveBadges) {
-      board.setBadge(null);
-      for (const [sq, badge] of Object.entries(activeBadges)) {
-        if (badge) board.setBadge(sq, badge);
-      }
+      patch.badges = activeBadges;
     }
-    board.setArrows(arrowsToUse || []);
-    board.setHighlights(hlToUse || {});
+    board.setState(patch);
   }
 
   function clearStoredAnnotations() {
@@ -1636,12 +1700,6 @@ export function renderTrainer(containerEl, route) {
     const disp = new Chess(snap.fen);
     const checkSq = disp.inCheck() ? idxToSq(disp.findKing(disp.turn)) : null;
 
-    board.setOrientation(orientation);
-    board.setPosition(snap.fen, {
-      lastMove: snap.lastMove || null,
-      checkSq,
-    });
-
     const isLive = viewPly === snapshots.length - 1;
     const canInteract =
       isLive &&
@@ -1655,12 +1713,22 @@ export function renderTrainer(containerEl, route) {
       !puzzleSolvedNow &&
       disp.turn === playerColor;
 
-    board.setInteractive(canInteract);
+    board.setAllowPremove(mode === 'arena' && isLive && !arenaFinished && !lineCompleted, playerColor);
 
-    if (isLive) {
-      applyBoardAnnotations();
-    } else {
-      board.clearAnnotations();
+    board.setState({
+      orientation,
+      fen: snap.fen,
+      lastMove: snap.lastMove || null,
+      checkSq,
+      interactive: canInteract,
+      arrows: isLive ? activeArrows : [],
+      highlights: isLive ? activeHighlights : {},
+      badges: isLive ? activeBadges : {},
+      announceText: snap.san ? `${snap.san}${checkSq ? ', Check' : ''}` : undefined,
+    });
+
+    if (mqClockEl) {
+      mqClockEl.classList.toggle('is-visible', mode === 'time');
     }
 
     renderMaterialRows(disp);
@@ -1730,7 +1798,12 @@ export function renderTrainer(containerEl, route) {
     const label = formatEval(evalState.cp, evalState.mateIn);
     evalWhiteEl.style.height = `${whitePct.toFixed(1)}%`;
 
-    const whiteBetter = evalState.mateIn !== null ? evalState.mateIn > 0 : evalState.cp >= 0;
+    const whiteBetter =
+      evalState.mateIn !== null && evalState.mateIn !== undefined
+        ? evalState.mateIn === 0
+          ? evalState.cp > 0
+          : evalState.mateIn > 0
+        : evalState.cp >= 0;
     if (orientation === 'w') {
       evalBottomEl.textContent = whiteBetter ? label : '';
       evalTopEl.textContent = whiteBetter ? '' : label;
@@ -2303,10 +2376,34 @@ export function renderTrainer(containerEl, route) {
     }, 900);
   }
 
+  function updateTimeClockDom() {
+    const secs = (timeRemainingMs / 1000).toFixed(1);
+    const pct = Math.max(0, Math.min(100, (timeRemainingMs / 60000) * 100));
+    const urgency = timeRemainingMs <= 7000 ? 'danger' : timeRemainingMs <= 15000 ? 'warn' : '';
+
+    const clockEl = modeHudEl.querySelector('#tr-time-clock');
+    const barEl = modeHudEl.querySelector('#tr-time-bar-fill');
+    if (clockEl) {
+      clockEl.textContent = `${secs}s`;
+      clockEl.className = `tr-time-clock ${urgency}`.trim();
+    }
+    if (barEl) {
+      barEl.style.width = `${pct.toFixed(1)}%`;
+      barEl.className = `tr-time-bar-fill ${urgency}`.trim();
+    }
+    if (mqClockEl) {
+      mqClockEl.classList.toggle('is-visible', mode === 'time');
+      mqClockEl.textContent = `${secs}s`;
+      mqClockEl.classList.toggle('warn', urgency === 'warn');
+      mqClockEl.classList.toggle('danger', urgency === 'danger');
+    }
+  }
+
   function startTimeTrialClock() {
     if (timeRunning || timeEnded) return;
     timeRunning = true;
     let lastTick = performance.now();
+    let lastAlertSec = 8;
     timeTrialInterval = window.setInterval(() => {
       if (destroyed || !timeRunning || timeEnded) {
         clearTimeTrialClock();
@@ -2317,13 +2414,20 @@ export function renderTrainer(containerEl, route) {
       lastTick = now;
       timeRemainingMs = Math.max(0, timeRemainingMs - dt);
       updateTopProgressBar();
-      renderModeHud();
+      updateTimeClockDom();
+
+      const ceilSec = Math.ceil(timeRemainingMs / 1000);
+      if (ceilSec <= 7 && ceilSec >= 1 && ceilSec < lastAlertSec) {
+        lastAlertSec = ceilSec;
+        Sound.tick();
+      }
 
       if (timeRemainingMs <= 0) {
         endTimeTrial();
       }
     }, 100);
     renderModeHud();
+    updateTimeClockDom();
   }
 
   function endTimeTrial() {
@@ -2629,6 +2733,16 @@ export function renderTrainer(containerEl, route) {
       syncBoardToViewPly();
       updateTopProgressBar();
       renderAll();
+
+      // Auto-execute queued premove if still legal in the resulting position
+      const pm = board.consumePremove();
+      if (pm && !destroyed && mode === 'arena' && chess.turn === playerColor) {
+        setLineTimeout(() => {
+          if (!destroyed && mode === 'arena' && chess.turn === playerColor) {
+            handleUserMove({ from: pm.from, to: pm.to, promotion: 'q' });
+          }
+        }, 40);
+      }
     }, 280);
   }
 
@@ -2672,7 +2786,8 @@ export function renderTrainer(containerEl, route) {
       grade = playerWon ? ' Checkmate Victory!' : ' Checkmated';
       delta = playerWon ? 24 : -18;
     } else if (chess.isDraw()) {
-      grade = ' Drawn Position';
+      const reason = chess.getDrawReason();
+      grade = reason ? ` Draw · ${reason}` : ' Drawn Position';
       delta = 2;
     } else if (playerCp >= 175) {
       grade = ' Crushed It!';
@@ -2901,7 +3016,10 @@ export function renderTrainer(containerEl, route) {
     const expectedMove = getExpectedMoveVerbose(expectedSan);
     const isMatch =
       normalizeSan(legalCandidate.san) === normalizeSan(expectedSan) ||
-      (expectedMove && legalCandidate.from === expectedMove.from && legalCandidate.to === expectedMove.to);
+      (expectedMove &&
+        legalCandidate.from === expectedMove.from &&
+        legalCandidate.to === expectedMove.to &&
+        (!expectedMove.promotion || legalCandidate.promotion === expectedMove.promotion));
 
     if (!isMatch) {
       lineMistakes += 1;
@@ -3688,7 +3806,7 @@ export function renderTrainer(containerEl, route) {
         <div class="tr-hud-card">
           <div class="tr-hud-row">
             <div style="display:flex;align-items:center;gap:8px">
-              <span class="tr-time-clock ${urgency}">${secs}s</span>
+              <span id="tr-time-clock" class="tr-time-clock ${urgency}">${secs}s</span>
               ${timeDeltaFlash ? `<span class="tr-time-delta ${timeDeltaFlash.type}">${timeDeltaFlash.text}</span>` : ''}
             </div>
             <div style="display:flex;gap:6px;align-items:center">
@@ -3698,9 +3816,10 @@ export function renderTrainer(containerEl, route) {
             </div>
           </div>
           <div class="tr-time-bar">
-            <div class="tr-time-bar-fill ${urgency}" style="width:${pct.toFixed(1)}%"></div>
+            <div id="tr-time-bar-fill" class="tr-time-bar-fill ${urgency}" style="width:${pct.toFixed(1)}%"></div>
           </div>
         </div>`;
+      updateTimeClockDom();
       return;
     }
 
@@ -4529,6 +4648,7 @@ export function renderTrainer(containerEl, route) {
     if (destroyed) return;
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    if (e.target?.closest?.('.chessboard')) return;
     const modalRoot = document.getElementById('modal-root');
     if (modalRoot && modalRoot.childElementCount > 0) return;
 
@@ -4565,9 +4685,14 @@ export function renderTrainer(containerEl, route) {
     } else if (lower === 'z') {
       e.preventDefault();
       toggleZenMode();
-    } else if (e.code === 'Space' && mode === 'blindfold') {
-      e.preventDefault();
-      triggerBlindfoldPeek();
+    } else if (e.code === 'Space') {
+      if (mode === 'blindfold' && !lineCompleted) {
+        e.preventDefault();
+        triggerBlindfoldPeek();
+      } else if (lineCompleted || puzzleSolvedNow || drillFailed || timeEnded || arenaFinished) {
+        e.preventDefault();
+        advanceNext();
+      }
     } else if (mode === 'practice' && practiceAwaitingRating && ['1', '2', '3', '4'].includes(e.key)) {
       e.preventDefault();
       submitFsrsRating(parseInt(e.key, 10));

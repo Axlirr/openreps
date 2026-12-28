@@ -154,6 +154,26 @@ export function openModal(html, onBind) {
   activeEscHandler = (e) => {
     if (e.key === 'Escape') {
       closeModal();
+      return;
+    }
+    if (e.key === 'Tab' && panel) {
+      const focusables = Array.from(
+        panel.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !panel.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !panel.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
   window.addEventListener('keydown', activeEscHandler);

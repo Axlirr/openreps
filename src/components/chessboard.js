@@ -215,6 +215,15 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.86) {
   `;
 }
 
+const PIECE_NAMES = {
+  p: 'Pawn',
+  n: 'Knight',
+  b: 'Bishop',
+  r: 'Rook',
+  q: 'Queen',
+  k: 'King',
+};
+
 export class Chessboard {
   constructor(containerEl, options = {}) {
     if (!containerEl) {
@@ -224,6 +233,8 @@ export class Chessboard {
     this._options = {
       orientation: 'w',
       interactive: true,
+      allowPremove: false,
+      premoveColor: null,
       showCoords: true,
       theme: 'default',
       pieceSet: 'lichess',
@@ -249,13 +260,20 @@ export class Chessboard {
     this._userHighlights = new Map(); // sq -> 'amber' | 'emerald' | 'rose'
     this._rightDrag = null; // { startSq, hoverSq, color }
 
-    // Selection & pointer drag state
+    // Selection, premove, focus & pointer drag state
     this._selectedSq = null;
     this._legalMoves = []; // normalized moves from selected square
-    this._drag = null; // { sq, pointerId, startX, startY, active, ghostEl, hoverSq, wasAlreadySelected }
+    this._premove = null; // { from, to } | null
+    this._premoveSelectedSq = null;
+    this._focusedSq = 'e2';
+    this._drag = null; // { sq, pointerId, startX, startY, active, ghostEl, hoverSq, wasAlreadySelected, isPremove }
     this._pendingPromo = null; // { from, to, color }
     this._peekTimer = null;
     this._destroyed = false;
+
+    // Cached 64 square DOM cells (indexed by display row*8 + col)
+    this._cells = [];
+    this._sqToCell = new Map();
 
     this._buildDom();
     this._bindEvents();
@@ -267,10 +285,11 @@ export class Chessboard {
     this._container.innerHTML = `
       <div class="chessboard-wrap">
         <div class="chessboard-frame board-theme-${safeTheme}" data-board-theme="${safeTheme}">
-          <div class="chessboard ${this._options.interactive ? 'interactive' : ''} ${this._options.showCoords ? '' : 'hide-coords'} ${this._options.blindfold ? 'blindfold' : ''}"></div>
+          <div class="chessboard ${this._options.interactive ? 'interactive' : ''} ${this._options.showCoords ? '' : 'hide-coords'} ${this._options.blindfold ? 'blindfold' : ''}" role="grid" aria-label="Chessboard" aria-roledescription="chessboard"></div>
           <svg class="cb-arrow-layer" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"></svg>
           <div class="cb-promo-slot"></div>
         </div>
+        <div class="sr-only" aria-live="polite" aria-atomic="true"></div>
       </div>
     `;
 
@@ -278,6 +297,52 @@ export class Chessboard {
     this._boardEl = this._container.querySelector('.chessboard');
     this._arrowSvgEl = this._container.querySelector('.cb-arrow-layer');
     this._promoSlotEl = this._container.querySelector('.cb-promo-slot');
+    this._liveEl = this._container.querySelector('.sr-only');
+
+    // Pre-create 64 square elements once to avoid innerHTML thrashing on every move/click
+    const frag = document.createDocumentFragment();
+    this._cells = [];
+    for (let i = 0; i < 64; i++) {
+      const sqEl = document.createElement('div');
+      sqEl.className = 'cb-square';
+      sqEl.setAttribute('role', 'gridcell');
+      sqEl.tabIndex = -1;
+
+      const rankEl = document.createElement('span');
+      rankEl.className = 'cb-coord cb-coord-rank';
+      rankEl.setAttribute('aria-hidden', 'true');
+
+      const fileEl = document.createElement('span');
+      fileEl.className = 'cb-coord cb-coord-file';
+      fileEl.setAttribute('aria-hidden', 'true');
+
+      const pieceEl = document.createElement('div');
+      pieceEl.className = 'cb-piece';
+      pieceEl.style.display = 'none';
+
+      const legalEl = document.createElement('span');
+      legalEl.style.display = 'none';
+
+      const badgeEl = document.createElement('span');
+      badgeEl.className = 'cb-badge';
+      badgeEl.style.display = 'none';
+
+      sqEl.append(rankEl, fileEl, pieceEl, legalEl, badgeEl);
+      frag.appendChild(sqEl);
+      this._cells.push({
+        sqEl,
+        rankEl,
+        fileEl,
+        pieceEl,
+        legalEl,
+        badgeEl,
+        pieceKey: '',
+        legalMode: '',
+        badgeKey: '',
+        sq: '',
+      });
+    }
+    this._boardEl.appendChild(frag);
   }
 
   _bindEvents() {
@@ -287,18 +352,150 @@ export class Chessboard {
     this._onPointerDown = (e) => this._handlePointerDown(e);
     this._onPointerMove = (e) => this._handlePointerMove(e);
     this._onPointerUp = (e) => this._handlePointerUp(e);
+    this._onBoardKeyDown = (e) => this._handleBoardKeyDown(e);
     this._onKeyDown = (e) => {
-      if (e.key === 'Escape' && this._pendingPromo) {
+      if (!this._pendingPromo) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
         this._closePromotion();
+        this._clearSelection();
+        return;
+      }
+      const lower = e.key.toLowerCase();
+      if (['q', 'r', 'b', 'n'].includes(lower)) {
+        e.preventDefault();
+        const pending = this._pendingPromo;
+        this._closePromotion();
+        this._clearSelection();
+        if (pending && typeof this._options.onMove === 'function') {
+          this._options.onMove(pending.from, pending.to, lower);
+        }
       }
     };
 
     this._boardEl.addEventListener('contextmenu', this._onContextMenu);
     this._boardEl.addEventListener('pointerdown', this._onPointerDown);
+    this._boardEl.addEventListener('keydown', this._onBoardKeyDown);
     window.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
     window.addEventListener('pointercancel', this._onPointerUp);
     window.addEventListener('keydown', this._onKeyDown);
+  }
+
+  _handleBoardKeyDown(e) {
+    if (this._destroyed) return;
+    const sqEl = e.target?.closest?.('.cb-square');
+    if (!sqEl || !this._boardEl.contains(sqEl)) return;
+    const curSq = sqEl.dataset.sq || this._focusedSq || 'e2';
+    const rc = sqToDisplayRC(curSq, this._options.orientation);
+    if (!rc) return;
+
+    let nextRow = rc.row;
+    let nextCol = rc.col;
+    if (e.key === 'ArrowUp') nextRow = Math.max(0, rc.row - 1);
+    else if (e.key === 'ArrowDown') nextRow = Math.min(7, rc.row + 1);
+    else if (e.key === 'ArrowLeft') nextCol = Math.max(0, rc.col - 1);
+    else if (e.key === 'ArrowRight') nextCol = Math.min(7, rc.col + 1);
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      this._activateSquareByKeyboard(curSq);
+      return;
+    } else if (e.key === 'Escape') {
+      if (this._selectedSq || this._premoveSelectedSq || this._premove) {
+        e.preventDefault();
+        e.stopPropagation();
+        this._premove = null;
+        this._premoveSelectedSq = null;
+        this._clearSelection();
+      }
+      return;
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    const nextSq = displayRCToSq(nextRow, nextCol, this._options.orientation);
+    if (nextSq) {
+      this._focusSquare(nextSq);
+    }
+  }
+
+  _focusSquare(sq) {
+    if (!sq) return;
+    const prevCell = this._sqToCell.get(this._focusedSq);
+    if (prevCell) prevCell.sqEl.tabIndex = -1;
+    this._focusedSq = sq;
+    const nextCell = this._sqToCell.get(sq);
+    if (nextCell) {
+      nextCell.sqEl.tabIndex = 0;
+      nextCell.sqEl.focus();
+    }
+  }
+
+  _activateSquareByKeyboard(sq) {
+    if (typeof this._options.onSquareClick === 'function') {
+      this._options.onSquareClick(sq);
+    }
+    if (!this._options.interactive) {
+      if (this._canPremove()) this._handlePremoveSelect(sq);
+      return;
+    }
+    if (this._selectedSq && this._legalMoves.some((m) => m.to === sq)) {
+      this._attemptMove(this._selectedSq, sq);
+      return;
+    }
+    if (this._selectedSq === sq) {
+      this._clearSelection();
+      return;
+    }
+    const piece = this._boardMap.get(sq);
+    const legal = piece ? this._computeLegalMoves(sq) : [];
+    if (piece && legal.length > 0) {
+      this._selectedSq = sq;
+      this._legalMoves = legal;
+      this._renderBoard();
+      this.announce(`Selected ${piece.color === 'w' ? 'White' : 'Black'} ${PIECE_NAMES[piece.type]} on ${sq}, ${legal.length} legal moves`);
+    } else if (this._selectedSq) {
+      this._clearSelection();
+    }
+  }
+
+  announce(message) {
+    if (!this._liveEl || !message) return;
+    this._liveEl.textContent = '';
+    requestAnimationFrame(() => {
+      if (!this._destroyed && this._liveEl) {
+        this._liveEl.textContent = message;
+      }
+    });
+  }
+
+  _canPremove() {
+    return Boolean(!this._options.interactive && this._options.allowPremove && this._options.premoveColor);
+  }
+
+  _handlePremoveSelect(sq) {
+    const piece = this._boardMap.get(sq);
+    if (this._premoveSelectedSq) {
+      if (sq === this._premoveSelectedSq) {
+        this._premoveSelectedSq = null;
+        this._premove = null;
+      } else {
+        this._premove = { from: this._premoveSelectedSq, to: sq };
+        this._premoveSelectedSq = null;
+      }
+      this._renderBoard();
+      return;
+    }
+    if (piece && piece.color === this._options.premoveColor) {
+      this._premoveSelectedSq = sq;
+      this._renderBoard();
+    } else if (this._premove) {
+      this._premove = null;
+      this._renderBoard();
+    }
   }
 
   _detectCheckSq(fen) {
@@ -367,9 +564,14 @@ export class Chessboard {
     const sq = this._pointToSq(e.clientX, e.clientY);
     if (!sq) return;
 
-    // Right-click drawing (Lichess / Chess.com style)
+    // Right-click drawing (Lichess / Chess.com style); also cancels any queued premove
     if (e.button === 2) {
       e.preventDefault();
+      if (this._premove || this._premoveSelectedSq) {
+        this._premove = null;
+        this._premoveSelectedSq = null;
+        this._renderBoard();
+      }
       this._rightDrag = {
         startSq: sq,
         hoverSq: sq,
@@ -381,6 +583,8 @@ export class Chessboard {
     // Left button only beyond this point
     if (e.button !== 0) return;
 
+    this._focusedSq = sq;
+
     // Dismiss user right-click annotations on left click
     if (this._userArrows.length || this._userHighlights.size) {
       this._userArrows = [];
@@ -391,6 +595,7 @@ export class Chessboard {
 
     if (this._pendingPromo) {
       this._closePromotion();
+      this._clearSelection();
       return;
     }
 
@@ -398,7 +603,40 @@ export class Chessboard {
       this._options.onSquareClick(sq);
     }
 
-    if (!this._options.interactive) return;
+    if (!this._options.interactive) {
+      if (this._canPremove()) {
+        const piece = this._boardMap.get(sq);
+        if (this._premoveSelectedSq && sq !== this._premoveSelectedSq) {
+          this._premove = { from: this._premoveSelectedSq, to: sq };
+          this._premoveSelectedSq = null;
+          this._renderBoard();
+          return;
+        }
+        if (piece && piece.color === this._options.premoveColor) {
+          e.preventDefault();
+          const wasAlreadySelected = this._premoveSelectedSq === sq;
+          this._premoveSelectedSq = sq;
+          this._renderBoard();
+          this._drag = {
+            sq,
+            piece,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            active: false,
+            ghostEl: null,
+            hoverSq: sq,
+            wasAlreadySelected,
+            isPremove: true,
+          };
+        } else if (this._premove || this._premoveSelectedSq) {
+          this._premove = null;
+          this._premoveSelectedSq = null;
+          this._renderBoard();
+        }
+      }
+      return;
+    }
 
     // If a piece is selected and the clicked square is a legal destination -> move!
     if (this._selectedSq && this._legalMoves.some((m) => m.to === sq)) {
@@ -427,11 +665,10 @@ export class Chessboard {
         ghostEl: null,
         hoverSq: sq,
         wasAlreadySelected,
+        isPremove: false,
       };
-    } else {
-      if (this._selectedSq) {
-        this._clearSelection();
-      }
+    } else if (this._selectedSq) {
+      this._clearSelection();
     }
   }
 
@@ -462,13 +699,11 @@ export class Chessboard {
       const hoverSq = this._pointToSq(e.clientX, e.clientY);
       if (hoverSq !== this._drag.hoverSq) {
         if (this._drag.hoverSq) {
-          const prevEl = this._boardEl.querySelector(`[data-sq="${this._drag.hoverSq}"]`);
-          prevEl?.classList.remove('drag-over');
+          this._sqToCell.get(this._drag.hoverSq)?.sqEl.classList.remove('drag-over');
         }
         this._drag.hoverSq = hoverSq;
         if (hoverSq) {
-          const nextEl = this._boardEl.querySelector(`[data-sq="${hoverSq}"]`);
-          nextEl?.classList.add('drag-over');
+          this._sqToCell.get(hoverSq)?.sqEl.classList.add('drag-over');
         }
       }
     }
@@ -511,6 +746,20 @@ export class Chessboard {
     this._cleanupDragVisuals();
     this._drag = null;
 
+    if (drag.isPremove) {
+      const dropSq = this._pointToSq(e.clientX, e.clientY);
+      if (drag.active && dropSq && dropSq !== drag.sq) {
+        this._premove = { from: drag.sq, to: dropSq };
+        this._premoveSelectedSq = null;
+        this._renderBoard();
+      } else if (!drag.active && drag.wasAlreadySelected) {
+        this._premoveSelectedSq = null;
+        this._premove = null;
+        this._renderBoard();
+      }
+      return;
+    }
+
     if (drag.active) {
       const dropSq = this._pointToSq(e.clientX, e.clientY);
       if (dropSq && dropSq !== drag.sq && this._legalMoves.some((m) => m.to === dropSq)) {
@@ -531,8 +780,8 @@ export class Chessboard {
     const sqSize = rect.width / 8;
     this._drag.size = sqSize;
 
-    const srcPieceEl = this._boardEl.querySelector(`[data-sq="${this._drag.sq}"] .cb-piece`);
-    srcPieceEl?.classList.add('dragging');
+    const srcCell = this._sqToCell.get(this._drag.sq);
+    srcCell?.pieceEl.classList.add('dragging');
 
     const ghost = document.createElement('div');
     ghost.className = 'cb-drag-ghost';
@@ -557,10 +806,11 @@ export class Chessboard {
       this._drag.ghostEl.remove();
       this._drag.ghostEl = null;
     }
-    const draggingPiece = this._boardEl?.querySelector('.cb-piece.dragging');
-    draggingPiece?.classList.remove('dragging');
-    const dragOverSq = this._boardEl?.querySelector('.cb-square.drag-over');
-    dragOverSq?.classList.remove('drag-over');
+    const srcCell = this._sqToCell.get(this._drag.sq);
+    srcCell?.pieceEl.classList.remove('dragging');
+    if (this._drag.hoverSq) {
+      this._sqToCell.get(this._drag.hoverSq)?.sqEl.classList.remove('drag-over');
+    }
   }
 
   _attemptMove(fromSq, toSq) {
@@ -590,17 +840,18 @@ export class Chessboard {
 
     const atTop = rc.row <= 3;
     const pieces = atTop ? ['q', 'r', 'b', 'n'] : ['n', 'b', 'r', 'q'];
+    const leftPct = Math.min(rc.col * 12.5, 84);
     const posStyle = atTop
-      ? `left:${rc.col * 12.5}%;top:0;`
-      : `left:${rc.col * 12.5}%;bottom:0;`;
+      ? `left:${leftPct}%;top:0;`
+      : `left:${leftPct}%;bottom:0;`;
 
     this._promoSlotEl.innerHTML = `
       <div class="cb-promo-overlay" data-promo-cancel="1">
-        <div class="cb-promo-picker" style="${posStyle}" role="dialog" aria-label="Choose promotion piece">
+        <div class="cb-promo-picker" style="${posStyle}" role="dialog" aria-modal="true" aria-label="Choose promotion piece">
           ${pieces
             .map(
               (p) => `
-              <button type="button" class="cb-promo-option" data-promo="${p}" title="Promote to ${p.toUpperCase()}">
+              <button type="button" class="cb-promo-option" data-promo="${p}" title="Promote to ${PIECE_NAMES[p]}" aria-label="Promote to ${PIECE_NAMES[p]}">
                 ${getPieceSvgMarkup(color, p, this._options.pieceSet)}
               </button>
             `
@@ -610,7 +861,8 @@ export class Chessboard {
       </div>
     `;
 
-    this._promoSlotEl.querySelectorAll('[data-promo]').forEach((btn) => {
+    const opts = this._promoSlotEl.querySelectorAll('[data-promo]');
+    opts.forEach((btn) => {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const promo = btn.dataset.promo;
@@ -622,6 +874,9 @@ export class Chessboard {
         }
       });
     });
+
+    const firstFocus = atTop ? opts[0] : opts[opts.length - 1];
+    firstFocus?.focus();
 
     const overlay = this._promoSlotEl.querySelector('[data-promo-cancel]');
     overlay?.addEventListener('click', (ev) => {
@@ -640,15 +895,17 @@ export class Chessboard {
   }
 
   _clearSelection() {
+    if (!this._selectedSq && !this._legalMoves.length) return;
     this._selectedSq = null;
     this._legalMoves = [];
     this._renderBoard();
   }
 
   _renderBoard() {
-    if (this._destroyed || !this._boardEl) return;
+    if (this._destroyed || !this._boardEl || this._cells.length !== 64) return;
 
     const orientation = this._options.orientation;
+    const pieceSet = this._options.pieceSet || 'lichess';
     const legalDestMap = new Map();
     for (const m of this._legalMoves) {
       if (!legalDestMap.has(m.to)) {
@@ -657,60 +914,133 @@ export class Chessboard {
     }
 
     const lastSet = new Set(Array.isArray(this._lastMove) ? this._lastMove : []);
-    let html = '';
+    this._sqToCell.clear();
 
     for (let row = 0; row < 8; row++) {
       for (let col = 0; col < 8; col++) {
+        const cell = this._cells[row * 8 + col];
         const boardRow = orientation === 'b' ? 7 - row : row;
         const boardCol = orientation === 'b' ? 7 - col : col;
         const isLight = (boardRow + boardCol) % 2 === 0;
         const sq = FILES[boardCol] + String(8 - boardRow);
         const piece = this._boardMap.get(sq) || null;
+        this._sqToCell.set(sq, cell);
 
         const classes = ['cb-square', isLight ? 'light' : 'dark'];
         if (piece) classes.push('has-piece');
         if (lastSet.has(sq)) classes.push('last-move');
-        if (this._selectedSq === sq) classes.push('selected');
+        if (this._selectedSq === sq || this._premoveSelectedSq === sq) classes.push('selected');
         if (this._checkSq === sq) classes.push('in-check');
+        if (this._premove?.from === sq) classes.push('premove-from');
+        if (this._premove?.to === sq) classes.push('premove-to');
 
         const progHl = this._highlights[sq];
-        let customHlStyle = '';
+        let customHlColor = '';
         if (progHl) {
           if (SEMANTIC_HIGHLIGHTS.has(progHl)) {
             classes.push(`hl-${progHl}`);
           } else {
             classes.push('hl-custom');
-            customHlStyle = ` style="--sq-custom-hl:${escapeHtml(resolveColor(progHl, progHl))}"`;
+            customHlColor = resolveColor(progHl, progHl);
           }
         }
 
         const userHl = this._userHighlights.get(sq);
         if (userHl) classes.push(`user-hl-${userHl}`);
 
-        const rankCoord = col === 0 ? `<span class="cb-coord cb-coord-rank">${8 - boardRow}</span>` : '';
-        const fileCoord = row === 7 ? `<span class="cb-coord cb-coord-file">${FILES[boardCol]}</span>` : '';
-
-        let legalHtml = '';
-        if (legalDestMap.has(sq)) {
-          legalHtml = legalDestMap.get(sq)
-            ? '<span class="cb-legal-capture"></span>'
-            : '<span class="cb-legal-dot"></span>';
+        const nextClassName = classes.join(' ');
+        if (cell.sqEl.className !== nextClassName) {
+          cell.sqEl.className = nextClassName;
+        }
+        if (cell.sq !== sq) {
+          cell.sq = sq;
+          cell.sqEl.dataset.sq = sq;
+        }
+        if (customHlColor) {
+          cell.sqEl.style.setProperty('--sq-custom-hl', customHlColor);
+        } else if (cell.sqEl.style.length) {
+          cell.sqEl.style.removeProperty('--sq-custom-hl');
         }
 
+        // Roving tabindex & descriptive ARIA label
+        const wantTabIndex = this._focusedSq === sq ? 0 : -1;
+        if (cell.sqEl.tabIndex !== wantTabIndex) {
+          cell.sqEl.tabIndex = wantTabIndex;
+        }
+        const labelParts = [sq];
+        if (piece) {
+          labelParts.push(`${piece.color === 'w' ? 'White' : 'Black'} ${PIECE_NAMES[piece.type]}`);
+        } else {
+          labelParts.push('empty');
+        }
+        if (this._checkSq === sq) labelParts.push('in check');
+        if (legalDestMap.has(sq)) labelParts.push(legalDestMap.get(sq) ? 'capture target' : 'legal move');
+        const nextAria = labelParts.join(', ');
+        if (cell.sqEl.getAttribute('aria-label') !== nextAria) {
+          cell.sqEl.setAttribute('aria-label', nextAria);
+        }
+
+        // Coordinates (rank on left column, file on bottom row)
+        if (col === 0) {
+          const rTxt = String(8 - boardRow);
+          if (cell.rankEl.textContent !== rTxt) cell.rankEl.textContent = rTxt;
+          cell.rankEl.style.display = '';
+        } else if (cell.rankEl.style.display !== 'none') {
+          cell.rankEl.style.display = 'none';
+        }
+        if (row === 7) {
+          const fTxt = FILES[boardCol];
+          if (cell.fileEl.textContent !== fTxt) cell.fileEl.textContent = fTxt;
+          cell.fileEl.style.display = '';
+        } else if (cell.fileEl.style.display !== 'none') {
+          cell.fileEl.style.display = 'none';
+        }
+
+        // Piece SVG (diffed by key to avoid SVG recreation on unrelated updates)
+        const nextPieceKey = piece ? `${pieceSet}:${piece.color}${piece.type}` : '';
+        if (cell.pieceKey !== nextPieceKey) {
+          cell.pieceKey = nextPieceKey;
+          if (piece) {
+            cell.pieceEl.innerHTML = getPieceSvgMarkup(piece.color, piece.type, pieceSet);
+            cell.pieceEl.style.display = '';
+          } else {
+            cell.pieceEl.innerHTML = '';
+            cell.pieceEl.style.display = 'none';
+          }
+        }
+
+        // Legal move dot / capture ring
+        const nextLegalMode = legalDestMap.has(sq)
+          ? legalDestMap.get(sq)
+            ? 'cb-legal-capture'
+            : 'cb-legal-dot'
+          : '';
+        if (cell.legalMode !== nextLegalMode) {
+          cell.legalMode = nextLegalMode;
+          if (nextLegalMode) {
+            cell.legalEl.className = nextLegalMode;
+            cell.legalEl.style.display = '';
+          } else {
+            cell.legalEl.style.display = 'none';
+          }
+        }
+
+        // Move quality badge
         const badge = this._badges.get(sq);
-        const badgeHtml = badge
-          ? `<span class="cb-badge" title="${escapeHtml(badge.label || badge.symbol || '')}" style="background:${escapeHtml(resolveColor(badge.color, '#1e6b4a'))}">${escapeHtml(badge.symbol)}</span>`
-          : '';
-
-        const pieceHtml = piece
-          ? `<div class="cb-piece">${getPieceSvgMarkup(piece.color, piece.type, this._options.pieceSet)}</div>`
-          : '';
-
-        html += `<div class="${classes.join(' ')}" data-sq="${sq}"${customHlStyle}>${rankCoord}${fileCoord}${pieceHtml}${legalHtml}${badgeHtml}</div>`;
+        const nextBadgeKey = badge ? `${badge.symbol}|${badge.color}|${badge.label || ''}` : '';
+        if (cell.badgeKey !== nextBadgeKey) {
+          cell.badgeKey = nextBadgeKey;
+          if (badge) {
+            cell.badgeEl.textContent = badge.symbol || '';
+            cell.badgeEl.title = badge.label || badge.symbol || '';
+            cell.badgeEl.style.background = resolveColor(badge.color, '#1e6b4a');
+            cell.badgeEl.style.display = '';
+          } else {
+            cell.badgeEl.style.display = 'none';
+          }
+        }
       }
     }
-
-    this._boardEl.innerHTML = html;
   }
 
   _renderArrows() {
@@ -746,31 +1076,103 @@ export class Chessboard {
 
   /* ======================== Public API ======================== */
 
-  setPosition(fen, opts = {}) {
+  /**
+   * Batched state update: sets position, orientation, interactivity, and annotations in a single DOM pass.
+   */
+  setState({
+    fen,
+    orientation,
+    lastMove,
+    checkSq,
+    interactive,
+    arrows,
+    highlights,
+    badges,
+    announceText,
+  } = {}) {
     if (this._destroyed) return;
-    this._cleanupDragVisuals();
-    this._drag = null;
-    this._closePromotion();
+    let boardDirty = false;
+    let arrowsDirty = false;
 
-    this._fen = fen || START_FEN;
-    const arr = parseFenBoard(this._fen);
-    this._boardMap.clear();
-    for (let i = 0; i < 64; i++) {
-      if (arr[i]) {
-        this._boardMap.set(idxToSq(i), arr[i]);
+    if (orientation !== undefined) {
+      const nextOrient = orientation === 'b' ? 'b' : 'w';
+      if (this._options.orientation !== nextOrient) {
+        this._options.orientation = nextOrient;
+        this._closePromotion();
+        boardDirty = true;
+        arrowsDirty = true;
       }
     }
 
-    this._lastMove = normalizeLastMove(opts.lastMove);
-    this._checkSq = 'checkSq' in opts ? opts.checkSq : this._detectCheckSq(this._fen);
+    if (fen !== undefined) {
+      this._cleanupDragVisuals();
+      this._drag = null;
+      this._closePromotion();
+      this._fen = fen || START_FEN;
+      const arr = parseFenBoard(this._fen);
+      this._boardMap.clear();
+      for (let i = 0; i < 64; i++) {
+        if (arr[i]) this._boardMap.set(idxToSq(i), arr[i]);
+      }
+      this._lastMove = normalizeLastMove(lastMove);
+      this._checkSq = checkSq !== undefined ? checkSq : this._detectCheckSq(this._fen);
+      this._selectedSq = null;
+      this._legalMoves = [];
+      this._userArrows = [];
+      this._userHighlights.clear();
+      boardDirty = true;
+      arrowsDirty = true;
+    }
 
-    this._selectedSq = null;
-    this._legalMoves = [];
-    this._userArrows = [];
-    this._userHighlights.clear();
+    if (interactive !== undefined) {
+      const nextInt = Boolean(interactive);
+      if (this._options.interactive !== nextInt) {
+        this._options.interactive = nextInt;
+        this._boardEl?.classList.toggle('interactive', nextInt);
+        if (!nextInt) {
+          this._cleanupDragVisuals();
+          this._drag = null;
+          this._closePromotion();
+          this._selectedSq = null;
+          this._legalMoves = [];
+          boardDirty = true;
+        }
+      }
+    }
 
-    this._renderBoard();
-    this._renderArrows();
+    if (highlights !== undefined) {
+      this._highlights = highlights && typeof highlights === 'object' ? { ...highlights } : {};
+      boardDirty = true;
+    }
+
+    if (badges !== undefined) {
+      this._badges.clear();
+      if (badges && typeof badges === 'object') {
+        for (const [sq, badge] of Object.entries(badges)) {
+          if (badge) this._badges.set(sq, badge);
+        }
+      }
+      boardDirty = true;
+    }
+
+    if (arrows !== undefined) {
+      this._arrows = Array.isArray(arrows) ? [...arrows] : [];
+      arrowsDirty = true;
+    }
+
+    if (boardDirty) this._renderBoard();
+    if (arrowsDirty) this._renderArrows();
+    if (announceText) this.announce(announceText);
+  }
+
+  setPosition(fen, opts = {}) {
+    if (this._destroyed) return;
+    this.setState({
+      fen,
+      lastMove: opts.lastMove,
+      checkSq: 'checkSq' in opts ? opts.checkSq : undefined,
+      announceText: opts.announceText,
+    });
   }
 
   setOrientation(color) {
@@ -840,6 +1242,37 @@ export class Chessboard {
     }
   }
 
+  setAllowPremove(allow, color = null) {
+    if (this._destroyed) return;
+    this._options.allowPremove = Boolean(allow);
+    this._options.premoveColor = color;
+    if (!this._options.allowPremove && (this._premove || this._premoveSelectedSq)) {
+      this._premove = null;
+      this._premoveSelectedSq = null;
+      this._renderBoard();
+    }
+  }
+
+  getPremove() {
+    return this._premove ? { ...this._premove } : null;
+  }
+
+  consumePremove() {
+    const pm = this._premove;
+    if (!pm) return null;
+    this._premove = null;
+    this._premoveSelectedSq = null;
+    this._renderBoard();
+    return pm;
+  }
+
+  clearPremove() {
+    if (!this._premove && !this._premoveSelectedSq) return;
+    this._premove = null;
+    this._premoveSelectedSq = null;
+    this._renderBoard();
+  }
+
   setArrows(arrows) {
     if (this._destroyed) return;
     this._arrows = Array.isArray(arrows) ? [...arrows] : [];
@@ -886,6 +1319,7 @@ export class Chessboard {
     if (this._boardEl) {
       this._boardEl.removeEventListener('contextmenu', this._onContextMenu);
       this._boardEl.removeEventListener('pointerdown', this._onPointerDown);
+      this._boardEl.removeEventListener('keydown', this._onBoardKeyDown);
     }
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);

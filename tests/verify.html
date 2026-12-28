@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <title>OpenReps Automated Verification Suite</title>
   <style>
     body { background: #f4efe3; color: #1a1d16; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 24px; line-height: 1.5; }
@@ -20,7 +21,7 @@
   <script type="module">
     import { Chess, START_FEN, parsePgnGames } from '../src/core/chess.js';
     import { createCard, reviewCard, Rating, getRetrievability } from '../src/core/fsrs.js';
-    import { Engine } from '../src/engine/chess-engine.js';
+    import { Engine, evalToWhitePercent } from '../src/engine/chess-engine.js';
     import { BUILTIN_COURSES, buildRepertoireTree, searchCoursesByPosition } from '../src/data/courses.js';
     import { VERIFIED_PUZZLES } from '../src/data/puzzles.js';
     import { ENDGAMES } from '../src/data/endgames.js';
@@ -74,6 +75,20 @@
     const gMate = new Chess();
     ['f3', 'e5', 'g4', 'Qh4#'].forEach((m) => gMate.move(m));
     assert(gMate.isCheckmate(), 'Fool’s Mate checkmate detection works');
+
+    // Draw reason detection (stalemate, 50-move, threefold, insufficient material)
+    const gStale = new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+    assert(gStale.getDrawReason() === 'Stalemate', `Stalemate draw reason detected (got: ${gStale.getDrawReason()})`);
+
+    const g50 = new Chess('8/8/8/8/4k3/8/4K3/4R3 w - - 100 60');
+    assert(g50.isFiftyMoveDraw() && g50.getDrawReason() === '50-move rule', `50-move draw reason detected (got: ${g50.getDrawReason()})`);
+
+    const gRep = new Chess();
+    ['Nf3', 'Nf6', 'Ng1', 'Ng8', 'Nf3', 'Nf6', 'Ng1', 'Ng8'].forEach((m) => gRep.move(m));
+    assert(gRep.getDrawReason() === 'Threefold repetition', `Threefold repetition draw reason detected (got: ${gRep.getDrawReason()})`);
+
+    const gInsuff = new Chess('8/8/8/4k3/8/8/4K3/5N2 w - - 0 1');
+    assert(gInsuff.getDrawReason() === 'Insufficient material', `Insufficient material draw reason detected (got: ${gInsuff.getDrawReason()})`);
 
     // PGN Parser with comments and nested variations
     const parsedPgn = parsePgnGames('[Event "Test"]\n1. e4 {Best by test} e5 (1... c5 {Sicilian}) 2. Nf3 Nc6 3. Bc4 *');
@@ -156,10 +171,26 @@
     const posSearch = searchCoursesByPosition(['e4', 'e5']);
     assert(posSearch.matchingCourses.length >= 5 && posSearch.nextMoves.length >= 2, `Search-by-Position finds ${posSearch.matchingCourses.length} courses after 1.e4 e5`);
 
-    // 8. Chess Engine Sanity (Mate in 1)
+    // 8. Chess Engine Sanity (Mate in 1, Opera Game Mate & Eval Bar Polarity)
+    assert(evalToWhitePercent(30000, 0) === 96, `evalToWhitePercent(30000, 0) == 96 (White checkmate)`);
+    assert(evalToWhitePercent(-30000, 0) === 4, `evalToWhitePercent(-30000, 0) == 4 (Black checkmate)`);
+    assert(evalToWhitePercent(0, 1) === 96 && evalToWhitePercent(0, -1) === 4, `evalToWhitePercent mateIn ±1 polarity accurate`);
+
     const eng = new Engine();
     const mateIn1 = eng.analyze('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', { maxDepth: 2, timeLimitMs: 300, multiPv: 2 });
     assert(mateIn1.lines[0]?.san === 'Ra8#', `PeSTO Engine finds mate-in-1 (got: ${mateIn1.lines[0]?.san})`);
+
+    // Morphy's Opera Game before 17. Rd8# and after 17. Rd8#
+    const operaBefore = '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16';
+    const gOpera = new Chess(operaBefore);
+    gOpera.move('Qb8+');
+    gOpera.move('Nxb8');
+    const operaMate1 = eng.analyze(gOpera.fen(), { maxDepth: 2, timeLimitMs: 300, multiPv: 1 });
+    assert(operaMate1.lines[0]?.san === 'Rd8#' && operaMate1.evalCp > 10000, `Opera Game mate-in-1 Rd8# found with White winning eval (got: ${operaMate1.lines[0]?.san}, evalCp=${operaMate1.evalCp})`);
+    gOpera.move('Rd8#');
+    const operaFinal = eng.analyze(gOpera.fen(), { maxDepth: 2, timeLimitMs: 200, multiPv: 1 });
+    assert(operaFinal.evalCp > 0 && operaFinal.mateIn === 0 && evalToWhitePercent(operaFinal.evalCp, operaFinal.mateIn) === 96,
+      `Opera Game final checkmate shows White winning 96% (evalCp=${operaFinal.evalCp}, mateIn=${operaFinal.mateIn})`);
 
     window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };
     summaryEl.innerHTML = failed === 0

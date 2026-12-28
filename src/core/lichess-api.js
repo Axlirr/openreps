@@ -15,7 +15,7 @@ const explorerCache = new Map();
  * source: 'lichess' | 'masters'
  * ratingBand: e.g. '1000' | '1400' | '1800' | '2200'
  */
-export async function fetchOpeningExplorer(fen, { source = 'lichess', ratingBand = '1400' } = {}) {
+export async function fetchOpeningExplorer(fen, { source = 'lichess', ratingBand = '1400', token = '' } = {}) {
   const cacheKey = `${source}|${ratingBand}|${fen}`;
   if (explorerCache.has(cacheKey)) return explorerCache.get(cacheKey);
 
@@ -40,15 +40,26 @@ export async function fetchOpeningExplorer(fen, { source = 'lichess', ratingBand
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4500);
-    const resp = await fetch(url, { signal: controller.signal });
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+    const resp = await fetch(url, { signal: controller.signal, headers });
     clearTimeout(timer);
 
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    if (!resp.ok) {
+      const reason = resp.status === 401 || resp.status === 403
+        ? 'auth_required'
+        : resp.status === 429
+          ? 'rate_limited'
+          : 'http_error';
+      const err = new Error(`HTTP ${resp.status}`);
+      err.reason = reason;
+      throw err;
+    }
     const data = await resp.json();
     const total = (data.white || 0) + (data.draws || 0) + (data.black || 0);
 
     const parsed = {
       live: true,
+      error: null,
       source,
       opening: data.opening || null,
       total,
@@ -72,8 +83,8 @@ export async function fetchOpeningExplorer(fen, { source = 'lichess', ratingBand
     };
     explorerCache.set(cacheKey, parsed);
     return parsed;
-  } catch {
-    return buildOfflineExplorerFallback(fen, source);
+  } catch (err) {
+    return buildOfflineExplorerFallback(fen, source, err?.reason || 'offline');
   }
 }
 
@@ -164,13 +175,14 @@ const OFFLINE_BOOK = {
   },
 };
 
-function buildOfflineExplorerFallback(fen, source) {
+function buildOfflineExplorerFallback(fen, source, error = 'offline') {
   const fenKey = fen.split(' ').slice(0, 4).join(' ');
   const hit = OFFLINE_BOOK[fenKey];
   if (hit) {
     const baseTotal = 250000;
     return {
       live: false,
+      error,
       source,
       opening: hit.opening,
       total: baseTotal,
@@ -185,25 +197,17 @@ function buildOfflineExplorerFallback(fen, source) {
       topGames: [],
     };
   }
-  const chess = new Chess(fen);
-  const legal = chess.moves({ verbose: true }).slice(0, 6);
+  // Never fabricate fake playRate or W/D/L bars when no real data is available
   return {
     live: false,
+    error,
     source,
     opening: null,
     total: 0,
     white: 0,
     draws: 0,
     black: 0,
-    moves: legal.map((m, idx) => ({
-      san: m.san,
-      uci: m.uci,
-      total: 0,
-      playRate: idx === 0 ? 0.35 : 0.13,
-      whitePct: 48,
-      drawPct: 10,
-      blackPct: 42,
-    })),
+    moves: [],
     topGames: [],
   };
 }

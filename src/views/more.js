@@ -117,6 +117,20 @@ export function renderMore(containerEl) {
           ).join('')}
         </select>
       </details>
+
+      <section class="more-oss-card" aria-label="Open source and community">
+        <div class="more-oss-head">
+          <strong>OpenReps is 100% free &amp; MIT open source</strong>
+          <span class="badge badge-emerald">MIT License</span>
+        </div>
+        <p class="more-oss-desc">Zero paywalls, zero build step, local-first storage. Fork the repo, add an opening course, or report a bug on GitHub.</p>
+        <div class="more-oss-links">
+          <a class="btn btn-sm" href="https://github.com/Axlirr/openreps" target="_blank" rel="noopener">GitHub Repository &rarr;</a>
+          <a class="btn btn-sm btn-soft" href="https://github.com/Axlirr/openreps/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute a Course</a>
+          <a class="btn btn-sm btn-soft" href="https://github.com/Axlirr/openreps/issues" target="_blank" rel="noopener">Report an Issue</a>
+          <a class="btn btn-sm btn-soft" href="https://github.com/Axlirr/openreps/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </div>
+      </section>
     </div>
   `;
 
