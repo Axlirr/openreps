@@ -55,7 +55,13 @@ button {
 }
 
 button:disabled {
-  opacity: 0.45;
+  /* Disabled must stay READABLE: muted ink on sunk paper, never opacity
+     dimming (pale-on-pale was Ono's core complaint). */
+  opacity: 1;
+  color: var(--ink-muted);
+  background: var(--paper-sunk);
+  border-color: var(--border-strong);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -751,7 +757,8 @@ body.zen-mode .zen-exit-btn {
 
 .input::placeholder,
 .textarea::placeholder {
-  color: var(--fg-subtle);
+  color: var(--ink-muted);
+  opacity: 1;
 }
 
 .input:focus,
@@ -1112,12 +1119,11 @@ body.zen-mode .zen-exit-btn {
 .cb-coord {
   position: absolute;
   font-family: var(--font-mono);
-  font-size: clamp(9px, 1.35vw, 12px);
+  font-size: clamp(11px, 1.7vw, 14px);
   font-weight: 700;
   line-height: 1;
   pointer-events: none;
   z-index: 2;
-  opacity: 0.86;
 }
 
 .cb-square.light .cb-coord {
@@ -1380,6 +1386,8 @@ body.zen-mode .zen-exit-btn {
   height: 18px;
   display: inline-block;
   vertical-align: middle;
+  /* white captured pieces must separate from cream rows */
+  filter: drop-shadow(0 1px 1px rgba(26,29,22,.6));
 }
 
 /* ==========================================================================
@@ -1649,7 +1657,7 @@ body.zen-mode .zen-exit-btn {
   padding: 3px 8px;
   border-radius: var(--radius-pill);
   background: rgba(26, 29, 22, 0.08);
-  color: var(--emerald-light);
+  color: #124a32;
 }
 
 .depth-card-desc {
@@ -1926,7 +1934,7 @@ body.zen-mode .zen-exit-btn {
 
 .filter-tab.active {
   background: var(--violet-bg);
-  color: #dfe7d8;
+  color: #102b1f;
   border-color: var(--violet-border);
 }
 
@@ -2221,9 +2229,9 @@ body.zen-mode .zen-exit-btn {
 }
 
 .mode-btn.active {
-  background: var(--violet-bg);
-  border-color: var(--violet-border);
-  color: #eef2e6;
+  background: var(--green);
+  border-color: var(--ink);
+  color: #ffffff;
   box-shadow: var(--rim-soft);
 }
 
@@ -2318,7 +2326,7 @@ body.zen-mode .zen-exit-btn {
 
 .move-chip.correct {
   background: var(--emerald-bg);
-  color: var(--emerald-light);
+  color: var(--emerald-deep);
   border-color: var(--emerald-border);
 }
 
@@ -2356,13 +2364,13 @@ body.zen-mode .zen-exit-btn {
 .fsrs-btn small {
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 600;
-  opacity: 0.8;
+  font-weight: 700;
+  opacity: 1;
 }
 
 .fsrs-btn.again { border-color: var(--rose-border); color: #8c2b23; background: var(--rose-bg); }
-.fsrs-btn.hard { border-color: var(--amber-border); color: var(--gold); background: var(--amber-bg); }
-.fsrs-btn.good { border-color: var(--emerald-border); color: var(--emerald-light); background: var(--emerald-bg); }
+.fsrs-btn.hard { border-color: var(--amber-border); color: #7a5410; background: var(--amber-bg); }
+.fsrs-btn.good { border-color: var(--emerald-border); color: #124a32; background: var(--emerald-bg); }
 .fsrs-btn.easy { border-color: var(--cyan-border); color: var(--cyan-light); background: var(--cyan-bg); }
 
 /* Line Selector */
@@ -2458,8 +2466,8 @@ body.zen-mode .zen-exit-btn {
 }
 
 .tree-node.active {
-  border-color: var(--violet);
-  background: var(--violet-bg);
+  border-color: var(--ink);
+  background: var(--green);
   color: #ffffff;
   box-shadow: none;
 }
@@ -2471,13 +2479,13 @@ body.zen-mode .zen-exit-btn {
 .tree-node.gap {
   border-color: var(--rose-border);
   background: var(--rose-bg);
-  color: #f2ddd8;
+  color: var(--rose-dark);
 }
 
 .tree-node.transposition {
   border-color: var(--cyan-border);
   background: var(--cyan-bg);
-  color: #cfe0e2;
+  color: var(--cyan-deep);
 }
 
 /* ==========================================================================
@@ -3090,7 +3098,7 @@ p { color: var(--ink-soft); }
 .progress-bar { background: var(--paper-deep); border: 1px solid var(--border-strong); border-radius: 3px; }
 .progress-fill { background: var(--green); }
 .stat-tile-value, .elo-num { font-family: var(--font-mono); color: var(--ink); }
-.stat-tile-label { color: var(--ink-faint); text-transform: uppercase; letter-spacing: .07em; font-size: .72rem; font-weight: 700; }
+.stat-tile-label { color: var(--ink-muted); text-transform: uppercase; letter-spacing: .07em; font-size: .72rem; font-weight: 700; }
 
 /* ---------- Forms ---------- */
 .input, .select, .textarea, input[type="text"], input[type="search"], input[type="number"],
@@ -3102,7 +3110,7 @@ input[type="email"], input[type="url"], select, textarea {
 .input:focus, .select:focus, .textarea:focus, input:focus, select:focus, textarea:focus {
   outline: 3px solid var(--rose); outline-offset: 1px; border-color: var(--ink);
 }
-::placeholder { color: var(--ink-faint); opacity: 1; }
+::placeholder { color: var(--ink-muted); opacity: 1; }
 .form-label, .setting-label { font-weight: 700; color: var(--ink); }
 .setting-hint, .form-hint { color: var(--ink-muted); }
 .filter-tabs, .segmented { background: var(--paper-sunk); border: 1.5px solid var(--ink); border-radius: 7px; padding: 3px; }
@@ -3120,7 +3128,7 @@ input[type="email"], input[type="url"], select, textarea {
   padding: 0; box-shadow: var(--shadow-board);
 }
 .chessboard { border-radius: 2px; overflow: hidden; }
-.cb-coord { font-family: var(--font-mono); font-weight: 600; }
+.cb-coord { font-family: var(--font-mono); font-weight: 800; }
 .mini-board { border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
 .eval-bar { background: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; }
 .eval-bar-fill { background: var(--paper-raised); }
@@ -3132,7 +3140,7 @@ input[type="email"], input[type="url"], select, textarea {
 .explorer-table, .leaderboard-table { border-collapse: collapse; width: 100%; }
 .explorer-table th, .leaderboard-table th {
   font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase;
-  letter-spacing: .07em; color: var(--ink-faint); text-align: left;
+  letter-spacing: .07em; color: var(--ink-muted); text-align: left;
   border-bottom: 2px solid var(--ink); padding: 8px;
 }
 .explorer-table td, .leaderboard-table td {
@@ -3141,7 +3149,7 @@ input[type="email"], input[type="url"], select, textarea {
 .explorer-row:hover, .line-row:hover, .review-game-row:hover { background: var(--paper-sunk); }
 .wdl-white { background: var(--paper-raised); border: 1px solid var(--border-strong); }
 .wdl-draw { background: var(--paper-deep); }
-.wdl-black { background: var(--ink); }
+.wdl-black { background: var(--ink); color: var(--paper-raised); }
 .heatmap-cell { border-radius: 2px; border: 1px solid var(--border); }
 .heatmap-l0 { background: var(--paper-sunk); } .heatmap-l1 { background: #c9d6c5; }
 .heatmap-l2 { background: #8fae94; } .heatmap-l3 { background: #4f7a5c; } .heatmap-l4 { background: var(--green); }
@@ -3162,7 +3170,7 @@ input[type="email"], input[type="url"], select, textarea {
   border-radius: 6px; background: var(--paper-raised); color: var(--ink); font-weight: 800;
 }
 .modal-close:hover { background: var(--rose-bg); color: var(--rose-dark); }
-.modal-footer { border-top: 1px solid var(--border-strong); }
+.modal-footer { border-top: 1px solid var(--border-strong); background: var(--paper-sunk); }
 .toast {
   background: var(--ink); color: var(--paper); border: 2px solid var(--ink);
   border-radius: 7px; box-shadow: 4px 4px 0 rgba(26,29,22,.3); font-weight: 600;
@@ -3307,6 +3315,7 @@ input[type="email"], input[type="url"], select, textarea {
   font-size: 1.18rem; font-weight: 800; text-decoration: none;
 }
 .or-big-start:hover { background: var(--green-deep); color: #fff; }
+.or-big-start { text-wrap: balance; }
 .or-review-banner {
   display: flex; align-items: center; justify-content: center;
   max-width: 520px; margin: 16px auto 0; min-height: 56px; padding: 12px 20px;
@@ -3408,3 +3417,62 @@ button.or-colour-btn.or-side-tab.active { background: var(--green); color: #fff;
   box-shadow: 2px 2px 0 rgba(30,77,56,.3);
 }
 .or-home a.or-start-btn:hover { background: var(--green); color: #fff; }
+
+/* ==========================================================================
+   Visibility floor (2026-12-28 audit): every state readable.
+   Disabled = muted ink on sunk paper. Selected = solid dark fill, light
+   text. No pale text on pale tints, no opacity-dimmed text, anywhere.
+   ========================================================================== */
+button:disabled, .btn:disabled, input:disabled, select:disabled, textarea:disabled {
+  opacity: 1;
+  color: var(--ink-muted);
+  background: var(--paper-sunk);
+  border-color: var(--border-strong);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+select:disabled, input:disabled, textarea:disabled { color: var(--ink-muted); }
+/* Empty coach-action / rating bars must not render as blank pills */
+.tr-coach-actions:empty, .tr-fsrs-ratings:empty { display: none !important; }
+/* Learn section must clear the sticky masthead when scrolled to */
+#or-learn { scroll-margin-top: 96px; }
+/* Eval score: solid label chip, readable on black or cream half of bar */
+.tr-eval-score, .eval-bar-label {
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-weight: 900;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
+/* Progress dots on opening cards: visible rings, not pale ghosts */
+.or-dot { border-color: var(--ink-muted); background: var(--paper-deep); }
+.or-dot.done { background: var(--green); border-color: var(--green-ink); }
+/* Mini-board pieces need separation from cream squares */
+.mini-board .chess-piece-svg { filter: drop-shadow(0 1px 1px rgba(26,29,22,.55)); }
+@media (max-width: 900px) {
+  /* Bottom nav is the mobile navigation; masthead scrolls away so it can
+     never half-cover content (selector row hidden under sticky header). */
+  #navbar-root { position: static; }
+  /* Keyboard shortcuts are desktop-only information */
+  .tr-shortcuts-hint { display: none !important; }
+  /* Sticky coach bar only when it actually contains buttons */
+  .tr-coach-actions:not(:has(> button)), .tr-fsrs-ratings:not(:has(> button)) {
+    display: none !important;
+  }
+}
+
+/* Empty player/capture rows never render as blank bars */
+.tr-player-row:has(.tr-player-id:empty) { display: none; }
+
+@media (max-width: 900px) {
+  /* Toolbar popovers (Ways to play) must fit the phone width */
+  .tr-toolbar .tr-popover, .tr-toolbar .tr-popover.pos-up {
+    position: fixed;
+    left: 16px; right: 16px;
+    width: auto;
+    bottom: 196px; top: auto;
+    max-height: 55vh;
+  }
+  /* Coach helper buttons fill their sticky bar instead of huddling left */
+  .tr-coach-actions:has(> button) > button { flex: 1; }
+}

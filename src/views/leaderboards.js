@@ -34,7 +34,7 @@ function ensureStyles() {
     .lb-top-tabs { display: inline-flex; gap: 6px; padding: 5px; background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; margin-bottom: 20px; }
     .lb-top-tab { padding: 9px 18px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #454a3e; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
     .lb-top-tab:hover { color: #1a1d16; }
-    .lb-top-tab.active { background: rgba(30,77,56,0.22); border-color: rgba(30,77,56,0.5); color: #eef2e6; }
+    .lb-top-tab.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
 
     .lb-card { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
     .lb-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -49,25 +49,25 @@ function ensureStyles() {
     .lb-heat-cell { aspect-ratio: 1 / 1; border-radius: 6px; border: 1px solid rgba(26,29,22,0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 800; position: relative; transition: transform 120ms ease; }
     .lb-heat-cell:hover {  z-index: 2; border-color: rgba(26,29,22,0.28); }
     .lb-heat-0 { background: #fbf8f0; color: #5c6252; }
-    .lb-heat-1 { background: rgba(30,107,74,0.22); color: #cfe0d2; border-color: rgba(30,107,74,0.35); }
-    .lb-heat-2 { background: rgba(30,107,74,0.45); color: #eef4ec; border-color: rgba(44,122,85,0.5); }
-    .lb-heat-3 { background: rgba(30,107,74,0.72); color: #eef4ec; border-color: rgba(44,122,85,0.7); }
-    .lb-heat-4 { background: #1e6b4a; color: #ffffff; border-color: #1e6b4a; box-shadow: none; }
+    .lb-heat-1 { background: rgba(30,107,74,0.22); color: #124a32; border-color: rgba(30,107,74,0.35); }
+    .lb-heat-2 { background: rgba(30,107,74,0.45); color: #102b1f; border-color: rgba(44,122,85,0.5); }
+    .lb-heat-3 { background: #1e6b4a; color: #ffffff; border-color: rgba(44,122,85,0.7); }
+    .lb-heat-4 { background: #1e4d38; color: #ffffff; border-color: #1e6b4a; box-shadow: none; }
 
     /* Matrix Table */
     .lb-matrix { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
     .lb-matrix th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; padding: 9px 10px; border-bottom: 1px solid rgba(26,29,22,0.08); }
     .lb-matrix td { padding: 11px 10px; border-bottom: 1px solid rgba(26,29,22,0.05); vertical-align: middle; }
     .lb-matrix tr:hover td { background: rgba(26,29,22,0.025); }
-    .lb-prog-track { width: 130px; height: 8px; border-radius: 999px; background: #d8cfb6; overflow: hidden; position: relative; }
+    .lb-prog-track { width: 130px; height: 8px; border-radius: 999px; background: #efe8d8; border: 1px solid #b9ad8e; overflow: hidden; position: relative; }
     .lb-prog-disc { position: absolute; left: 0; top: 0; bottom: 0; background: #1e4d38; border-radius: 999px; }
     .lb-prog-mast { position: absolute; left: 0; top: 0; bottom: 0; background: #1e6b4a; border-radius: 999px; }
 
     .lb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
-    .lb-btn:hover { background: #8a8271; }
+    .lb-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
     .lb-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
     .lb-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
-    .lb-btn.active { background: rgba(30,77,56,0.22); border-color: rgba(30,77,56,0.55); color: #dfe7d8; }
+    .lb-btn.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
     .lb-btn.sm { padding: 5px 9px; font-size: 12px; }
 
     /* Leaderboard Podium */
@@ -84,7 +84,7 @@ function ensureStyles() {
     .lb-rank-table { width: 100%; border-collapse: collapse; }
     .lb-rank-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #454a3e; padding: 10px 12px; border-bottom: 1px solid rgba(26,29,22,0.08); }
     .lb-rank-table td { padding: 11px 12px; border-bottom: 1px solid rgba(26,29,22,0.05); font-size: 13.5px; }
-    .lb-rank-row.is-me td { background: rgba(30,77,56,0.16); color: #fff; font-weight: 800; }
+    .lb-rank-row.is-me td { background: #dfe7d8; color: #102b1f; font-weight: 800; }
     .lb-you-pill { font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: #1e4d38; color: #fff; margin-left: 6px; vertical-align: middle; }
     .lb-mono { font-family: 'IBM Plex Mono', monospace; }
   `;
@@ -217,7 +217,7 @@ export function renderLeaderboards(containerEl, route) {
       ? [...a.courseRows].sort((x, y) => y.stats.discovered - x.stats.discovered)
       : (startedRows.length ? startedRows : a.courseRows.slice(0, 6));
 
-    const retColor = a.avgRetention === null ? '#454a3e' : a.avgRetention >= 85 ? '#2c7a55' : a.avgRetention >= 70 ? '#96690f' : '#9c3229';
+    const retColor = a.avgRetention === null ? '#454a3e' : a.avgRetention >= 85 ? '#124a32' : a.avgRetention >= 70 ? '#7a5410' : '#9c3229';
 
     return `
       <!-- KPI Cards -->
@@ -233,7 +233,7 @@ export function renderLeaderboards(containerEl, route) {
           <div class="lb-kpi-sub" style="color:#1e6b4a;">${a.totalMastered} learned well</div>
         </div>
         <div class="lb-kpi">
-          <div class="lb-kpi-val" style="color:${a.totalDue > 0 ? '#8c2b23' : '#2c7a55'};">${a.totalDue}</div>
+          <div class="lb-kpi-val" style="color:${a.totalDue > 0 ? '#8c2b23' : '#124a32'};">${a.totalDue}</div>
           <div class="lb-kpi-lbl">Moves to review</div>
           <div class="lb-kpi-sub">
             ${a.totalDue > 0 ? `<a href="#/review" style="color:#1e4d38;font-weight:800;text-decoration:none;">Review Due Now →</a>` : 'All caught up!'}
@@ -279,7 +279,7 @@ export function renderLeaderboards(containerEl, route) {
               (d) => `
             <div class="lb-heat-cell lb-heat-${d.level}" title="${escapeHtml(d.shortLabel)} (${d.key}): ${d.count} ${d.count === 1 ? 'rep' : 'reps'}">
               <span>${d.dayNum}</span>
-              ${d.count > 0 ? `<span style="font-size:9px;opacity:0.85;">${d.count}</span>` : ''}
+              ${d.count > 0 ? `<span style="font-size:10px;font-weight:800;">${d.count}</span>` : ''}
             </div>
           `
             )
@@ -337,7 +337,7 @@ export function renderLeaderboards(containerEl, route) {
                       <span class="lb-mono" style="font-weight:800;color:${stats.due > 0 ? '#8c2b23' : '#5c6252'};">${stats.due}</span>
                     </td>
                     <td class="lb-mono" style="color:#2e4a63;font-weight:700;">${stats.arenaElo}</td>
-                    <td class="lb-mono" style="color:#96690f;font-weight:700;">${drillBest || '—'}</td>
+                    <td class="lb-mono" style="color:#6b470d;font-weight:700;">${drillBest || '—'}</td>
                     <td class="lb-mono" style="color:#1e4d38;font-weight:700;">${timeBest || '—'}</td>
                     <td style="text-align:right;white-space:nowrap;">
                       <button class="lb-btn emerald sm" data-m-train="${escapeHtml(course.slug)}">Train</button>

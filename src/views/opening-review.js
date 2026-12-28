@@ -30,7 +30,7 @@ function ensureStyles() {
     .rev-mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .rev-mode-tab { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(26,29,22,0.08); background: #fbf8f0; color: #454a3e; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; display: inline-flex; align-items: center; gap: 7px; }
     .rev-mode-tab:hover { color: #1a1d16; background: #d8cfb6; }
-    .rev-mode-tab.active { background: rgba(30,77,56,0.2); border-color: rgba(30,77,56,0.5); color: #dfe7d8; }
+    .rev-mode-tab.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
 
     .rev-input-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .rev-input { flex: 1; min-width: 210px; padding: 10px 13px; border-radius: 10px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.12); color: #1a1d16; font-family: inherit; font-size: 14px; font-weight: 600; }
@@ -39,13 +39,13 @@ function ensureStyles() {
     .rev-textarea:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
 
     .rev-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; white-space: nowrap; }
-    .rev-btn:hover { background: #8a8271; }
-    .rev-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .rev-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
+    .rev-btn:disabled { opacity: 1; color: #454a3e; background: #efe8d8; border-color: #b9ad8e; box-shadow: none; cursor: not-allowed; }
     .rev-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
     .rev-btn.primary:hover { filter: brightness(1.08); }
     .rev-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
     .rev-btn.emerald:hover { filter: brightness(1.08); }
-    .rev-btn.amber { background: #96690f; border-color: rgba(150,105,15,0.5); color: #f4efe3; }
+    .rev-btn.amber { background: #7a5410; border-color: #5c3f0b; color: #ffffff; }
     .rev-btn.sm { padding: 6px 11px; font-size: 12px; }
 
     .rev-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 18px; }
@@ -71,7 +71,7 @@ function ensureStyles() {
 
     .rev-pill { display: inline-flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
     .rev-pill.bad { background: rgba(156,50,41,0.18); color: #8c2b23; border: 1px solid rgba(156,50,41,0.35); }
-    .rev-pill.good { background: rgba(30,107,74,0.18); color: #1e6b4a; border: 1px solid rgba(30,107,74,0.35); }
+    .rev-pill.good { background: rgba(30,107,74,0.18); color: #124a32; border: 1px solid rgba(30,107,74,0.35); }
     .rev-pill.tag { background: rgba(26,29,22,0.07); color: #454a3e; }
     .rev-progress { width: 100%; height: 8px; border-radius: 999px; background: #d8cfb6; overflow: hidden; margin-top: 10px; }
     .rev-progress-bar { height: 100%; background: #1e4d38;  }
@@ -635,7 +635,7 @@ export function renderOpeningReview(containerEl, _route) {
           <div class="rev-kpi-lbl">Distinct Openings Played</div>
         </div>
         <div class="rev-kpi">
-          <div class="rev-kpi-val" style="color:#96690f;">${report.mistakes.length}</div>
+          <div class="rev-kpi-val" style="color:#6b470d;">${report.mistakes.length}</div>
           <div class="rev-kpi-lbl">Early Deviations & Mistakes (Plies 1–12)</div>
         </div>
       </div>
@@ -643,7 +643,7 @@ export function renderOpeningReview(containerEl, _route) {
       <!-- Hero CTA Banner -->
       <div class="rev-cta-banner">
         <div>
-          <div style="font-size:17px;font-weight:900;color:#fff;">Turn Your Opening Leaks Into Permanent Muscle Memory</div>
+          <div style="font-size:17px;font-weight:900;color:#102b1f;">Turn Your Opening Leaks Into Permanent Muscle Memory</div>
           <div style="font-size:13px;color:#454a3e;margin-top:3px;">
             Package detected mistakes into a custom FSRS spaced-repetition course and drill them right on the board.
           </div>
@@ -818,7 +818,7 @@ export function renderOpeningReview(containerEl, _route) {
           ${
             scanning
               ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(26,29,22,0.07);">
-                   <div id="rev-prog-txt" style="font-size:13px;font-weight:700;color:#dfe7d8;">${escapeHtml(scanStatus)}</div>
+                   <div id="rev-prog-txt" style="font-size:13px;font-weight:700;color:#102b1f;">${escapeHtml(scanStatus)}</div>
                    <div class="rev-progress"><div class="rev-progress-bar" id="rev-prog-bar" style="width:${scanProgress}%;"></div></div>
                  </div>`
               : ''

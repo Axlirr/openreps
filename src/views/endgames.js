@@ -41,11 +41,11 @@ function ensureStyles() {
     .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(251,248,240,0.88); border: 1px solid rgba(26,29,22,0.07); border-radius: 8px; font-size: 12px; color: #454a3e; }
     .eg-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
     .eg-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .eg-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; color: #cfe0d2; background: rgba(30,107,74,0.16); padding: 1px 6px; border-radius: 999px; }
+    .eg-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; color: #124a32; background: rgba(30,107,74,0.16); padding: 1px 6px; border-radius: 999px; }
 
     .eg-panel { background: var(--bg-surface, #fbf8f0); border: 1px solid rgba(26,29,22,0.08); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
     .eg-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(26,29,22,0.07); }
-    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(30,77,56,0.2); border: 1px solid rgba(30,77,56,0.45); color: #dfe7d8; }
+    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(30,77,56,0.2); border: 1px solid rgba(30,77,56,0.45); color: #102b1f; }
     .eg-solved-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(30,107,74,0.14); border: 1px solid rgba(44,122,85,0.35); color: #1e6b4a; }
 
     .eg-obj-card { background: #fbf8f0; border: 1px solid rgba(26,29,22,0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -56,15 +56,15 @@ function ensureStyles() {
     .eg-status { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid rgba(26,29,22,0.08); background: rgba(26,29,22,0.04); }
     .eg-status.win { background: rgba(30,107,74,0.16); border-color: rgba(44,122,85,0.45); color: #1e6b4a; }
     .eg-status.loss { background: rgba(156,50,41,0.15); border-color: rgba(156,50,41,0.45); color: #8c2b23; }
-    .eg-status.thinking { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); color: #dfe7d8; }
+    .eg-status.thinking { background: rgba(30,77,56,0.14); border-color: rgba(30,77,56,0.4); color: #102b1f; }
 
-    .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(46,106,115,0.1); border: 1px solid rgba(46,106,115,0.35); color: #e8f0f0; font-size: 12.5px; line-height: 1.5; }
+    .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(46,106,115,0.1); border: 1px solid rgba(46,106,115,0.35); color: #1e4a52; font-size: 12.5px; line-height: 1.5; }
     .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #2c3026; line-height: 1.7; }
 
     .eg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .eg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
-    .eg-btn:hover { background: #8a8271; }
-    .eg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .eg-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
+    .eg-btn:disabled { opacity: 1; color: #454a3e; background: #efe8d8; border-color: #b9ad8e; box-shadow: none; cursor: not-allowed; }
     .eg-btn.cyan { background: rgba(46,106,115,0.14); border-color: rgba(46,106,115,0.4); color: #2e5a63; }
     .eg-btn.cyan:hover { background: rgba(46,106,115,0.24); }
     .eg-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.45); color: #fff; }

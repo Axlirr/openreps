@@ -195,7 +195,7 @@ function ensureHubStyles() {
     }
     .or-cmd-btn-emerald:hover {
       background: rgba(30, 107, 74, 0.24);
-      color: #eef4ec;
+      color: #124a32;
     }
     .or-streak-dots {
       display: flex;
@@ -227,7 +227,7 @@ function ensureHubStyles() {
     .or-streak-dot.active {
       background: rgba(150, 105, 15, 0.3);
       border-color: rgba(150, 105, 15, 0.65);
-      color: #e8d9ae;
+      color: #6b470d;
     }
     .or-streak-dot.today {
       box-shadow: none;
@@ -310,8 +310,10 @@ function ensureHubStyles() {
     }
     .or-tab-count {
       font-size: 11px;
-      opacity: 0.85;
-      background: rgba(0, 0, 0, 0.22);
+      font-weight: 800;
+      color: #1a1d16;
+      background: #efe8d8;
+      border: 1px solid #b9ad8e;
       padding: 1px 6px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
@@ -364,7 +366,7 @@ function ensureHubStyles() {
       font-weight: 800;
       border: 1px solid rgba(30, 77, 56, 0.35);
       background: rgba(30, 77, 56, 0.14);
-      color: #dfe7d8;
+      color: #102b1f;
       cursor: pointer;
       transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
     }
@@ -471,7 +473,7 @@ function ensureHubStyles() {
     .or-btn-sm.accent {
       background: rgba(30, 77, 56, 0.22);
       border-color: rgba(30, 77, 56, 0.45);
-      color: #dfe7d8;
+      color: #102b1f;
     }
     .or-btn-sm.accent:hover {
       background: rgba(30, 77, 56, 0.36);
@@ -605,10 +607,10 @@ function ensureHubStyles() {
       text-decoration: none;
       background: rgba(30, 107, 74, 0.12);
       border: 1px solid rgba(30, 107, 74, 0.28);
-      color: #cfe0d2;
+      color: #124a32;
     }
     .or-match-chip:hover {
-      background: rgba(30, 107, 74, 0.24);
+      background: #1e4d38;
       color: #fff;
     }
 
@@ -682,7 +684,7 @@ function ensureHubStyles() {
     }
     .or-wdl-d {
       background: #5c6252;
-      color: #1a1d16;
+      color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -722,9 +724,9 @@ function ensureHubStyles() {
       font-weight: 800;
       padding: 2px 9px;
       border-radius: 999px;
-      background: rgba(26, 29, 22, 0.06);
-      color: #454a3e;
-      border: 1px solid rgba(26, 29, 22, 0.08);
+      background: #efe8d8;
+      color: #2c3026;
+      border: 1.5px solid #b9ad8e;
     }
     .or-course-grid {
       display: grid;
@@ -824,7 +826,7 @@ function ensureHubStyles() {
     .or-pill-badge-tactical {
       background: rgba(150, 105, 15, 0.16);
       border: 1px solid rgba(150, 105, 15, 0.35);
-      color: #b07f1a;
+      color: #6b470d;
     }
     .or-pill-badge-custom {
       background: rgba(46, 90, 99, 0.16);
@@ -834,7 +836,7 @@ function ensureHubStyles() {
     .or-pill-due {
       background: rgba(150, 105, 15, 0.18);
       border: 1px solid rgba(150, 105, 15, 0.45);
-      color: #e8d9ae;
+      color: #6b470d;
     }
     .or-course-desc {
       margin: 0;
@@ -1119,7 +1121,7 @@ function ensureHubStyles() {
       font-size: 13px;
       font-weight: 700;
     }
-    .or-footer-nav a:hover { color: #fff; }
+    .or-footer-nav a:hover { color: #124a32; text-decoration: underline; }
     .or-footer-bottom {
       display: flex;
       flex-wrap: wrap;
@@ -1407,7 +1409,7 @@ export function renderHome(containerEl, route) {
       <section class="or-simple-hero" aria-label="Start learning">
         <h1 class="or-simple-title">Pick an opening.<br />Learn it move by move.</h1>
         <p class="or-simple-sub">Tap the big green button. We show you one move at a time. It is free.</p>
-        <a class="or-big-start" href="${primaryHref}">${primaryLabel} &rarr;</a>
+        <a class="or-big-start" href="${primaryHref}">${primaryLabel}&nbsp;&rarr;</a>
         ${dueCount > 0 ? `<a class="or-review-banner" href="#/review">Time to review ${dueCount} ${dueCount === 1 ? 'move line' : 'move lines'} &rarr;</a>` : ''}
         ${quietLine ? `<p class="or-quiet-line">${escapeHtml(quietLine)}</p>` : ''}
       </section>
@@ -1885,7 +1887,7 @@ export function renderHome(containerEl, route) {
     if (destroyed || token !== explorerReqToken) return;
 
     const openingBanner = data.opening
-      ? `<div class="or-exp-eco"><span>${escapeHtml(data.opening.eco || '')}</span><span>${escapeHtml(data.opening.name || '')}</span><span style="opacity:0.65;font-weight:700;">· ${data.live ? 'Live' : 'Offline Book'}</span></div>`
+      ? `<div class="or-exp-eco"><span>${escapeHtml(data.opening.eco || '')}</span><span>${escapeHtml(data.opening.name || '')}</span><span style="font-weight:700;color:#454a3e;">· ${data.live ? 'Live' : 'Offline Book'}</span></div>`
       : `<div style="font-size:11.5px;color:#5c6252;margin-bottom:8px;">${data.live ? 'Live Lichess Explorer' : 'Offline Book Fallback'} · ${formatCompactCount(data.total)} games</div>`;
 
     if (!data.moves || !data.moves.length) {
@@ -1901,7 +1903,7 @@ export function renderHome(containerEl, route) {
           return `
             <button type="button" class="or-exp-row" data-exp-san="${escapeHtml(m.san)}" title="Play ${escapeHtml(m.san)} on board">
               <span class="or-exp-san">${escapeHtml(m.san)}</span>
-              <span class="or-exp-freq">${pct.toFixed(1)}% <span style="opacity:0.65;">(${formatCompactCount(m.total)})</span></span>
+              <span class="or-exp-freq">${pct.toFixed(1)}% <span style="color:#454a3e;font-weight:700;">(${formatCompactCount(m.total)})</span></span>
               <div class="or-wdl-bar" aria-label="White ${m.whitePct}%, Draw ${m.drawPct}%, Black ${m.blackPct}%">
                 <div class="or-wdl-w" style="width:${m.whitePct}%;">${m.whitePct >= 16 ? `${m.whitePct}%` : ''}</div>
                 <div class="or-wdl-d" style="width:${m.drawPct}%;">${m.drawPct >= 16 ? `${m.drawPct}%` : ''}</div>

@@ -284,8 +284,10 @@ body.zen-mode .tr-zen-hide {
   right: 0;
   text-align: center;
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-  font-size: 9.5px;
-  font-weight: 800;
+  font-size: 10.5px;
+  font-weight: 900;
+  background: #fbf8f0;
+  color: #1a1d16;
   line-height: 1;
   padding: 5px 1px;
   z-index: 2;
@@ -362,7 +364,7 @@ body.zen-mode .tr-zen-hide {
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--emerald-bg, rgba(30, 107, 74, 0.15));
-  color: var(--emerald-light, #2c7a55);
+  color: var(--emerald-deep, #124a32);
   border: 1px solid var(--emerald-border, rgba(30, 107, 74, 0.36));
 }
 
@@ -416,12 +418,12 @@ body.zen-mode .tr-zen-hide {
 .tr-mode-pill:hover {
   background: rgba(30, 77, 56, 0.25);
 }
-.tr-mode-pill[data-mode="practice"] { background: rgba(30, 107, 74, 0.14); color: #1e6b4a; border-color: rgba(30, 107, 74, 0.32); }
-.tr-mode-pill[data-mode="drill"] { background: rgba(156, 74, 18, 0.16); color: #9c4a12; border-color: rgba(156, 74, 18, 0.35); }
-.tr-mode-pill[data-mode="time"] { background: rgba(150, 105, 15, 0.16); color: #7a5410; border-color: rgba(150, 105, 15, 0.35); }
-.tr-mode-pill[data-mode="puzzles"] { background: rgba(61, 95, 125, 0.16); color: #2e4a63; border-color: rgba(61, 95, 125, 0.35); }
+.tr-mode-pill[data-mode="practice"] { background: rgba(30, 107, 74, 0.14); color: #124a32; border-color: rgba(30, 107, 74, 0.32); }
+.tr-mode-pill[data-mode="drill"] { background: rgba(156, 74, 18, 0.16); color: #7c3a0e; border-color: rgba(156, 74, 18, 0.35); }
+.tr-mode-pill[data-mode="time"] { background: rgba(150, 105, 15, 0.16); color: #6b470d; border-color: rgba(150, 105, 15, 0.35); }
+.tr-mode-pill[data-mode="puzzles"] { background: rgba(61, 95, 125, 0.16); color: #1f3449; border-color: rgba(61, 95, 125, 0.35); }
 .tr-mode-pill[data-mode="arena"] { background: rgba(140, 43, 35, 0.16); color: #8c2b23; border-color: rgba(140, 43, 35, 0.35); }
-.tr-mode-pill[data-mode="blindfold"] { background: rgba(44, 106, 76, 0.18); color: #c9d6c5; border-color: rgba(44, 106, 76, 0.38); }
+.tr-mode-pill[data-mode="blindfold"] { background: #dfe7d8; color: #102b1f; border-color: rgba(44, 106, 76, 0.38); }
 
 .tr-dropdown-wrap {
   position: relative;
@@ -536,7 +538,7 @@ body.zen-mode .tr-zen-hide {
   border-color: rgba(30, 77, 56, 0.35);
 }
 .tr-pop-item.is-paused {
-  opacity: 0.55;
+  color: #454a3e;
 }
 .tr-pop-meta {
   flex: 1;
@@ -584,16 +586,16 @@ body.zen-mode .tr-zen-hide {
   color: #454a3e;
   flex-shrink: 0;
 }
-.tr-ret-pill.good { color: #2c7a55; background: rgba(30, 107, 74, 0.12); }
-.tr-ret-pill.warn { color: #96690f; background: rgba(150, 105, 15, 0.14); }
+.tr-ret-pill.good { color: #124a32; background: rgba(30, 107, 74, 0.12); }
+.tr-ret-pill.warn { color: #6b470d; background: rgba(150, 105, 15, 0.14); }
 .tr-ret-pill.due { color: #1e4d38; background: rgba(30, 77, 56, 0.18); }
 .tr-icon-mini-btn {
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  color: #5c6252;
+  color: #454a3e;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -628,9 +630,9 @@ body.zen-mode .tr-zen-hide {
   cursor: pointer;
 }
 .tr-toggle-pill.is-on {
-  background: rgba(30, 77, 56, 0.22);
-  border-color: rgba(30, 77, 56, 0.45);
-  color: #eef2e6;
+  background: #1e4d38;
+  border-color: #102b1f;
+  color: #ffffff;
 }
 
 /* Line Subtitle Row */
@@ -650,13 +652,14 @@ body.zen-mode .tr-zen-hide {
   white-space: nowrap;
 }
 .tr-tier-chip {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 2px 8px;
+  min-height: 40px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: rgba(26, 29, 22, 0.06);
-  color: #454a3e;
-  border: 1px solid rgba(26, 29, 22, 0.09);
+  color: #2c3026;
+  border: 1.5px solid #b9ad8e;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -710,11 +713,11 @@ body.zen-mode .tr-zen-hide {
   color: #1a1d16;
   transition: color 180ms;
 }
-.tr-time-clock.warn { color: #96690f; }
+.tr-time-clock.warn { color: #7a5410; }
 .tr-time-clock.danger { color: #9c3229; animation: tr-pulse 600ms infinite alternate; }
 @keyframes tr-pulse {
   from { opacity: 1; }
-  to { opacity: 0.62; }
+  to { opacity: 0.85; }
 }
 .tr-time-bar {
   width: 100%;
@@ -738,8 +741,8 @@ body.zen-mode .tr-zen-hide {
   padding: 2px 7px;
   border-radius: 6px;
 }
-.tr-time-delta.plus { color: #2c7a55; background: rgba(30, 107, 74, 0.18); }
-.tr-time-delta.minus { color: #9c3229; background: rgba(156, 50, 41, 0.18); }
+.tr-time-delta.plus { color: #124a32; background: rgba(30, 107, 74, 0.18); }
+.tr-time-delta.minus { color: #7c241d; background: rgba(156, 50, 41, 0.18); }
 
 /* FSRS Memory HUD */
 .tr-fsrs-bar-wrap {
@@ -778,12 +781,12 @@ body.zen-mode .tr-zen-hide {
   cursor: pointer;
 }
 .tr-puz-pill.is-active {
-  background: rgba(61, 95, 125, 0.18);
-  border-color: rgba(61, 95, 125, 0.45);
-  color: #d5e2ea;
+  background: #2e4a63;
+  border-color: #1f3449;
+  color: #ffffff;
 }
 .tr-puz-pill.is-solved {
-  color: #2c7a55;
+  color: #124a32;
   border-color: rgba(30, 107, 74, 0.35);
 }
 
@@ -799,7 +802,7 @@ body.zen-mode .tr-zen-hide {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 16px;
   font-weight: 800;
-  color: #eef2e6;
+  color: #1a1d16;
 }
 
 /* ===== Coach Speech Bubble ===== */
@@ -870,16 +873,16 @@ body.zen-mode .tr-zen-hide {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 0.9em;
   font-weight: 700;
-  background: rgba(30, 77, 56, 0.2);
-  color: #dfe7d8;
-  border: 1px solid rgba(30, 77, 56, 0.38);
+  background: #dfe7d8;
+  color: #102b1f;
+  border: 1.5px solid #1e4d38;
   cursor: pointer;
   vertical-align: baseline;
   transition: background 120ms, transform 100ms, border-color 120ms;
 }
 .tr-san-chip:hover {
-  background: rgba(30, 77, 56, 0.38);
-  border-color: #2c6a4c;
+  background: #1e4d38;
+  border-color: #102b1f;
   color: #ffffff;
   
 }
@@ -902,7 +905,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #2c7a55;
+  color: #124a32;
   margin-bottom: 4px;
 }
 .tr-plan-text {
@@ -919,7 +922,7 @@ body.zen-mode .tr-zen-hide {
   gap: 11px;
   padding: 11px 14px;
   border-radius: 12px;
-  background: rgba(156, 74, 18, 0.22);
+  background: #f0e4c4;
   border: 1px solid rgba(156, 74, 18, 0.55);
   box-shadow: none;
 }
@@ -935,8 +938,8 @@ body.zen-mode .tr-zen-hide {
   text-transform: uppercase;
 }
 .tr-streak-sub {
-  font-size: 12px;
-  color: #f0ddc4;
+  font-size: 12.5px;
+  color: #6b470d;
   font-weight: 600;
 }
 
@@ -965,24 +968,22 @@ body.zen-mode .tr-zen-hide {
   box-shadow: none;
 }
 .tr-rate-btn[data-rate="1"] { color: #8c2b23; border-color: rgba(156, 50, 41, 0.38); background: rgba(156, 50, 41, 0.11); }
-.tr-rate-btn[data-rate="2"] { color: #9c4a12; border-color: rgba(156, 74, 18, 0.38); background: rgba(156, 74, 18, 0.11); }
-.tr-rate-btn[data-rate="3"] { color: #1e6b4a; border-color: rgba(30, 107, 74, 0.38); background: rgba(30, 107, 74, 0.12); }
-.tr-rate-btn[data-rate="4"] { color: #2e4a63; border-color: rgba(46, 74, 99, 0.38); background: rgba(46, 74, 99, 0.12); }
+.tr-rate-btn[data-rate="2"] { color: #7c3a0e; border-color: rgba(156, 74, 18, 0.38); background: rgba(156, 74, 18, 0.11); }
+.tr-rate-btn[data-rate="3"] { color: #124a32; border-color: rgba(30, 107, 74, 0.38); background: rgba(30, 107, 74, 0.12); }
+.tr-rate-btn[data-rate="4"] { color: #1f3449; border-color: rgba(46, 74, 99, 0.38); background: rgba(46, 74, 99, 0.12); }
 .tr-rate-label {
   font-size: 12.5px;
   font-weight: 800;
 }
 .tr-rate-int {
   font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-  font-size: 10.5px;
-  opacity: 0.88;
+  font-size: 11px;
 }
 .tr-rate-rec-tag {
   font-size: 9px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  opacity: 0.9;
 }
 
 /* Summary / Result Cards (Drill Over, Time Up, Arena Grade, Global Done) */
@@ -1003,7 +1004,8 @@ body.zen-mode .tr-zen-hide {
 .tr-metric-box {
   padding: 8px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.28);
+  background: #efe8d8;
+  border: 1px solid #b9ad8e;
   text-align: center;
 }
 .tr-metric-val {
@@ -1022,8 +1024,8 @@ body.zen-mode .tr-zen-hide {
 /* Collapsible Move Strip / Notation Bar */
 .tr-moves-wrap {
   border-radius: 11px;
-  background: rgba(0, 0, 0, 0.26);
-  border: 1px solid rgba(26, 29, 22, 0.07);
+  background: #efe8d8;
+  border: 1.5px solid #b9ad8e;
   overflow: hidden;
 }
 .tr-moves-head {
@@ -1055,7 +1057,8 @@ body.zen-mode .tr-zen-hide {
   display: none;
 }
 .tr-move-num {
-  color: #5c6252;
+  color: #454a3e;
+  font-weight: 700;
   font-size: 11px;
   margin-right: 1px;
 }
@@ -1064,10 +1067,10 @@ body.zen-mode .tr-zen-hide {
   border-radius: 5px;
   border: none;
   background: transparent;
-  color: #454a3e;
+  color: #2c3026;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
 }
 .tr-move-tok:hover {
@@ -1075,7 +1078,7 @@ body.zen-mode .tr-zen-hide {
   color: #1a1d16;
 }
 .tr-move-tok.is-current {
-  background: rgba(30, 77, 56, 0.3);
+  background: #1e4d38;
   color: #ffffff;
 }
 .tr-inspect-banner {
@@ -1085,9 +1088,9 @@ body.zen-mode .tr-zen-hide {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 9px;
-  background: rgba(150, 105, 15, 0.14);
-  border: 1px solid rgba(150, 105, 15, 0.35);
-  color: #e8d9ae;
+  background: #f0e4c4;
+  border: 1.5px solid #96690f;
+  color: #6b470d;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1103,7 +1106,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #5c6252;
+  color: #454a3e;
   padding-left: 2px;
 }
 .tr-mode-grid {
@@ -1139,7 +1142,7 @@ body.zen-mode .tr-zen-hide {
   color: #1a1d16;
 }
 .tr-mode-tile-desc {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #454a3e;
   line-height: 1.25;
 }
@@ -1168,7 +1171,11 @@ body.zen-mode .tr-zen-hide {
   transform: scale(0.98);
 }
 .tr-btn:disabled {
-  opacity: 0.4;
+  opacity: 1;
+  color: #454a3e;
+  background: #efe8d8;
+  border-color: #b9ad8e;
+  box-shadow: none;
   cursor: not-allowed;
 }
 .tr-btn-primary {
@@ -1217,34 +1224,38 @@ body.zen-mode .tr-zen-hide {
   transition: background 140ms, border-color 140ms, color 140ms;
 }
 .tr-tb-btn:hover:not(:disabled) {
-  background: rgba(26, 29, 22, 0.11);
-  color: #ffffff;
+  background: #efe8d8;
+  color: #1a1d16;
 }
 .tr-tb-btn:disabled {
-  opacity: 0.38;
+  opacity: 1;
+  color: #454a3e;
+  background: #efe8d8;
+  border-color: #b9ad8e;
   cursor: not-allowed;
 }
 .tr-tb-btn.is-active {
-  background: rgba(30, 77, 56, 0.22);
-  border-color: rgba(30, 77, 56, 0.48);
-  color: #eef2e6;
+  background: #1e4d38;
+  border-color: #102b1f;
+  color: #ffffff;
 }
 .tr-tb-btn.is-hint {
   flex: 1;
   min-width: 96px;
-  background: rgba(30, 77, 56, 0.16);
-  border-color: rgba(30, 77, 56, 0.4);
-  color: #dfe7d8;
+  background: #dfe7d8;
+  border: 1.5px solid #1e4d38;
+  color: #102b1f;
 }
 .tr-tb-btn.is-hint:hover:not(:disabled) {
-  background: rgba(30, 77, 56, 0.28);
+  background: #1e4d38;
+  color: #ffffff;
 }
 .tr-tb-btn.is-solve {
   flex: 1;
   min-width: 96px;
-  background: rgba(150, 105, 15, 0.18);
-  border-color: rgba(150, 105, 15, 0.45);
-  color: #e8d9ae;
+  background: #f0e4c4;
+  border: 1.5px solid #96690f;
+  color: #6b470d;
 }
 .tr-tb-btn.is-next {
   flex: 1;
@@ -1263,12 +1274,15 @@ body.zen-mode .tr-zen-hide {
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(26, 29, 22, 0.1);
-  color: #454a3e;
+  background: #efe8d8;
+  border: 1px solid #b9ad8e;
+  color: #2c3026;
+  font-weight: 700;
 }
 .tr-shortcuts-hint {
-  font-size: 11px;
-  color: #5c6252;
+  font-size: 12px;
+  font-weight: 600;
+  color: #454a3e;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -3272,7 +3286,7 @@ export function renderTrainer(containerEl, route) {
       <div class="tr-dropdown-wrap">
         <button type="button" class="tr-mode-pill" data-mode="${mode}" id="tr-header-mode-btn" title="Switch training mode">
           <span>${pillLabel}</span>
-          ${isGlobalReview ? '' : '<span style="opacity:0.7">▾</span>'}
+          ${isGlobalReview ? '' : '<span>▾</span>'}
         </button>
         ${openPopover === 'header-modes' ? renderModesPopoverHtml(false) : ''}
       </div>
@@ -3281,7 +3295,7 @@ export function renderTrainer(containerEl, route) {
         <button type="button" class="tr-course-btn" id="tr-course-switch-btn" title="Switch course">
           ${courseColorDot}
           <span class="tr-course-btn-title">${escapeHtml(courseTitle)}</span>
-          <span style="opacity:0.65;font-size:11px">▾</span>
+          <span style="font-size:11px">▾</span>
         </button>
         ${openPopover === 'courses' ? renderCoursesPopoverHtml() : ''}
       </div>
@@ -3427,7 +3441,7 @@ export function renderTrainer(containerEl, route) {
               ${showLinePgns ? `<div class="tr-pop-pgn">${escapeHtml(pgnStr)}</div>` : ''}
             </div>
             ${retHtml}
-            <button type="button" class="tr-icon-mini-btn ${priority ? 'is-on-star' : ''}" data-toggle-star="${escapeHtml(l.id)}" title="${priority ? 'Remove priority' : 'Prioritize line in Practice'}"></button>
+            <button type="button" class="tr-icon-mini-btn ${priority ? 'is-on-star' : ''}" data-toggle-star="${escapeHtml(l.id)}" title="${priority ? 'Remove priority' : 'Prioritize line in Practice'}" aria-label="Prioritize line">★</button>
             <button type="button" class="tr-icon-mini-btn ${paused ? 'is-on-pause' : ''}" data-toggle-pause="${escapeHtml(l.id)}" title="${paused ? 'Resume line' : 'Pause line in Practice/Drill'}">⏸</button>
           </div>`;
       })
@@ -3626,7 +3640,7 @@ export function renderTrainer(containerEl, route) {
             <span class="tr-stat-pill" title="FSRS-5 Memory Stability"> ${stabStr}</span>
             <span class="tr-stat-pill" title="Queue Progress">${practicePos + 1}/${practiceQueue.length}</span>
             <div style="display:flex;gap:2px">
-              <button type="button" class="tr-icon-mini-btn ${isStar ? 'is-on-star' : ''}" id="tr-hud-star" title="Toggle Priority"></button>
+              <button type="button" class="tr-icon-mini-btn ${isStar ? 'is-on-star' : ''}" id="tr-hud-star" title="Toggle Priority" aria-label="Toggle priority">★</button>
               <button type="button" class="tr-icon-mini-btn ${isPaused ? 'is-on-pause' : ''}" id="tr-hud-pause" title="Pause Line">⏸</button>
             </div>
           </div>
@@ -3703,7 +3717,7 @@ export function renderTrainer(containerEl, route) {
       modeHudEl.innerHTML = `
         <div class="tr-hud-card">
           <div class="tr-hud-row">
-            <span style="font-size:12.5px;font-weight:800;color:#d5e2ea"> Course Tactical Traps</span>
+            <span style="font-size:12.5px;font-weight:800;color:#1f3449"> Course Tactical Traps</span>
             <span class="tr-stat-pill">${solvedCount} / ${coursePuzzles.length} Solved</span>
           </div>
           <div class="tr-puzzle-pills">${pills}</div>
@@ -3963,7 +3977,7 @@ export function renderTrainer(containerEl, route) {
           <button type="button" class="tr-rate-btn ${o.rating === practiceRecommendedRating ? 'is-rec' : ''}" data-rate="${o.rating}">
             <span class="tr-rate-label">${o.label}</span>
             <span class="tr-rate-int">${escapeHtml(o.interval)}</span>
-            ${o.rating === practiceRecommendedRating ? '<span class="tr-rate-rec-tag">Suggested</span>' : `<span class="tr-rate-rec-tag" style="opacity:0.45">Key ${o.key}</span>`}
+            ${o.rating === practiceRecommendedRating ? '<span class="tr-rate-rec-tag">Suggested</span>' : `<span class="tr-rate-rec-tag" style="color:#454a3e">Key ${o.key}</span>`}
           </button>`
           )
           .join('')}

@@ -95,19 +95,19 @@ function ensureTreeStyles() {
       white-space: nowrap;
     }
     .or-tree-stat-pill.side-w {
-      background: rgba(26, 29, 22, 0.13);
-      border-color: rgba(26, 29, 22, 0.28);
-      color: #fff;
+      background: #fbf8f0;
+      border: 1.5px solid #1a1d16;
+      color: #1a1d16;
     }
     .or-tree-stat-pill.side-b {
-      background: rgba(251, 248, 240, 0.85);
-      border-color: rgba(92, 98, 82, 0.3);
-      color: #2c3026;
+      background: #1a1d16;
+      border: 1.5px solid #1a1d16;
+      color: #f4efe3;
     }
     .or-tree-stat-pill.cyan {
       background: var(--cyan-bg, rgba(46, 90, 99, 0.15));
       border-color: var(--cyan-border, rgba(46, 90, 99, 0.36));
-      color: var(--cyan-light, #2e6a73);
+      color: #1f4049;
       cursor: pointer;
     }
     .or-tree-stat-pill.cyan:hover {
@@ -175,18 +175,18 @@ function ensureTreeStyles() {
       border-radius: 8px;
       overflow: hidden;
       background: #fbf8f0;
-      border: 1px solid rgba(26, 29, 22, 0.12);
+      border: 1.5px solid #1a1d16;
       position: relative;
       display: flex;
       flex-direction: column;
     }
     .or-eval-black-fill {
-      background: #efe8d8;
+      background: #1a1d16;
       width: 100%;
       
     }
     .or-eval-white-fill {
-      background: #eceff4;
+      background: #fbf8f0;
       width: 100%;
       flex: 1;
       
@@ -197,7 +197,10 @@ function ensureTreeStyles() {
       right: 0;
       text-align: center;
       font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-      font-size: 9.5px;
+      font-size: 10.5px;
+      font-weight: 900;
+      background: #fbf8f0;
+      color: #1a1d16;
       font-weight: 700;
       line-height: 1;
       padding: 4px 1px;
@@ -223,7 +226,7 @@ function ensureTreeStyles() {
       border: 1px solid var(--amber-border, rgba(150, 105, 15, 0.36));
       font-size: 12px;
       font-weight: 800;
-      color: #e8d9ae;
+      color: #6b470d;
     }
     .or-preview-banner.visible { display: flex; }
 
@@ -243,7 +246,7 @@ function ensureTreeStyles() {
     .or-crumb-btn {
       border: none;
       background: transparent;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
       font-family: var(--font-mono, 'IBM Plex Mono', monospace);
       font-size: 11.5px;
       font-weight: 600;
@@ -251,13 +254,13 @@ function ensureTreeStyles() {
       border-radius: 6px;
       cursor: pointer;
     }
-    .or-crumb-btn:hover { background: rgba(26, 29, 22, 0.08); color: #fff; }
+    .or-crumb-btn:hover { background: rgba(26, 29, 22, 0.08); color: #1a1d16; }
     .or-crumb-btn.active {
       background: var(--violet-bg, rgba(30, 77, 56, 0.22));
-      color: #dfe7d8;
+      color: #102b1f;
       border: 1px solid var(--violet-border, rgba(30, 77, 56, 0.4));
     }
-    .or-crumb-sep { color: #5c6252; font-size: 11px; }
+    .or-crumb-sep { color: #454a3e; font-weight: 700; font-size: 11px; }
 
     .or-tree-actions {
       display: flex;
@@ -285,12 +288,12 @@ function ensureTreeStyles() {
     .or-tbtn:hover {
       background: var(--surface-hover, #ddd2b8);
       border-color: rgba(26, 29, 22, 0.22);
-      color: #fff;
+      color: #1a1d16;
     }
     .or-tbtn.primary {
       background: var(--violet-bg, rgba(30, 77, 56, 0.2));
       border-color: var(--violet-border, rgba(30, 77, 56, 0.45));
-      color: #dfe7d8;
+      color: #102b1f;
     }
     .or-tbtn.primary:hover {
       background: var(--violet, #1e4d38);
@@ -320,12 +323,14 @@ function ensureTreeStyles() {
       justify-content: space-between;
       gap: 8px;
       font-size: 11.5px;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
       padding: 4px 2px 0;
     }
     .or-engine-pv {
       font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-      color: #454a3e;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #2c3026;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -350,7 +355,7 @@ function ensureTreeStyles() {
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
     }
     .or-transpo-alert {
       display: flex;
@@ -361,7 +366,7 @@ function ensureTreeStyles() {
       border-radius: 10px;
       background: var(--cyan-bg, rgba(46, 90, 99, 0.14));
       border: 1px solid var(--cyan-border, rgba(46, 90, 99, 0.38));
-      color: var(--cyan-light, #2e6a73);
+      color: #1f4049;
       font-size: 12px;
       font-weight: 800;
     }
@@ -386,7 +391,7 @@ function ensureTreeStyles() {
       border-radius: 999px;
       background: rgba(26, 29, 22, 0.05);
       border: 1px solid rgba(26, 29, 22, 0.08);
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
     }
 
     /* LIVE COVERAGE GAP FINDER PANEL */
@@ -493,7 +498,7 @@ function ensureTreeStyles() {
     .or-gap-freq {
       font-size: 11.5px;
       font-weight: 800;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
       font-variant-numeric: tabular-nums;
     }
     .or-gap-status-badge {
@@ -510,7 +515,7 @@ function ensureTreeStyles() {
     .or-gap-status-badge.covered {
       background: rgba(30, 107, 74, 0.18);
       border: 1px solid rgba(30, 107, 74, 0.42);
-      color: #1e6b4a;
+      color: #124a32;
     }
     .or-gap-status-badge.gap {
       background: rgba(140, 43, 35, 0.2);
@@ -591,9 +596,9 @@ function ensureTreeStyles() {
       cursor: pointer;
     }
     .or-plug-cand.selected {
-      background: rgba(30, 107, 74, 0.24);
-      border-color: #2c7a55;
-      color: #eef4ec;
+      background: #1e4d38;
+      border-color: #102b1f;
+      color: #ffffff;
     }
     .or-plug-field {
       display: flex;
@@ -601,7 +606,7 @@ function ensureTreeStyles() {
       gap: 4px;
       font-size: 11.5px;
       font-weight: 800;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
     }
     .or-plug-input {
       background: var(--surface-2, #efe8d8);
@@ -654,7 +659,7 @@ function ensureTreeStyles() {
     .or-depth-tab {
       border: none;
       background: transparent;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
       font-family: inherit;
       font-size: 12px;
       font-weight: 800;
@@ -678,7 +683,7 @@ function ensureTreeStyles() {
       border: 1px solid var(--border-subtle, rgba(26, 29, 22, 0.05));
       font-size: 11.5px;
       font-weight: 800;
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
     }
     .or-legend-items {
       display: flex;
@@ -903,7 +908,7 @@ function ensureTreeStyles() {
       border-radius: 999px;
       background: rgba(26, 29, 22, 0.06);
       border: 1px solid rgba(26, 29, 22, 0.08);
-      color: var(--fg-muted, #5c6252);
+      color: #454a3e;
       white-space: nowrap;
     }
     .or-leaf-name {
@@ -1179,7 +1184,7 @@ export function renderRepertoireTree(containerEl, route) {
               <button type="button" id="or-tree-flip" class="or-tbtn">⇅ Flip</button>
               <button type="button" id="or-tree-copy-fen" class="or-tbtn"> Copy FEN</button>
               <a id="or-tree-practice-here" class="or-tbtn primary" href="#/opening/${escapeHtml(currentCourse.slug)}"> Practice From Here</a>
-              <a id="or-tree-analyze-link" class="or-tbtn" href="#/analysis" title="Open position in full Analysis Board"></a>
+              <a id="or-tree-analyze-link" class="or-tbtn" href="#/analysis" title="Open position in full Analysis Board">Analyse position</a>
             </div>
           </div>
 
@@ -1698,7 +1703,7 @@ export function renderRepertoireTree(containerEl, route) {
       else if (hasRealStats && isOpponentTurn && rate >= 0.03) gapCount++;
     }
     const coveragePct = totalWeight > 0 ? Math.min(100, Math.round((coveredWeight / totalWeight) * 100)) : 0;
-    const meterColor = coveragePct >= 80 ? '#1e6b4a' : coveragePct >= 45 ? '#96690f' : '#8c2b23';
+    const meterColor = coveragePct >= 80 ? '#124a32' : coveragePct >= 45 ? '#7a5410' : '#8c2b23';
 
     const openingInfo = data.opening
       ? `<div style="font-size:11.5px;color:#2e5a63;font-weight:800;">${escapeHtml(data.opening.eco || '')} ${escapeHtml(data.opening.name || '')} · ${formatCompactCount(data.total)} games (${data.live ? 'Live' : 'Offline Book'})</div>`
@@ -1961,7 +1966,7 @@ export function renderRepertoireTree(containerEl, route) {
             <div style="display:flex;flex-direction:column;gap:2px;">
               <div style="font-size:13px;font-weight:900;color:#1a1d16;">
                 #${idx + 1} <span style="font-family:var(--font-mono,monospace);color:#8c2b23;">${escapeHtml(formatPlyLabel(g.parentNode.ply + 1, g.gapSan))}</span>
-                <span style="font-size:11.5px;color:#96690f;margin-left:6px;">${(g.playRate * 100).toFixed(1)}% play rate (${formatCompactCount(g.games)} games)</span>
+                <span style="font-size:11.5px;color:#6b470d;margin-left:6px;">${(g.playRate * 100).toFixed(1)}% play rate (${formatCompactCount(g.games)} games)</span>
               </div>
               <div style="font-size:11.5px;color:#5c6252;font-family:var(--font-mono,monospace);">After: ${escapeHtml(g.contextMoves || 'Start')}</div>
             </div>

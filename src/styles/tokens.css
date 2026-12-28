@@ -139,8 +139,8 @@
   /* Board: cream + club green, like a club vinyl board */
   --sq-light: #ece3cb;
   --sq-dark: #5c7355;
-  --sq-coord-on-light: #5c7355;
-  --sq-coord-on-dark: #ece3cb;
+  --sq-coord-on-light: #3f5238;
+  --sq-coord-on-dark: #fbf8f0;
   --sq-last-light: rgba(185, 143, 30, 0.55);
   --sq-last-dark: rgba(185, 143, 30, 0.5);
   --sq-selected: rgba(30, 77, 56, 0.5);
@@ -161,23 +161,23 @@
 .board-theme-default {
   --sq-light: #ece3cb;
   --sq-dark: #5c7355;
-  --sq-coord-on-light: #5c7355;
-  --sq-coord-on-dark: #ece3cb;
+  --sq-coord-on-light: #3f5238;
+  --sq-coord-on-dark: #fbf8f0;
 }
 :root[data-board-theme="brown"],
 [data-board-theme="brown"],
 .board-theme-brown {
   --sq-light: #efd9b5;
   --sq-dark: #a97c50;
-  --sq-coord-on-light: #8f6544;
-  --sq-coord-on-dark: #f6e7ce;
+  --sq-coord-on-light: #6e4a2c;
+  --sq-coord-on-dark: #fff6e6;
 }
 :root[data-board-theme="green"],
 [data-board-theme="green"],
 .board-theme-green {
   --sq-light: #e9ecd8;
   --sq-dark: #4f7a52;
-  --sq-coord-on-light: #3f6643;
+  --sq-coord-on-light: #2f5233;
   --sq-coord-on-dark: #eef2e2;
 }
 :root[data-board-theme="blue"],
@@ -185,7 +185,7 @@
 .board-theme-blue {
   --sq-light: #e2e8e4;
   --sq-dark: #5b7a94;
-  --sq-coord-on-light: #46637c;
+  --sq-coord-on-light: #33506b;
   --sq-coord-on-dark: #edf2f0;
 }
 :root[data-board-theme="dark-blue"],
@@ -193,7 +193,7 @@
 .board-theme-dark-blue {
   --sq-light: #e6e4d2;
   --sq-dark: #3f5c78;
-  --sq-coord-on-light: #2f4a63;
+  --sq-coord-on-light: #24405a;
   --sq-coord-on-dark: #ededde;
 }
 

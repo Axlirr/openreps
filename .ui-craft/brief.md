@@ -78,3 +78,14 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   overflows on iOS Safari) and the destination dot hidden under the
   hint arrow. Bump the CSS ?v= in index.html on board changes so
   phones don't serve stale board CSS.
+
+- **2026-12-28** — Visibility floor, every state: body text ≥4.5:1,
+  large/bold ≥3:1, in normal, selected, disabled, hover, focus and
+  placeholder states. Disabled = muted ink on sunk paper (never
+  opacity-dimmed, never pale-on-pale); selected = solid dark fill with
+  light text (never pale text on pale tint). Audit every route/state
+  at phone + desktop sizes and LOOK at the screenshots before calling
+  UI done — Ono found pale chips/buttons, a blank empty pill, clipped
+  popovers and hidden headings one screenshot at a time because
+  states weren't checked. Empty containers must not render as blank
+  bars/pills; desktop-only hints (keyboard shortcuts) hide on mobile.

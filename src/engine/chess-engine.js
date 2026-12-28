@@ -457,16 +457,16 @@ export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, is
     return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#2e6a63', cpl };
   }
   if (isTopMove || cpl <= 15) {
-    return { key: 'best', symbol: '★', label: 'Best', color: '#5c7a3a', cpl };
+    return { key: 'best', symbol: '★', label: 'Best', color: '#46602c', cpl };
   }
   if (cpl <= 45) {
-    return { key: 'good', symbol: '✓', label: 'Good', color: '#7d9b76', cpl };
+    return { key: 'good', symbol: '✓', label: 'Good', color: '#4a6e4c', cpl };
   }
   if (cpl <= 100) {
-    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#96690f', cpl };
+    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#7a5410', cpl };
   }
   if (cpl <= 210) {
-    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#96690f', cpl };
+    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#7a5410', cpl };
   }
   return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#9c3229', cpl };
 }

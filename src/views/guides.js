@@ -32,13 +32,13 @@ function ensureStyles() {
     .gd-input:focus { outline: 3px solid #8c2b23; outline-offset: 1px; border-color: #1e4d38; }
 
     .gd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(26,29,22,0.1); background: #fbf8f0; color: #1a1d16; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-decoration: none; }
-    .gd-btn:hover { background: #8a8271; }
-    .gd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .gd-btn:hover:not(:disabled) { background: #efe8d8; color: #1a1d16; }
+    .gd-btn:disabled { opacity: 1; color: #454a3e; background: #efe8d8; border-color: #b9ad8e; box-shadow: none; cursor: not-allowed; }
     .gd-btn.primary { background: #1e4d38; border-color: rgba(30,77,56,0.5); color: #fff; }
     .gd-btn.primary:hover { filter: brightness(1.08); }
     .gd-btn.emerald { background: #1e6b4a; border-color: rgba(44,122,85,0.5); color: #fff; }
     .gd-btn.cyan { background: rgba(46,106,115,0.15); border-color: rgba(46,106,115,0.4); color: #2e5a63; }
-    .gd-btn.active { background: rgba(30,77,56,0.25); border-color: rgba(30,77,56,0.6); color: #dfe7d8; }
+    .gd-btn.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
     .gd-btn.sm { padding: 5px 10px; font-size: 12px; }
 
     .gd-group-title { font-size: 18px; font-weight: 900; margin: 22px 0 12px; display: flex; align-items: center; gap: 8px; }
@@ -79,7 +79,7 @@ function ensureStyles() {
     .gd-mg-moves { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: #f4efe3; border: 1px solid rgba(26,29,22,0.07); border-radius: 9px; max-height: 150px; overflow-y: auto; }
     .gd-mg-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #454a3e; cursor: pointer; }
     .gd-mg-chip:hover { background: rgba(26,29,22,0.08); }
-    .gd-mg-chip.active { background: rgba(30,77,56,0.3); border-color: rgba(30,77,56,0.6); color: #fff; }
+    .gd-mg-chip.active { background: #1e4d38; border-color: #102b1f; color: #fff; }
     .gd-mg-chip.quiz { color: #7a5410; }
     .gd-mg-chip.solved { color: #1e6b4a; }
 
@@ -391,7 +391,7 @@ function renderGuideDetail(containerEl, slug) {
             ${(course.middlegamePlans || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}
           </ul>
           <div style="margin-top:14px;padding:11px 13px;border-radius:10px;background:#fbf8f0;border:1px solid rgba(26,29,22,0.07);font-size:13px;color:#454a3e;line-height:1.5;">
-            <strong style="color:#96690f;"> How to Counter:</strong> ${escapeHtml(guide.howToCounter)}
+            <strong style="color:#6b470d;"> How to Counter:</strong> ${escapeHtml(guide.howToCounter)}
           </div>
         </div>
 
@@ -767,7 +767,7 @@ function renderGuideDetail(containerEl, slug) {
                </div>
              </div>`
           : currentNote
-            ? `<div style="padding:11px 13px;border-radius:10px;background:rgba(30,77,56,0.14);border:1px solid rgba(30,77,56,0.4);font-size:13px;color:#eef2e6;line-height:1.5;">
+            ? `<div style="padding:11px 13px;border-radius:10px;background:rgba(30,77,56,0.14);border:1px solid rgba(30,77,56,0.4);font-size:13px;color:#102b1f;line-height:1.5;">
                  <strong> Master Note:</strong> ${escapeHtml(currentNote)}
                </div>`
             : `<div style="padding:10px 12px;border-radius:10px;background:#fbf8f0;border:1px solid rgba(26,29,22,0.07);font-size:12.5px;color:#454a3e;">
