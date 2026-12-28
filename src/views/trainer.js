@@ -15,7 +15,7 @@
  *   7. Blindfold  — Pieces hidden for board visualization with Peek (2s) button & Spacebar shortcut
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261229-landing2';
 import {
   Rating,
   CardState,
@@ -25,7 +25,7 @@ import {
   isCardDue,
   formatInterval,
   ratingFromAttempt,
-} from '../core/fsrs.js?v=20261229-prismglass1';
+} from '../core/fsrs.js?v=20261229-landing2';
 import {
   getSettings,
   updateSettings,
@@ -42,25 +42,25 @@ import {
   toggleLinePriority,
   getCourseStats,
   getActiveStreak,
-} from '../core/storage.js?v=20261229-prismglass1';
-import { Sound } from '../core/sound.js?v=20261229-prismglass1';
-import { fireStarConfetti } from '../core/confetti.js?v=20261229-prismglass1';
-import { navigate } from '../core/router.js?v=20261229-prismglass1';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-prismglass1';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-prismglass1';
-import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261229-prismglass1';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261229-prismglass1';
+} from '../core/storage.js?v=20261229-landing2';
+import { Sound } from '../core/sound.js?v=20261229-landing2';
+import { fireStarConfetti } from '../core/confetti.js?v=20261229-landing2';
+import { navigate } from '../core/router.js?v=20261229-landing2';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-landing2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-landing2';
+import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261229-landing2';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261229-landing2';
 import {
   getAllCourses,
   getCourseBySlug,
   getLinesForDepth,
   getDepthCounts,
   getSharedPrefixLength,
-} from '../data/courses.js?v=20261229-prismglass1';
-import { getPuzzlesForCourse } from '../data/puzzles.js?v=20261229-prismglass1';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-prismglass1';
-import { Chessboard } from '../components/chessboard.js?v=20261229-prismglass1';
-import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js?v=20261229-prismglass1';
+} from '../data/courses.js?v=20261229-landing2';
+import { getPuzzlesForCourse } from '../data/puzzles.js?v=20261229-landing2';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-landing2';
+import { Chessboard } from '../components/chessboard.js?v=20261229-landing2';
+import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js?v=20261229-landing2';
 
 const MODES = [
   { id: 'learn', icon: '', label: 'Learn', short: 'Learn', desc: 'We show you each move' },
@@ -1772,11 +1772,11 @@ export function renderTrainer(containerEl, route) {
     bottomLabelEl.innerHTML = `<span class="tr-color-dot ${bottomColor}"></span><span>${escapeHtml(topIsPlayer ? opponentName : youName)}</span>`;
 
     topMatEl.innerHTML =
-      topCaptured.map((t) => getMiniPieceIcon(topCapturedPieceColor, t)).join('') +
+      topCaptured.map((t) => getMiniPieceIcon(topCapturedPieceColor, t, getSettings().pieceSet || 'lichess')).join('') +
       (topAdv > 0 ? `<span class="tr-mat-adv">+${topAdv}</span>` : '');
 
     bottomMatEl.innerHTML =
-      botCaptured.map((t) => getMiniPieceIcon(botCapturedPieceColor, t)).join('') +
+      botCaptured.map((t) => getMiniPieceIcon(botCapturedPieceColor, t, getSettings().pieceSet || 'lichess')).join('') +
       (botAdv > 0 ? `<span class="tr-mat-adv">+${botAdv}</span>` : '');
   }
 

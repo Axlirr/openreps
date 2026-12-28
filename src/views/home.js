@@ -4,7 +4,7 @@
  * 2-Column Interactive Course Catalog, Platform Highlights, Opening Chip Cloud, FAQ & Footer.
  */
 
-import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
+import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261229-landing2';
 import {
   getState,
   getSettings,
@@ -14,16 +14,17 @@ import {
   getCourseStats,
   getTotalDueCount,
   getLastActiveCourseId,
-} from '../core/storage.js?v=20261229-prismglass1';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-prismglass1';
-import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+} from '../core/storage.js?v=20261229-landing2';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-landing2';
+import { Sound } from '../core/sound.js?v=20261229-landing2';
 import {
   getAllCourses,
   getCourseBySlug,
   searchCoursesByPosition,
-} from '../data/courses.js?v=20261229-prismglass1';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
-import { showToast } from '../components/modals.js?v=20261229-prismglass1';
+} from '../data/courses.js?v=20261229-landing2';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-landing2';
+import { showToast } from '../components/modals.js?v=20261229-landing2';
+import { landingHeroHtml, wireLandingHero } from './landing.js?v=20261229-landing2';
 
 const HUB_STYLE_ID = 'openreps-home-hub-styles';
 
@@ -1405,10 +1406,31 @@ export function renderHome(containerEl, route) {
     streakCount > 0 ? `${streakCount}-day streak` : '',
   ].filter(Boolean).join(' · ');
 
+  const profile = state.profile || {};
+  const lastPlayer = profile.lastPlayerUser || '';
+  const continueStrip = !isLearn && (hasProgress || dueCount > 0 || lastPlayer) ? `
+      <section class="or-continue-strip" aria-label="Continue where you left off">
+        <div class="or-continue-text">
+          <strong>${hasProgress ? `Continue ${escapeHtml(lastCourse?.title || 'learning')}` : 'Your chess, at a glance'}</strong>
+          <span>${[
+            quietLine,
+            dueCount > 0 ? `${dueCount} ${dueCount === 1 ? 'line' : 'lines'} due for review` : '',
+            lastPlayer ? `Stats loaded for ${escapeHtml(lastPlayer)}` : '',
+          ].filter(Boolean).join(' · ') || 'Pick up right where you left off.'}</span>
+        </div>
+        <div class="or-continue-actions">
+          ${hasProgress ? `<a class="or-continue-btn primary" href="${primaryHref}">Continue learning</a>` : ''}
+          ${dueCount > 0 ? `<a class="or-continue-btn" href="#/review">Review due</a>` : ''}
+          ${lastPlayer ? `<a class="or-continue-btn" href="#/player">See my stats</a>` : ''}
+        </div>
+      </section>` : '';
+
   containerEl.innerHTML = `
-    <div class="or-home">
+    ${isLearn ? '' : landingHeroHtml()}
+    <div class="or-home" ${isLearn ? '' : 'id="or-below-hero"'}>
+      ${continueStrip}
       <!-- INSTANT PLAYABLE HERO + CLEAR DIFFERENTIATION -->
-      <section class="or-hero-split" aria-label="Start learning">
+      <section class="or-hero-split${isLearn ? '' : ' or-hero-split--board-only'}" aria-label="Start learning">
         <div class="or-hero-copy">
           <div class="or-hero-pills">
             <span class="or-hero-pill">FSRS-5 Spaced Repetition</span>
@@ -2188,6 +2210,8 @@ export function renderHome(containerEl, route) {
     });
   }
 
+  const cleanupLanding = isLearn ? null : wireLandingHero(containerEl);
+
   // Initial catalog render
   renderCourseCatalog();
   if (isLearn) {
@@ -2199,6 +2223,7 @@ export function renderHome(containerEl, route) {
   return function cleanup() {
     destroyed = true;
     explorerReqToken++;
+    if (cleanupLanding) cleanupLanding();
     if (heroBoard) {
       try { heroBoard.destroy(); } catch { /* ignore */ }
       heroBoard = null;

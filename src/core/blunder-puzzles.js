@@ -13,9 +13,9 @@
  * games-store (in-memory fallback + test adapter injection).
  */
 
-import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261229-prismglass1';
-import { createCard, reviewCard, isCardDue, Rating } from './fsrs.js?v=20261229-prismglass1';
-import { listSavedGames } from './games-store.js?v=20261229-prismglass1';
+import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261229-landing2';
+import { createCard, reviewCard, isCardDue, Rating } from './fsrs.js?v=20261229-landing2';
+import { listSavedGames } from './games-store.js?v=20261229-landing2';
 
 export const PUZZLES_STORAGE_KEY = 'openreps_blunder_puzzles_v1';
 export const MAX_BLUNDER_PUZZLES = 500;

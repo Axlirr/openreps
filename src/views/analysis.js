@@ -8,24 +8,24 @@
  * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261229-prismglass1';
-import { analyzeFen } from '../engine/engine-client.js?v=20261229-prismglass1';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261229-prismglass1';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261229-prismglass1';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-prismglass1';
-import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261229-prismglass1';
-import { Sound } from '../core/sound.js?v=20261229-prismglass1';
-import { navigate } from '../core/router.js?v=20261229-prismglass1';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-prismglass1';
-import { Chessboard } from '../components/chessboard.js?v=20261229-prismglass1';
-import { showToast } from '../components/modals.js?v=20261229-prismglass1';
-import { getSavedGame, saveGameReview } from '../core/games-store.js?v=20261229-prismglass1';
-import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js?v=20261229-prismglass1';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261229-landing2';
+import { analyzeFen } from '../engine/engine-client.js?v=20261229-landing2';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261229-landing2';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261229-landing2';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-landing2';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261229-landing2';
+import { Sound } from '../core/sound.js?v=20261229-landing2';
+import { navigate } from '../core/router.js?v=20261229-landing2';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-landing2';
+import { Chessboard } from '../components/chessboard.js?v=20261229-landing2';
+import { showToast } from '../components/modals.js?v=20261229-landing2';
+import { getSavedGame, saveGameReview } from '../core/games-store.js?v=20261229-landing2';
+import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js?v=20261229-landing2';
 import {
   reviewDataFromStored,
   storedReviewFromData,
   currentEnginePreset,
-} from '../core/review-runner.js?v=20261229-prismglass1';
+} from '../core/review-runner.js?v=20261229-landing2';
 
 const SAMPLE_GAMES = [
   {
@@ -258,7 +258,7 @@ function renderCapturedHtml(chess, sideColor) {
   const captured = sideColor === 'w' ? mat.capturedByWhite : mat.capturedByBlack;
   const victimColor = sideColor === 'w' ? 'b' : 'w';
   const adv = sideColor === 'w' ? mat.balance : -mat.balance;
-  const icons = captured.map((t) => getMiniPieceIcon(victimColor, t)).join('');
+  const icons = captured.map((t) => getMiniPieceIcon(victimColor, t, getSettings().pieceSet || 'lichess')).join('');
   return `
     <div style="display:flex;align-items:center;gap:8px;">
       <span style="font-weight:800;color:var(--fg);">${sideColor === 'w' ? ' White' : ' Black'}</span>

@@ -9,19 +9,19 @@
  * Token colours only; board follows the user's theme/piece settings.
  */
 
-import { Chess } from '../core/chess.js?v=20261229-prismglass1';
-import { Chessboard } from '../components/chessboard.js?v=20261229-prismglass1';
-import { getSettings } from '../core/storage.js?v=20261229-prismglass1';
-import { Sound } from '../core/sound.js?v=20261229-prismglass1';
-import { Rating } from '../core/fsrs.js?v=20261229-prismglass1';
-import { savedGamesCounts } from '../core/games-store.js?v=20261229-prismglass1';
+import { Chess } from '../core/chess.js?v=20261229-landing2';
+import { Chessboard } from '../components/chessboard.js?v=20261229-landing2';
+import { getSettings } from '../core/storage.js?v=20261229-landing2';
+import { Sound } from '../core/sound.js?v=20261229-landing2';
+import { Rating } from '../core/fsrs.js?v=20261229-landing2';
+import { savedGamesCounts } from '../core/games-store.js?v=20261229-landing2';
 import {
   syncBlunderPuzzlesFromGames,
   listBlunderPuzzles,
   dueBlunderPuzzles,
   blunderPuzzleCounts,
   gradeBlunderPuzzle,
-} from '../core/blunder-puzzles.js?v=20261229-prismglass1';
+} from '../core/blunder-puzzles.js?v=20261229-landing2';
 
 const STYLE_ID = 'or-view-blunder-css';
 const SESSION_CAP = 20;

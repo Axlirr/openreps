@@ -3,9 +3,9 @@
  * Supports full JSON export/import backup — zero mandatory accounts or paywalls.
  */
 
-import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261229-prismglass1';
-import { exportSavedGames, importSavedGames } from './games-store.js?v=20261229-prismglass1';
-import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js?v=20261229-prismglass1';
+import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261229-landing2';
+import { exportSavedGames, importSavedGames } from './games-store.js?v=20261229-landing2';
+import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js?v=20261229-landing2';
 
 const STORAGE_KEY = 'openreps_state_v1';
 
@@ -43,6 +43,8 @@ const DEFAULT_PROFILE = {
   avatar: '♞',
   chessComUser: '',
   lichessUser: '',
+  lastPlayerPlatform: '', // 'chesscom' | 'lichess' — player stats identity
+  lastPlayerUser: '',
   onboarded: false,
 };
 

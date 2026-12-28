@@ -3,28 +3,29 @@
  * Application Bootstrap & SPA Router Dispatcher
  */
 
-import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261229-prismglass1';
+import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261229-landing2';
 // Every module in the import chain carries the same ?v= cache-bust, so
 // storage/sound resolve to one shared instance and settings changes made
 // in the views apply live here.
-import { subscribe, getSettings } from './core/storage.js?v=20261229-prismglass1';
-import { Sound } from './core/sound.js?v=20261229-prismglass1';
-import { renderNavbar } from './components/navbar.js?v=20261229-prismglass1';
-import { closeModal } from './components/modals.js?v=20261229-prismglass1';
-import { renderHome } from './views/home.js?v=20261229-prismglass1';
-import { renderTrainer } from './views/trainer.js?v=20261229-prismglass1';
-import { renderRepertoireTree } from './views/tree.js?v=20261229-prismglass1';
-import { renderAnalysis } from './views/analysis.js?v=20261229-prismglass1';
-import { renderEndgames } from './views/endgames.js?v=20261229-prismglass1';
-import { renderOpeningReview } from './views/opening-review.js?v=20261229-prismglass1';
-import { renderCourseCreator } from './views/course-creator.js?v=20261229-prismglass1';
-import { renderGuides } from './views/guides.js?v=20261229-prismglass1';
-import { renderLeaderboards } from './views/leaderboards.js?v=20261229-prismglass1';
-import { renderMore } from './views/more.js?v=20261229-prismglass1';
-import { renderSettings } from './views/settings.js?v=20261229-prismglass1';
-import { renderGames } from './views/games.js?v=20261229-prismglass1';
-import { renderReport } from './views/report.js?v=20261229-prismglass1';
-import { renderBlunderPuzzles } from './views/blunder-puzzles.js?v=20261229-prismglass1';
+import { subscribe, getSettings } from './core/storage.js?v=20261229-landing2';
+import { Sound } from './core/sound.js?v=20261229-landing2';
+import { renderNavbar } from './components/navbar.js?v=20261229-landing2';
+import { closeModal } from './components/modals.js?v=20261229-landing2';
+import { renderHome } from './views/home.js?v=20261229-landing2';
+import { renderTrainer } from './views/trainer.js?v=20261229-landing2';
+import { renderRepertoireTree } from './views/tree.js?v=20261229-landing2';
+import { renderAnalysis } from './views/analysis.js?v=20261229-landing2';
+import { renderEndgames } from './views/endgames.js?v=20261229-landing2';
+import { renderOpeningReview } from './views/opening-review.js?v=20261229-landing2';
+import { renderCourseCreator } from './views/course-creator.js?v=20261229-landing2';
+import { renderGuides } from './views/guides.js?v=20261229-landing2';
+import { renderLeaderboards } from './views/leaderboards.js?v=20261229-landing2';
+import { renderMore } from './views/more.js?v=20261229-landing2';
+import { renderSettings } from './views/settings.js?v=20261229-landing2';
+import { renderGames } from './views/games.js?v=20261229-landing2';
+import { renderPlayer } from './views/player.js?v=20261229-landing2';
+import { renderReport } from './views/report.js?v=20261229-landing2';
+import { renderBlunderPuzzles } from './views/blunder-puzzles.js?v=20261229-landing2';
 
 const navbarRoot = document.getElementById('navbar-root');
 const progressBarRoot = document.getElementById('trainer-progress-bar-root');
@@ -104,6 +105,9 @@ function dispatchRoute(route) {
   } else if (first === 'games') {
     // Reached from More; the 4-button nav is unchanged.
     activeCleanup = renderGames(pageRoot, route);
+  } else if (first === 'player') {
+    // Player stats; reached from landing Load, More, and My games.
+    activeCleanup = renderPlayer(pageRoot, route);
   } else if (first === 'report') {
     activeCleanup = renderReport(pageRoot, route);
   } else if (first === 'blunder-puzzles') {

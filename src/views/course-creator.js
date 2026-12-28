@@ -8,16 +8,16 @@
  * - ManageMy courses (Train, Edit, Export .pgn, Delete)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261229-prismglass1';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261229-prismglass1';
-import { fetchLichessStudyPgn } from '../core/lichess-api.js?v=20261229-prismglass1';
-import { analyzeFen } from '../engine/engine-client.js?v=20261229-prismglass1';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-prismglass1';
-import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js?v=20261229-prismglass1';
-import { Sound } from '../core/sound.js?v=20261229-prismglass1';
-import { navigate } from '../core/router.js?v=20261229-prismglass1';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
-import { showToast, openModal, closeModal } from '../components/modals.js?v=20261229-prismglass1';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261229-landing2';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261229-landing2';
+import { fetchLichessStudyPgn } from '../core/lichess-api.js?v=20261229-landing2';
+import { analyzeFen } from '../engine/engine-client.js?v=20261229-landing2';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-landing2';
+import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js?v=20261229-landing2';
+import { Sound } from '../core/sound.js?v=20261229-landing2';
+import { navigate } from '../core/router.js?v=20261229-landing2';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-landing2';
+import { showToast, openModal, closeModal } from '../components/modals.js?v=20261229-landing2';
 
 const STYLE_ID = 'or-view-course-creator-css';
 

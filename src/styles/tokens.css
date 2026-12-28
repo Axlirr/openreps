@@ -198,6 +198,7 @@
   /* Type: Inter (clean product sans, tight display tracking),
      JetBrains Mono for notation, coordinates and numbers. */
   --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -230,8 +231,8 @@
      >= 7.3:1 dark, every accent. --glass-edge is the single lit
      top edge (liquid-glass style) instead of a heavy border. */
   --glass-clear: rgba(255, 255, 255, 0.38);
-  --glass-regular: rgba(255, 255, 255, 0.55);
-  --glass-frosted: rgba(255, 255, 255, 0.74);
+  --glass-regular: rgba(255, 255, 255, 0.48);
+  --glass-frosted: rgba(255, 255, 255, 0.84);
   --glass-sunk: rgba(230, 237, 247, 0.62);
   --glass-border: rgba(100, 116, 139, 0.30);
   --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(100, 116, 139, 0.12);
@@ -239,6 +240,15 @@
   --glass-blur-strong: blur(20px) saturate(1.7) brightness(1.05);
   --glass-accent-alpha: 0.09;
   --glass-tint-alpha: 0.09;
+
+  /* Landing orbit tiles (monochrome sculpture, both themes) */
+  --or-tile-a: #ffffff;
+  --or-tile-b: #dbe4f2;
+  --or-tile-c: #aebfd8;
+  --or-tile-sheen: #ffffff;
+  --or-tile-check: rgba(15, 23, 42, 0.12);
+  --or-tile-edge: rgba(71, 85, 105, 0.35);
+  --or-star: rgba(51, 65, 85, 0.55);
 
   /* Layout & sizing */
   --navbar-h: 64px;
@@ -285,6 +295,16 @@
   --sq-dot: rgba(11, 11, 15, 0.88);
   --sq-dot-hover: #0b0b0f;
   --sq-dot-halo: rgba(248, 250, 252, 0.92);
+  /* Textured board themes (2026-12-29): original pattern layers.
+     Noise is an inline feTurbulence SVG; no external images. Square
+     rules paint --sq-light-img/--sq-dark-img over the flat colour. */
+  --tex-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+  --tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.16' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23w)' opacity='0.34'/%3E%3C/svg%3E");
+  --tex-stars: radial-gradient(circle at 18% 26%, rgba(255,255,255,.95) 0 1.3px, transparent 2.2px),
+    radial-gradient(circle at 72% 14%, rgba(255,255,255,.8) 0 1px, transparent 1.9px),
+    radial-gradient(circle at 44% 62%, rgba(255,255,255,.9) 0 1.2px, transparent 2.1px),
+    radial-gradient(circle at 86% 78%, rgba(255,255,255,.75) 0 1px, transparent 1.9px),
+    radial-gradient(circle at 8% 84%, rgba(255,255,255,.7) 0 0.9px, transparent 1.8px);
   --sq-capture: rgba(185, 28, 28, 0.95);
   --sq-capture-hover: #991b1b;
   --sq-capture-edge: rgba(248, 250, 252, 0.92);
@@ -370,8 +390,8 @@
 
   /* Glass materials, dark: smoked tint dims the backdrop. */
   --glass-clear: rgba(24, 24, 32, 0.40);
-  --glass-regular: rgba(24, 24, 32, 0.50);
-  --glass-frosted: rgba(24, 24, 32, 0.76);
+  --glass-regular: rgba(24, 24, 32, 0.44);
+  --glass-frosted: rgba(24, 24, 32, 0.86);
   --glass-sunk: rgba(11, 11, 15, 0.45);
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
@@ -379,6 +399,14 @@
   --glass-blur-strong: blur(20px) saturate(1.6) brightness(0.92);
   --glass-accent-alpha: 0.18;
   --glass-tint-alpha: 0.16;
+
+  --or-tile-a: #f4f4f6;
+  --or-tile-b: #b9b9c4;
+  --or-tile-c: #55555f;
+  --or-tile-sheen: #ffffff;
+  --or-tile-check: rgba(11, 11, 15, 0.20);
+  --or-tile-edge: rgba(255, 255, 255, 0.28);
+  --or-star: rgba(245, 245, 247, 0.8);
 
   /* Default accent in dark: cobalt. accent is the light text version,
      accent-strong stays deep enough for white text. */
@@ -576,6 +604,97 @@
   --sq-dark: #a94f5e;
   --sq-coord-on-light: #7c2d3a;
   --sq-coord-on-dark: #fdf0f1;
+}
+
+/* Textured themes: pattern layers over the flat square colours.
+   Light squares stay light and dark squares stay mid/dark so pieces,
+   coordinates, legal dots and capture rings keep their contrast. */
+:root[data-board-theme="walnut-grain"],
+[data-board-theme="walnut-grain"],
+.board-theme-walnut-grain {
+  --sq-light: #e8d5b8;
+  --sq-dark: #7a5230;
+  --sq-coord-on-light: #6e4a2c;
+  --sq-coord-on-dark: #fff6e6;
+  --sq-light-img: repeating-linear-gradient(93deg, rgba(110,74,44,.13) 0 2px, transparent 2px 10px), var(--tex-wood);
+  --sq-dark-img: repeating-linear-gradient(93deg, rgba(38,22,10,.28) 0 2px, transparent 2px 10px), var(--tex-wood);
+}
+:root[data-board-theme="marble"],
+[data-board-theme="marble"],
+.board-theme-marble {
+  --sq-light: #f2f4f6;
+  --sq-dark: #6b7c8f;
+  --sq-coord-on-light: #54687c;
+  --sq-coord-on-dark: #f7fafc;
+  --sq-light-img: repeating-linear-gradient(115deg, transparent 0 17px, rgba(100,116,139,.20) 17px 18.5px, transparent 18.5px 36px), var(--tex-noise);
+  --sq-dark-img: repeating-linear-gradient(115deg, transparent 0 15px, rgba(255,255,255,.28) 15px 16.5px, transparent 16.5px 32px), var(--tex-noise);
+}
+:root[data-board-theme="slate-stone"],
+[data-board-theme="slate-stone"],
+.board-theme-slate-stone {
+  --sq-light: #d7dde3;
+  --sq-dark: #4b5563;
+  --sq-coord-on-light: #3d4a5a;
+  --sq-coord-on-dark: #eef2f6;
+  --sq-light-img: linear-gradient(135deg, rgba(255,255,255,.35), transparent 55%), var(--tex-noise);
+  --sq-dark-img: linear-gradient(135deg, rgba(255,255,255,.14), transparent 55%), var(--tex-noise);
+}
+:root[data-board-theme="parchment"],
+[data-board-theme="parchment"],
+.board-theme-parchment {
+  --sq-light: #f3e9d2;
+  --sq-dark: #96733f;
+  --sq-coord-on-light: #7c5c2e;
+  --sq-coord-on-dark: #fdf6e3;
+  --sq-light-img: radial-gradient(circle at 50% 42%, rgba(255,252,240,.65), transparent 72%), var(--tex-noise);
+  --sq-dark-img: radial-gradient(circle at 50% 42%, rgba(255,240,200,.22), transparent 72%), var(--tex-noise);
+}
+:root[data-board-theme="bamboo"],
+[data-board-theme="bamboo"],
+.board-theme-bamboo {
+  --sq-light: #e9e4b8;
+  --sq-dark: #71823a;
+  --sq-coord-on-light: #5c6626;
+  --sq-coord-on-dark: #f7f9e3;
+  --sq-light-img: repeating-linear-gradient(90deg, rgba(110,120,50,.20) 0 3px, transparent 3px 15px), var(--tex-noise);
+  --sq-dark-img: repeating-linear-gradient(90deg, rgba(46,58,18,.30) 0 3px, transparent 3px 15px), var(--tex-noise);
+}
+:root[data-board-theme="frost"],
+[data-board-theme="frost"],
+.board-theme-frost {
+  --sq-light: #eaf6fb;
+  --sq-dark: #4f86a6;
+  --sq-coord-on-light: #33617e;
+  --sq-coord-on-dark: #f2fbff;
+  --sq-light-img: var(--tex-stars), linear-gradient(140deg, rgba(255,255,255,.55), transparent 60%);
+  --sq-dark-img: var(--tex-stars), linear-gradient(140deg, rgba(255,255,255,.20), transparent 60%);
+  --sq-img-size: 52px 52px, auto;
+}
+:root[data-board-theme="galaxy"],
+[data-board-theme="galaxy"],
+.board-theme-galaxy {
+  --sq-light: #b9bce0;
+  --sq-dark: #2b2350;
+  --sq-coord-on-light: #3d3570;
+  --sq-coord-on-dark: #e6e4ff;
+  --sq-light-img: var(--tex-stars), radial-gradient(circle at 78% 18%, rgba(167,139,250,.45), transparent 62%);
+  --sq-dark-img: var(--tex-stars), radial-gradient(circle at 22% 82%, rgba(99,102,241,.5), transparent 64%);
+  --sq-img-size: 52px 52px, auto;
+}
+:root[data-board-theme="circuit-board"],
+[data-board-theme="circuit-board"],
+.board-theme-circuit-board {
+  --sq-light: #cfe3c8;
+  --sq-dark: #1f5c3d;
+  --sq-coord-on-light: #2c5c33;
+  --sq-coord-on-dark: #eaffea;
+  --sq-light-img: repeating-linear-gradient(0deg, rgba(44,92,51,.22) 0 1.5px, transparent 1.5px 18px),
+    repeating-linear-gradient(90deg, rgba(44,92,51,.22) 0 1.5px, transparent 1.5px 18px),
+    radial-gradient(circle at 50% 50%, rgba(44,92,51,.35) 0 2px, transparent 3px);
+  --sq-dark-img: repeating-linear-gradient(0deg, rgba(190,242,200,.20) 0 1.5px, transparent 1.5px 18px),
+    repeating-linear-gradient(90deg, rgba(190,242,200,.20) 0 1.5px, transparent 1.5px 18px),
+    radial-gradient(circle at 50% 50%, rgba(190,242,200,.4) 0 2px, transparent 3px);
+  --sq-img-size: auto, auto, 36px 36px;
 }
 
 /* User preferences (board size & coach text scale) */

@@ -14,11 +14,12 @@ import {
   updateProfile,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261229-prismglass1';
-import { Sound } from '../core/sound.js?v=20261229-prismglass1';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261229-prismglass1';
-import { showToast } from '../components/modals.js?v=20261229-prismglass1';
+} from '../core/storage.js?v=20261229-landing2';
+import { Sound } from '../core/sound.js?v=20261229-landing2';
+import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-landing2';
+import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js?v=20261229-landing2';
+import { BOARD_THEMES } from '../data/board-themes.js?v=20261229-landing2';
+import { showToast } from '../components/modals.js?v=20261229-landing2';
 
 const STYLE_ID = 'or-view-settings-css';
 
@@ -31,31 +32,6 @@ const ACCENTS = [
   { id: 'rose', label: 'Rose', color: '#be123c' },
 ];
 
-// Swatch squares approximate each board theme (the real square colours live
-// in tokens.css under [data-board-theme="..."]).
-const BOARD_THEMES = [
-  { id: 'default', label: 'Club', light: '#ece3cb', dark: '#5c7355' },
-  { id: 'brown', label: 'Brown', light: '#efd9b5', dark: '#a97c50' },
-  { id: 'green', label: 'Green', light: '#e9ecd8', dark: '#4f7a52' },
-  { id: 'blue', label: 'Blue', light: '#e2e8e4', dark: '#5b7a94' },
-  { id: 'dark-blue', label: 'Dark blue', light: '#e6e4d2', dark: '#3f5c78' },
-  { id: 'grey', label: 'Grey', light: '#e8e8e8', dark: '#8a8f98' },
-  { id: 'purple', label: 'Purple', light: '#e9e2f2', dark: '#7a5fa8' },
-  { id: 'coral', label: 'Coral', light: '#f7e3d3', dark: '#d97b5f' },
-  { id: 'teal', label: 'Teal', light: '#dceeed', dark: '#3f7d7a' },
-  { id: 'walnut', label: 'Walnut', light: '#e8d3ae', dark: '#7a5230' },
-  { id: 'ice', label: 'Ice', light: '#eef4f8', dark: '#9fc3d9' },
-  { id: 'rose', label: 'Rose', light: '#f6e3e0', dark: '#b76e79' },
-];
-
-const PIECE_SETS = [
-  { id: 'lichess', label: 'Classic' },
-  { id: 'staunty', label: 'Walnut' },
-  { id: 'ivory', label: 'Ivory' },
-  { id: 'slate', label: 'Slate' },
-  { id: 'forest', label: 'Forest' },
-  { id: 'crimson', label: 'Crimson' },
-];
 
 const RATING_BANDS = [
   { id: 'under-800', label: 'Under 800 — just starting' },
@@ -103,7 +79,7 @@ function ensureStyles() {
       border-color: var(--accent); }
 
     .set-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr)); gap: 10px; }
-    .set-piece-swatches { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); }
+    .set-piece-swatches { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
     .set-swatch { min-height: 64px; min-width: 0; box-sizing: border-box; padding: 10px; font: inherit; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; gap: 10px; text-align: left;
       background: var(--surface-2); color: var(--fg);
@@ -116,8 +92,14 @@ function ensureStyles() {
     .set-board-grid { width: 40px; height: 40px; flex: 0 0 40px; display: grid;
       grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
       border: 2px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-    .set-piece-preview { display: inline-flex; gap: 2px; flex: 0 0 auto; }
-    .set-piece-preview svg { width: 30px; height: 30px; display: block; }
+    .set-board-swatches { grid-template-columns: repeat(auto-fill, minmax(min(108px, 100%), 1fr)); }
+    .set-swatch-stack { flex-direction: column; align-items: stretch; text-align: center; gap: 8px; }
+    .set-board-preview { display: block; width: 64px; height: 64px; margin: 0 auto; }
+    .set-board-preview .mini-board { width: 64px; height: 64px; border: 1px solid var(--border-strong); }
+    .set-piece-preview { display: inline-flex; gap: 2px; flex: 0 0 auto; margin: 0 auto;
+      padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: linear-gradient(90deg, var(--sq-light) 0 50%, var(--sq-dark) 50% 100%); }
+    .set-piece-preview svg { width: 34px; height: 34px; display: block; }
     .set-swatch-label { min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
 
     .set-board-layout { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
@@ -282,15 +264,14 @@ export function renderSettings(containerEl) {
           </div>
         </div>
 
-        <span class="set-group-label" id="set-lbl-board-theme">Board colours</span>
-        <div class="set-swatches" role="group" aria-labelledby="set-lbl-board-theme">
+        <span class="set-group-label" id="set-lbl-board-theme">Board theme</span>
+        <div class="set-swatches set-board-swatches" role="group" aria-labelledby="set-lbl-board-theme">
           ${BOARD_THEMES.map(
             (t) => `
-            <button type="button" class="set-swatch" data-set-key="boardTheme" data-set-val="${t.id}"
+            <button type="button" class="set-swatch set-swatch-stack" data-set-key="boardTheme" data-set-val="${t.id}"
               data-focus-key="boardTheme-${t.id}" aria-pressed="${boardTheme === t.id}">
-              <span class="set-board-grid" aria-hidden="true">
-                <span style="background:${t.light}"></span><span style="background:${t.dark}"></span>
-                <span style="background:${t.dark}"></span><span style="background:${t.light}"></span>
+              <span class="set-board-preview" aria-hidden="true">
+                ${renderMiniBoardHtml('8/8/3q4/4P3/8/8/8/8', 'w', t.id, pieceSet)}
               </span>
               <span class="set-swatch-label">${t.label}</span>
             </button>`
@@ -301,10 +282,10 @@ export function renderSettings(containerEl) {
         <div class="set-swatches set-piece-swatches" role="group" aria-labelledby="set-lbl-piece-set">
           ${PIECE_SETS.map(
             (ps) => `
-            <button type="button" class="set-swatch" data-set-key="pieceSet" data-set-val="${ps.id}"
+            <button type="button" class="set-swatch set-swatch-stack" data-set-key="pieceSet" data-set-val="${ps.id}"
               data-focus-key="pieceSet-${ps.id}" aria-pressed="${pieceSet === ps.id}">
               <span class="set-piece-preview" aria-hidden="true">
-                ${getPieceSvgMarkup('w', 'n', ps.id)}${getPieceSvgMarkup('w', 'q', ps.id)}
+                ${getPieceSvgMarkup('w', 'n', ps.id)}${getPieceSvgMarkup('b', 'q', ps.id)}
               </span>
               <span class="set-swatch-label">${ps.label}</span>
             </button>`

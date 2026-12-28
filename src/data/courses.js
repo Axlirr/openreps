@@ -3,10 +3,10 @@
  * Supports transpositions (Chessbook/ChessTempo superpower!) and Search by Position!
  */
 
-import { Chess, START_FEN } from '../core/chess.js?v=20261229-prismglass1';
-import { WHITE_COURSES } from './courses-white.js?v=20261229-prismglass1';
-import { BLACK_COURSES } from './courses-black.js?v=20261229-prismglass1';
-import { getState } from '../core/storage.js?v=20261229-prismglass1';
+import { Chess, START_FEN } from '../core/chess.js?v=20261229-landing2';
+import { WHITE_COURSES } from './courses-white.js?v=20261229-landing2';
+import { BLACK_COURSES } from './courses-black.js?v=20261229-landing2';
+import { getState } from '../core/storage.js?v=20261229-landing2';
 
 export const BUILTIN_COURSES = [...WHITE_COURSES, ...BLACK_COURSES];
 

@@ -7,8 +7,8 @@
  * no icon-only buttons, no rating/streak/profile utilities in the bar.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261229-prismglass1';
-import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261229-prismglass1';
+import { getAllCourses } from '../data/courses.js?v=20261229-landing2';
+import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261229-landing2';
 
 const MORE_ROUTES = new Set([
   'more',
@@ -21,6 +21,7 @@ const MORE_ROUTES = new Set([
   'leaderboards',
   'insights',
   'games',
+  'player',
   'report',
   'blunder-puzzles',
   'settings',
@@ -84,10 +85,10 @@ export function renderNavbar(containerEl, activeRoute) {
   containerEl.innerHTML = `
     <nav class="navbar" aria-label="Main">
       <div class="navbar-inner">
-        <span class="nav-brand" aria-hidden="true">
-          <span class="nav-brand-logo">${LOGO_SVG}</span>
-          <span class="nav-brand-wordmark">Open<span>Reps</span></span>
-        </span>
+        <a class="nav-brand" href="#/" aria-label="OpenReps home">
+          <span class="nav-brand-logo" aria-hidden="true">${LOGO_SVG}</span>
+          <span class="nav-brand-wordmark" aria-hidden="true">Open<span>Reps</span></span>
+        </a>
         <div class="nav-links">
           ${NAV_ITEMS.map((item) => {
             const active = item.match(segments);
@@ -102,6 +103,7 @@ export function renderNavbar(containerEl, activeRoute) {
               </a>`;
           }).join('')}
         </div>
+        <a class="nav-start-pill" href="#/learn">Start learning</a>
       </div>
     </nav>
     ${getSettings().zenMode ? '<button type="button" class="zen-exit-btn" id="zen-exit-btn">Exit focus mode</button>' : ''}

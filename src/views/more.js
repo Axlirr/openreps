@@ -10,10 +10,10 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js?v=20261229-prismglass1';
-import { openProfileModal } from '../components/modals.js?v=20261229-prismglass1';
-import { savedGamesCounts } from '../core/games-store.js?v=20261229-prismglass1';
-import { blunderPuzzleCounts } from '../core/blunder-puzzles.js?v=20261229-prismglass1';
+} from '../core/storage.js?v=20261229-landing2';
+import { openProfileModal } from '../components/modals.js?v=20261229-landing2';
+import { savedGamesCounts } from '../core/games-store.js?v=20261229-landing2';
+import { blunderPuzzleCounts } from '../core/blunder-puzzles.js?v=20261229-landing2';
 
 const STYLE_ID = 'or-view-more-css';
 
@@ -38,7 +38,17 @@ function buildRows() {
     : puzzleCounts.total > 0
       ? `${puzzleCounts.total} puzzle${puzzleCounts.total === 1 ? '' : 's'} from your own mistakes. None due right now.`
       : 'Find the best move in positions where you blundered. Review games to build the queue.';
+  const profile = getState().profile || {};
+  const playerLine = profile.lastPlayerUser
+    ? `Rating, last 7 days and recent games for ${profile.lastPlayerUser}.`
+    : 'Load your games on Home to see your rating and recent games here.';
   return [
+    {
+      href: '#/player',
+      glyph: '♚',
+      title: 'Player stats',
+      line: playerLine,
+    },
     {
       href: '#/games',
       glyph: '♟',

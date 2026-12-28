@@ -10,10 +10,10 @@
  * Colours are design tokens only, so the page follows theme and accent.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261229-prismglass1';
-import { ENDGAMES } from '../data/endgames.js?v=20261229-prismglass1';
-import { PERSONAL_BESTS } from '../data/leaderboards.js?v=20261229-prismglass1';
-import { getRetrievability } from '../core/fsrs.js?v=20261229-prismglass1';
+import { getAllCourses } from '../data/courses.js?v=20261229-landing2';
+import { ENDGAMES } from '../data/endgames.js?v=20261229-landing2';
+import { PERSONAL_BESTS } from '../data/leaderboards.js?v=20261229-landing2';
+import { getRetrievability } from '../core/fsrs.js?v=20261229-landing2';
 import {
   getState,
   getCourseStats,
@@ -21,9 +21,9 @@ import {
   getLastActiveCourseId,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261229-prismglass1';
-import { navigate } from '../core/router.js?v=20261229-prismglass1';
-import { showToast } from '../components/modals.js?v=20261229-prismglass1';
+} from '../core/storage.js?v=20261229-landing2';
+import { navigate } from '../core/router.js?v=20261229-landing2';
+import { showToast } from '../components/modals.js?v=20261229-landing2';
 
 const STYLE_ID = 'or-view-progress-css';
 

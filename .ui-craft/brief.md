@@ -138,3 +138,40 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   backdrop-filter (containing-block trap for fixed bottom nav),
   opaque fallbacks for no-backdrop-filter, reduced-transparency
   and forced-colors. Cache-bust `20261229-prismglass1`.
+
+- **2026-12-29** — Landing hero + player stats at Ono's request
+  (ChessRank screenshot anatomy, rebuilt originally — no copied text,
+  assets, photos or logos; platform marks are generic chess glyphs).
+  This supersedes the "No marketing landing page" out-of-scope line
+  above and the ≤7 first-viewport action count for the hero only:
+  Home now opens with a serif headline, a monochrome ring of frosted
+  board tiles, and a glass load card (chess.com | lichess.org toggle,
+  username + Load importing the latest 50 games via the Phase 2
+  importer, PGN expand row, two sample-player chips that only fill
+  the form). Load routes to `#/player`: huge username, platform +
+  time-class rating with change computed across the loaded games
+  (period labelled, omitted when data is thin), last-7-days card with
+  real daily bars + puzzles due, recent games with platform filters
+  and paste-PGN. Existing Home content (continue strip, playable
+  board, opening cards) sits below the hero; Learn is unchanged.
+  Top pill is "Start learning" (no fake sign-up/accounts). Serif
+  display is Instrument Serif; Inter stays the UI font. Glass tune:
+  bottom nav more opaque (frosted 0.86 dark / 0.84 light), cards a
+  touch clearer (regular 0.44 / 0.48), contrast re-checked
+  composited. Every other rule still binds: four-destination nav,
+  ≥48px plain-verb labelled targets, visibility floor in every
+  state, honest numbers only, board geometry/markers untouched.
+  Cache-bust `20261229-landing2` (single bump covering landing, player stats, piece styles and board themes).
+- **2026-12-29** — Custom piece styles + textured board themes at
+  Ono's request ("different pieces style not colors... custom make
+  the assets"): six original SVG piece design languages (Bauhaus,
+  Crystal, Origami, Pixel, Chunky, Circuit) alongside Classic and
+  the five colour variants (legacy ids unchanged), and eight
+  textured board themes (Walnut grain, Marble, Slate stone,
+  Parchment, Bamboo, Frost, Galaxy, Circuit) as original CSS/SVG
+  patterns with no external images, alongside the twelve flat
+  themes. Light squares stay light and dark squares mid/dark so
+  pieces, coordinates, legal dots and capture rings keep contrast
+  on every theme; pickers show real mini-board previews with pieces
+  and both armies for piece styles; captured-piece icons follow the
+  selected style. Same cache-bust `20261229-landing2`.

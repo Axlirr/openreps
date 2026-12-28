@@ -9,12 +9,12 @@
  * page follows light/dark theme and accent.
  */
 
-import { listSavedGames, savedGamesCounts } from '../core/games-store.js?v=20261229-prismglass1';
+import { listSavedGames, savedGamesCounts } from '../core/games-store.js?v=20261229-landing2';
 import {
   computeReport,
   MIN_TREND_POINTS,
   MIN_OPENING_GAMES,
-} from '../core/report-stats.js?v=20261229-prismglass1';
+} from '../core/report-stats.js?v=20261229-landing2';
 
 const STYLE_ID = 'or-view-report-css';
 const PERIODS = [

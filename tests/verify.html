@@ -39,6 +39,10 @@
       blunderPuzzleCounts, MAX_BLUNDER_PUZZLES,
     } from '../src/core/blunder-puzzles.js';
     import { Rating as FsrsRating } from '../src/core/fsrs.js';
+    import {
+      timeClassSummaries, lastSevenDays, recentPlayerGames,
+      shortTimeControl, relativeTime, playerOutcome,
+    } from '../src/core/player-stats.js';
 
     const logEl = document.getElementById('log');
     const summaryEl = document.getElementById('summary');
@@ -383,6 +387,49 @@
       assert(MAX_BLUNDER_PUZZLES === 500, 'Puzzle queue cap is 500');
       setPuzzlesStorageForTests(null);
       resetPuzzlesCacheForTests();
+    }
+
+    // 10. Player stats (landing Load -> #/player): honest figures only
+    {
+      const now = new Date(); now.setHours(12, 0, 0, 0);
+      const day = 86400000;
+      const mk = (over) => ({
+        source: 'chesscom', white: 'Hero', black: 'Foe', whiteRating: 400,
+        blackRating: 410, result: '1-0', userColor: 'w', username: 'hero',
+        dateTs: now.getTime(), timeClass: 'rapid', timeControl: 'Rapid 10+0',
+        pgn: '1. e4 e5', ...over,
+      });
+      const games = [
+        mk({ dateTs: now.getTime() - 20 * day, whiteRating: 300 }),
+        mk({ dateTs: now.getTime() - 2 * day, whiteRating: 380, result: '0-1' }),
+        mk({ dateTs: now.getTime() - 3600000, whiteRating: 444 }),
+        mk({ timeClass: 'blitz', timeControl: 'Blitz 3+0', whiteRating: 500 }),
+        mk({ source: 'lichess', whiteRating: 1500 }),
+        mk({ white: 'SomeoneElse', username: 'someoneelse', userColor: 'w' }),
+      ];
+      const sums = timeClassSummaries(games, 'Hero', 'chesscom');
+      assert(sums[0].timeClass === 'rapid' && sums[0].games === 3,
+        'Player stats picks most-played time class first');
+      assert(sums[0].latestRating === 444 && sums[0].change === 144,
+        `Rating change across loaded games is honest (got ${sums[0].change})`);
+      const blitz = sums.find((x) => x.timeClass === 'blitz');
+      assert(blitz.latestRating === 500 && blitz.change === null,
+        'Single rated game omits the change figure instead of inventing one');
+      const week = lastSevenDays(games, 'hero', 'chesscom', now.getTime());
+      assert(week.total === 3 && week.wins === 2 && week.losses === 1 && week.draws === 0,
+        `Last 7 days counts W/L/D from real dates (got ${week.total}/${week.wins}/${week.losses})`);
+      assert(week.daily.length === 7 && week.daily[6].count === 2 && week.daily[4].count === 1,
+        'Daily activity bars land on the right days');
+      const recent = recentPlayerGames(games, 'hero', 'lichess', 6);
+      assert(recent.length === 1 && recent[0].source === 'lichess',
+        'Recent games platform filter works');
+      assert(playerOutcome(mk({ userColor: 'b', white: 'Foe', black: 'Hero', result: '0-1' }), 'hero') === 'win',
+        'Outcome is from the named player side');
+      assert(shortTimeControl({ timeControl: '600', timeClass: 'rapid' }) === '10 min'
+        && shortTimeControl({ timeControl: 'Blitz 3+2', timeClass: 'blitz' }) === '3+2 min',
+        'Short time-control labels');
+      assert(relativeTime(now.getTime() - 3600000, now.getTime()) === '1h ago',
+        'Relative time label');
     }
 
     window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };

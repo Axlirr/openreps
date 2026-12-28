@@ -13,35 +13,12 @@ import {
   resetCourseProgress,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261229-prismglass1';
-import { getDepthCounts } from '../data/courses.js?v=20261229-prismglass1';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261229-prismglass1';
+} from '../core/storage.js?v=20261229-landing2';
+import { getDepthCounts } from '../data/courses.js?v=20261229-landing2';
+import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js?v=20261229-landing2';
+import { BOARD_THEMES } from '../data/board-themes.js?v=20261229-landing2';
+import { renderMiniBoardHtml } from './chessboard.js?v=20261229-landing2';
 
-// Swatch squares approximate each board theme (real square colours live in
-// tokens.css); these literals are swatch data, not UI colours.
-const BOARD_THEMES = [
-  { id: 'default', label: 'Club', light: '#ece3cb', dark: '#5c7355' },
-  { id: 'brown', label: 'Brown', light: '#efd9b5', dark: '#a97c50' },
-  { id: 'green', label: 'Green', light: '#e9ecd8', dark: '#4f7a52' },
-  { id: 'blue', label: 'Blue', light: '#e2e8e4', dark: '#5b7a94' },
-  { id: 'dark-blue', label: 'Dark blue', light: '#e6e4d2', dark: '#3f5c78' },
-  { id: 'grey', label: 'Grey', light: '#e8e8e8', dark: '#8a8f98' },
-  { id: 'purple', label: 'Purple', light: '#e9e2f2', dark: '#7a5fa8' },
-  { id: 'coral', label: 'Coral', light: '#f7e3d3', dark: '#d97b5f' },
-  { id: 'teal', label: 'Teal', light: '#dceeed', dark: '#3f7d7a' },
-  { id: 'walnut', label: 'Walnut', light: '#e8d3ae', dark: '#7a5230' },
-  { id: 'ice', label: 'Ice', light: '#eef4f8', dark: '#9fc3d9' },
-  { id: 'rose', label: 'Rose', light: '#f6e3e0', dark: '#b76e79' },
-];
-
-const PIECE_SETS = [
-  { id: 'lichess', label: 'Classic' },
-  { id: 'staunty', label: 'Walnut' },
-  { id: 'ivory', label: 'Ivory' },
-  { id: 'slate', label: 'Slate' },
-  { id: 'forest', label: 'Forest' },
-  { id: 'crimson', label: 'Crimson' },
-];
 
 const ACCENTS = [
   { id: 'blue', label: 'Cobalt' },
@@ -391,11 +368,8 @@ export function openSettingsModal({
                   ${BOARD_THEMES.map(
                     (t) => `
                     <button type="button" class="theme-swatch ${(s.boardTheme || 'default') === t.id ? 'active' : ''}" data-theme="${t.id}">
-                      <span class="theme-swatch-grid">
-                        <span style="background:${t.light}"></span>
-                        <span style="background:${t.dark}"></span>
-                        <span style="background:${t.dark}"></span>
-                        <span style="background:${t.light}"></span>
+                      <span class="theme-swatch-board" aria-hidden="true">
+                        ${renderMiniBoardHtml('8/8/3q4/4P3/8/8/8/8', 'w', t.id, s.pieceSet || 'lichess')}
                       </span>
                       <span>${t.label}</span>
                     </button>
@@ -410,7 +384,8 @@ export function openSettingsModal({
                   ${PIECE_SETS.map(
                     (ps) => `
                     <button type="button" class="seg-btn ${(s.pieceSet || 'lichess') === ps.id ? 'active' : ''}" data-val="${ps.id}">
-                      <span style="width:18px;height:18px;display:inline-block;">${getPieceSvgMarkup('w', 'n', ps.id)}</span>
+                      <span style="width:22px;height:22px;display:inline-block;">${getPieceSvgMarkup('w', 'n', ps.id)}</span>
+                      <span style="width:22px;height:22px;display:inline-block;">${getPieceSvgMarkup('b', 'q', ps.id)}</span>
                       <span>${ps.label}</span>
                     </button>
                   `

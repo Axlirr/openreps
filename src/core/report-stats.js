@@ -17,7 +17,7 @@
  *    lower = >50 below, similar = within 50.
  */
 
-import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261229-prismglass1';
+import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261229-landing2';
 
 export const MIN_TREND_POINTS = 3;
 export const MIN_OPENING_GAMES = 3;
