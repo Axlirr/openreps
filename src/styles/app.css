@@ -1,5 +1,5 @@
 /* ==========================================================================
-   OpenReps — The Club Scorebook core stylesheet
+   OpenReps — The Obsidian Prism surface system (see layer at end of file)
    ========================================================================== */
 
 *,
@@ -2298,12 +2298,12 @@ body.zen-mode .zen-exit-btn {
 
 .coach-bubble.state-correct {
   border-color: var(--emerald-border);
-  background: rgba(var(--good-rgb), 0.16);
+  background: rgba(var(--good-rgb), var(--glass-tint-alpha));
 }
 
 .coach-bubble.state-wrong {
   border-color: var(--rose-border);
-  background: rgba(var(--bad-rgb), 0.16);
+  background: rgba(var(--bad-rgb), var(--glass-tint-alpha));
 }
 
 .coach-bubble.state-hint {
@@ -3689,3 +3689,687 @@ select:disabled, input:disabled, textarea:disabled { color: var(--ink-muted); }
   .nav-links { background: var(--paper); border-top-color: var(--line-strong); }
 }
 .nav-link.active { background: var(--accent-strong); color: var(--on-accent); border-color: var(--accent-deep); }
+
+/* ==========================================================================
+   OBSIDIAN PRISM — surface layer (2026-12-29, Ono's request)
+   Original CSS recreating the look of RMvdesi/obsidian-prism (GPL-3.0;
+   no code/assets copied — see docs/design-credits.md): obsidian canvas,
+   smoked faceted panels (hairline border + top rim highlight), frosted
+   chrome, cobalt/iris accents, soft large radii, faint ambient glow,
+   clean Inter type with tight tracking. Adaptations for OpenReps rules:
+   glow stays faint and behind chrome, text contrast floor holds in both
+   themes, four labelled nav destinations and >=48px plain-verb buttons
+   are unchanged, board geometry/markers untouched.
+   This layer sits after the Club Scorebook layer and wins on purpose;
+   body-prefixed selectors also outrank per-view injected styles.
+   ========================================================================== */
+
+/* Canvas: obsidian / daylight crystal with a faint ambient wash —
+   cobalt from the top, iris from the lower corner. */
+body, .bg-base {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 520px at 50% -180px, rgba(var(--accent-strong-rgb), var(--glow-accent)), transparent 65%),
+    radial-gradient(900px 600px at 105% 110%, rgba(124, 58, 237, var(--glow-iris)), transparent 60%);
+  background-attachment: fixed;
+  font-family: var(--font-sans);
+  letter-spacing: -0.011em;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .bg-base {
+  background-image:
+    radial-gradient(1100px 520px at 50% -180px, rgba(var(--accent-strong-rgb), var(--glow-accent)), transparent 65%),
+    radial-gradient(900px 600px at 105% 110%, rgba(124, 58, 237, var(--glow-iris)), transparent 60%);
+}
+::selection { background: var(--accent-strong); color: var(--on-accent); }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
+.skip-link { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+
+/* Type: Inter everywhere, tight display tracking, mono for notation */
+h1, h2, h3, .modal-title, .nav-brand-wordmark, .course-card-title,
+.more-title, .page-intro-title, .avatar-option {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+h1 { font-weight: 800; line-height: 1.08; }
+h2 { font-weight: 700; line-height: 1.18; }
+p { color: var(--ink-soft); }
+
+/* Frosted chrome: masthead + mobile bottom nav */
+.navbar {
+  background: rgba(var(--paper-rgb), 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--rim-soft);
+}
+.nav-brand-logo {
+  border: 1px solid var(--border-strong); border-radius: 12px;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-sm), var(--rim);
+}
+.nav-brand-wordmark { font-weight: 800; }
+.nav-brand-wordmark span { color: var(--accent); }
+.nav-oss-pill {
+  color: var(--accent); background: var(--accent-soft);
+  border: 1px solid var(--accent-border); border-radius: var(--radius-pill);
+  padding: 2px 8px;
+}
+.nav-links { background: rgba(var(--ink-rgb), 0.04); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); padding: 3px; }
+.nav-link { border-radius: var(--radius-pill); border: 1px solid transparent; font-weight: 600; color: var(--ink-muted); }
+.nav-link:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.07); border-color: transparent; }
+.nav-link.active {
+  color: var(--on-accent); background: var(--accent-strong); border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: var(--rim), 0 6px 18px rgba(var(--accent-strong-rgb), 0.38);
+}
+.nav-bracket-select, .nav-due-pill, .nav-streak-pill, .nav-profile-btn, .nav-icon-btn {
+  background: rgba(var(--paper-raised-rgb), 0.8); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+  box-shadow: var(--rim-soft);
+}
+.nav-due-pill:hover, .nav-streak-pill:hover, .nav-profile-btn:hover, .nav-icon-btn:hover {
+  background: var(--paper-sunk); color: var(--ink);
+}
+.nav-due-pill.has-due { background: var(--bad-strong); color: var(--on-solid); border-color: rgba(var(--bad-rgb), 0.55); }
+.nav-due-count { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); border-radius: var(--radius-pill); }
+.nav-due-pill.has-due .nav-due-count { background: var(--on-solid); color: var(--bad-strong); border-color: transparent; }
+.nav-icon-btn.active, .nav-streak-pill.active { background: var(--amber-bg); color: var(--warn); border-color: var(--amber-border); }
+.nav-profile-avatar {
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill); color: var(--accent); font-weight: 700;
+}
+.zen-exit-btn {
+  background: rgba(var(--paper-raised-rgb), 0.85); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-md), var(--rim-soft);
+}
+.trainer-progress-track { height: 4px; background: rgba(var(--ink-rgb), 0.08); border-bottom: none; }
+.trainer-progress-fill { background: var(--accent-strong); box-shadow: 0 0 12px rgba(var(--accent-strong-rgb), 0.55); }
+
+/* Buttons: rounded-rect primaries with a soft accent glow, quiet
+   hairline secondaries. Labels and tap sizes unchanged. */
+.btn {
+  border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+  background: var(--paper-raised); color: var(--ink); font-weight: 600;
+  box-shadow: var(--shadow-sm), var(--rim-soft);
+}
+.btn:hover:not(:disabled) { background: var(--paper-sunk); border-color: var(--border-strong); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--rim-soft); }
+.btn-primary, .btn-emerald, .btn-blue, .btn-rose, .btn-cyan { border-radius: var(--radius-md); color: var(--on-solid); }
+.btn-primary {
+  background: var(--accent-strong); color: var(--on-accent);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: var(--rim), 0 8px 24px rgba(var(--accent-strong-rgb), 0.38);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-strong-hover); color: var(--on-accent);
+  box-shadow: var(--rim), 0 10px 30px rgba(var(--accent-strong-rgb), 0.48);
+}
+.btn-emerald { background: var(--good-strong); border-color: rgba(var(--good-rgb), 0.5); box-shadow: var(--rim), 0 8px 24px rgba(var(--good-strong-rgb), 0.35); }
+.btn-emerald:hover:not(:disabled) { background: var(--good-strong-hover); color: var(--on-solid); }
+.btn-blue { background: var(--info-strong); border-color: rgba(var(--info-rgb), 0.5); box-shadow: var(--rim), 0 8px 24px rgba(var(--info-strong-rgb), 0.35); }
+.btn-blue:hover:not(:disabled) { background: var(--info-strong-hover); color: var(--on-solid); }
+.btn-amber { background: var(--amber-bg); color: var(--warn); border-color: var(--amber-border); border-radius: var(--radius-md); }
+.btn-amber:hover:not(:disabled) { background: var(--warn-bg-hover); }
+.btn-rose { background: var(--bad-strong); border-color: rgba(var(--bad-rgb), 0.5); box-shadow: var(--rim), 0 8px 24px rgba(var(--bad-strong-rgb), 0.35); }
+.btn-rose:hover:not(:disabled) { background: var(--bad-strong-hover); color: var(--on-solid); }
+.btn-cyan { background: var(--cyan-strong); border-color: rgba(var(--cyan-rgb), 0.5); box-shadow: var(--rim), 0 8px 24px rgba(var(--cyan-strong-rgb), 0.35); }
+.btn-soft, .btn-ghost { background: transparent; color: var(--ink-muted); border-color: var(--border); box-shadow: none; }
+.btn-soft:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); color: var(--ink); }
+button:disabled { color: var(--ink-muted); background: var(--paper-sunk); border-color: var(--border); box-shadow: none; }
+
+/* Smoked faceted panels: hairline border, top rim, soft elevation.
+   body prefix outranks per-view injected card styles. */
+body .card, body .course-card, body .depth-card, body .rating-band-card,
+body .stat-tile, body .coach-bubble, body .command-strip, body .home-hero,
+body .portability-box, body .set-card, body .gm-card, body .rp-card,
+body .an-card, body .gd-card, body .pg-card, body .bp-card, body .cc-card,
+body .tr-hud-card, body .tr-summary-card, body .or-why-card,
+body .settings-section, body .tree-node {
+  background: var(--paper-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm), var(--rim);
+}
+body .card-interactive:hover, body .course-card:hover, body .more-row:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md), var(--rim);
+}
+body .more-row {
+  background: var(--paper-raised); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm), var(--rim);
+}
+.or-home .or-cmd-card:first-child {
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-md), var(--rim), 0 10px 30px rgba(var(--accent-strong-rgb), 0.22);
+}
+.or-home .or-pos-toggle {
+  background: var(--paper-raised) !important; color: var(--ink) !important;
+  border: 1px solid var(--border-strong) !important; border-radius: var(--radius-md);
+  box-shadow: var(--rim-soft);
+}
+.or-home .or-pos-toggle:hover { background: var(--paper-sunk) !important; }
+
+/* Chips, badges, pills: tinted hairline capsules */
+.badge, .pill {
+  font-family: var(--font-sans); font-size: .74rem; font-weight: 600;
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  padding: 3px 10px; text-transform: none; letter-spacing: 0;
+  background: var(--paper-sunk); color: var(--ink-soft);
+}
+.badge-violet { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+.badge-emerald { color: var(--good); background: var(--emerald-bg); border-color: var(--emerald-border); }
+.badge-blue, .badge-cyan { color: var(--info); background: var(--blue-bg); border-color: var(--blue-border); }
+.badge-amber { color: var(--warn); background: var(--amber-bg); border-color: var(--amber-border); }
+.badge-rose { color: var(--bad); background: var(--rose-bg); border-color: var(--rose-border); }
+.progress-bar { background: rgba(var(--ink-rgb), 0.09); border: none; border-radius: var(--radius-pill); height: 8px; }
+.progress-fill { background: var(--accent-strong); border-radius: var(--radius-pill); }
+.stat-tile-value, .elo-num { font-family: var(--font-mono); color: var(--ink); }
+.stat-tile-label { color: var(--ink-muted); text-transform: uppercase; letter-spacing: .08em; font-size: .7rem; font-weight: 600; }
+
+/* Forms: sunk wells, accent focus ring */
+.input, .select, .textarea, input[type="text"], input[type="search"], input[type="number"],
+input[type="email"], input[type="url"], select, textarea {
+  background: var(--input-bg); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  box-shadow: var(--rim-soft);
+}
+.input:focus, .select:focus, .textarea:focus, input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-strong-rgb), 0.32);
+}
+::placeholder { color: var(--ink-muted); opacity: 1; }
+.form-label, .setting-label { font-weight: 600; color: var(--ink); }
+.setting-hint, .form-hint { color: var(--ink-muted); }
+.filter-tabs, .segmented {
+  background: var(--paper-sunk); border: 1px solid var(--border);
+  border-radius: 14px; padding: 3px;
+}
+.filter-tab, .seg-btn { border-radius: 11px; font-weight: 600; color: var(--ink-muted); }
+.filter-tab:hover, .seg-btn:hover { color: var(--ink); }
+.filter-tab.active, .seg-btn.active {
+  background: var(--accent-strong); color: var(--on-accent);
+  box-shadow: var(--rim), 0 4px 14px rgba(var(--accent-strong-rgb), 0.35);
+}
+.toggle-track { background: var(--paper-deep); border: 1px solid var(--border-strong); }
+.toggle-switch input:checked + .toggle-track {
+  background: var(--accent-strong); border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 4px 14px rgba(var(--accent-strong-rgb), 0.35);
+}
+
+/* Board: smoked frame, soft deep shadow; geometry/markers untouched */
+.chessboard-frame {
+  background: var(--paper-raised); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); padding: 0;
+  box-shadow: var(--shadow-board), var(--rim);
+  overflow: hidden;
+}
+.chessboard { border-radius: 0; overflow: hidden; }
+.cb-coord { font-family: var(--font-mono); font-weight: 700; }
+.mini-board { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.eval-bar { background: var(--eval-black); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); overflow: hidden; }
+.eval-bar-fill { background: var(--eval-white); }
+.move-chip, .move-tape { font-family: var(--font-mono); }
+.player-strip, .board-toolbar { color: var(--ink); }
+.captured-pieces { color: var(--ink-muted); }
+
+/* Tables & lists: quiet hairline rows, emerald-rail hover */
+.explorer-table th, .leaderboard-table th {
+  font-family: var(--font-sans); font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--ink-muted); font-weight: 600;
+  border-bottom: 1px solid var(--border-strong); padding: 8px;
+}
+.explorer-table td, .leaderboard-table td {
+  border-bottom: 1px solid var(--border-subtle); padding: 10px 8px; color: var(--ink-soft);
+}
+.explorer-row:hover, .line-row:hover, .review-game-row:hover { background: rgba(var(--ink-rgb), 0.04); }
+.wdl-white { background: var(--eval-white); color: var(--eval-black); border: 1px solid var(--border-strong); }
+.wdl-draw { background: var(--eval-draw); color: var(--on-solid); }
+.wdl-black { background: var(--eval-black); color: var(--eval-white); }
+.heatmap-cell, .lb-heat-cell { border-radius: 4px !important; border: 1px solid var(--border-subtle); }
+.heatmap-l0 { background: var(--paper-sunk); } .heatmap-l1 { background: var(--heat-1); }
+.heatmap-l2 { background: var(--heat-2); } .heatmap-l3 { background: var(--heat-3); } .heatmap-l4 { background: var(--good-strong); }
+body .tree-node:hover { border-color: var(--accent-border); }
+
+/* Modals, toasts, pickers: frosted backdrop, large soft panels */
+.modal-backdrop {
+  background: rgba(5, 5, 8, 0.55);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+}
+.modal-panel {
+  background: var(--paper-raised); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl); box-shadow: var(--shadow-lg), var(--rim);
+  color: var(--ink);
+}
+.modal-header { border-bottom: 1px solid var(--border); background: transparent; }
+.modal-title { font-size: 1.35rem; font-weight: 800; }
+.modal-subtitle { color: var(--ink-muted); }
+.modal-close {
+  min-width: var(--tap); min-height: var(--tap); border: 1px solid var(--border);
+  border-radius: var(--radius-pill); background: var(--paper-sunk); color: var(--ink);
+}
+.modal-close:hover { background: var(--bad-bg); color: var(--bad); }
+.modal-footer { border-top: 1px solid var(--border); background: transparent; }
+.toast {
+  background: var(--ink-solid); color: var(--on-ink-solid); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-lg), var(--rim); font-weight: 600;
+}
+.toast-success { background: var(--good-strong); color: var(--on-solid); }
+.toast-error { background: var(--bad-strong); color: var(--on-solid); }
+.toast-warning { background: var(--amber-bg); color: var(--warn); }
+.toast-info { background: var(--info-strong); color: var(--on-solid); }
+.avatar-option {
+  background: var(--paper-raised); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); color: var(--ink); box-shadow: var(--rim-soft);
+}
+.avatar-option:hover { border-color: var(--accent-border); }
+.avatar-option.active { background: var(--accent-strong); color: var(--on-accent); border-color: rgba(var(--accent-rgb), 0.55); }
+.theme-swatch { border: 1px solid var(--border-strong); border-radius: var(--radius-md); min-height: var(--tap); box-shadow: var(--rim-soft); }
+.theme-swatch.active { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+.fsrs-btn {
+  min-height: 56px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  font-weight: 700; background: var(--paper-raised); color: var(--ink);
+  box-shadow: var(--shadow-sm), var(--rim-soft);
+}
+.guide-article { color: var(--ink-soft); line-height: 1.7; }
+.guide-article h2, .guide-article h3 { color: var(--ink); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), 0.18); border-radius: var(--radius-pill); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(var(--ink-rgb), 0.3); background-clip: padding-box; }
+
+/* Mobile: frosted bottom nav, same four labelled destinations */
+@media (max-width: 900px) {
+  .nav-links {
+    background: rgba(var(--paper-rgb), 0.78);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    border: none; border-top: 1px solid var(--border);
+    border-radius: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .nav-link { border-radius: var(--radius-md); font-weight: 700; }
+  .nav-link.active { box-shadow: var(--rim), 0 6px 18px rgba(var(--accent-strong-rgb), 0.38); }
+  .chessboard-frame { border-width: 1px; border-radius: var(--radius-md); }
+  .modal-panel { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  .tr-coach-actions, .tr-fsrs-ratings {
+    background: rgba(var(--paper-raised-rgb), 0.88);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md), var(--rim);
+  }
+}
+
+/* Prism fixes from screenshot review:
+   1. backdrop-filter on .navbar makes it the containing block for the
+      fixed mobile bottom nav, trapping it at the top — so on mobile the
+      masthead is near-solid and only the bottom bar itself is frosted.
+   2. Hero elements that still carried scorebook ink outlines. */
+@media (max-width: 900px) {
+  .navbar {
+    background: rgba(var(--paper-rgb), 0.94);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+body .or-hero-board-card {
+  background: var(--paper-raised); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-md), var(--rim);
+}
+body .or-secondary-cta {
+  background: var(--paper-raised); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm), var(--rim-soft); font-weight: 600;
+}
+body .or-secondary-cta:hover { background: var(--paper-sunk); }
+body .or-big-start {
+  border: 1px solid rgba(var(--accent-rgb), 0.55); border-radius: var(--radius-pill);
+  box-shadow: var(--rim), 0 10px 30px rgba(var(--accent-strong-rgb), 0.42);
+}
+body .or-big-start:hover { box-shadow: var(--rim), 0 12px 36px rgba(var(--accent-strong-rgb), 0.52); }
+body .or-colour-btn, body .or-side-tab {
+  border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  background: var(--paper-raised); box-shadow: var(--shadow-sm), var(--rim-soft);
+}
+body button.or-colour-btn.or-side-tab.active {
+  background: var(--accent-strong); color: var(--on-accent);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: var(--rim), 0 8px 24px rgba(var(--accent-strong-rgb), 0.38);
+}
+body .or-find > summary, body .tr-more-ways > summary {
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--paper-raised); box-shadow: var(--rim-soft);
+}
+body .or-review-banner { border: 1px solid var(--bad-border); border-radius: var(--radius-lg); }
+body .nav-due-badge { border: 1px solid rgba(var(--bad-rgb), 0.55); }
+body .or-dot { border: 1px solid var(--border-strong); }
+body .more-oss-card {
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm), var(--rim);
+}
+
+/* ==========================================================================
+   GLASS LAYER (2026-12-29, Ono's request: themesberg/glass-ui +
+   moekoelueker/open-glass-ui, blended into the Prism surface system)
+   Original CSS, no code/assets copied (glass-ui ships no licence;
+   open-glass-ui is MIT — see docs/design-credits.md). What was taken:
+   glass-ui's translucent accent-tinted cards/buttons, frosted sticky
+   nav and ambient colour blobs; open-glass-ui's three-material
+   hierarchy (clear hero / regular cards / frosted overlays), one lit
+   top edge instead of a heavy border, pill controls with a glass
+   thumb in segmented controls and switches, dark-glass-dims /
+   light-glass-lifts, and reduced-transparency + forced-colours as
+   designed states. Adaptations for OpenReps rules: primary buttons
+   and selected states stay solid accent (visibility floor), the
+   board itself stays solid (frame is glass), blur is capped and
+   dropped on small nested surfaces for phone performance, and the
+   mobile masthead stays near-solid with no backdrop-filter (it would
+   become the containing block for the fixed bottom nav).
+   ========================================================================== */
+
+/* Ambient blobs behind the glass: accent top, iris lower-right,
+   accent lower-left — the colour the frost picks up. */
+body, .bg-base,
+:root[data-theme="dark"] body, :root[data-theme="dark"] .bg-base {
+  background-image:
+    radial-gradient(1100px 520px at 50% -180px, rgba(var(--accent-strong-rgb), var(--glow-accent)), transparent 65%),
+    radial-gradient(900px 600px at 105% 110%, rgba(124, 58, 237, var(--glow-iris)), transparent 60%),
+    radial-gradient(760px 520px at -12% 88%, rgba(var(--accent-strong-rgb), calc(var(--glow-accent) * 0.65)), transparent 62%);
+}
+
+/* Regular glass: cards and panels (the default material) */
+body .card, body .course-card, body .depth-card, body .rating-band-card,
+body .coach-bubble, body .command-strip, body .home-hero,
+body .portability-box, body .set-card, body .gm-card, body .rp-card,
+body .an-card, body .gd-card, body .pg-card, body .bp-card, body .cc-card,
+body .tr-hud-card, body .tr-summary-card, body .or-why-card,
+body .settings-section, body .tree-node, body .more-row, body .more-oss-card,
+body .or-hero-board-card {
+  background: var(--glass-regular);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm), var(--glass-edge);
+}
+body .card-interactive:hover, body .course-card:hover, body .more-row:hover {
+  background: var(--glass-frosted);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md), var(--glass-edge);
+}
+/* Nested small surfaces: clear tint, no second blur (perf + clarity) */
+body .stat-tile {
+  background: var(--glass-clear);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+}
+
+/* Clear glass hero with accent tint (glass-ui's signature card) */
+.or-home .or-cmd-card:first-child, body .home-hero {
+  background: linear-gradient(135deg,
+    rgba(var(--accent-strong-rgb), var(--glass-accent-alpha)),
+    var(--glass-clear) 62%);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: 1px solid rgba(var(--accent-strong-rgb), 0.30);
+  box-shadow: var(--shadow-md), var(--glass-edge),
+    0 10px 30px rgba(var(--accent-strong-rgb), 0.20);
+}
+
+/* Frosted chrome: masthead (desktop), bottom nav, modal, toast, popover */
+.navbar {
+  background: var(--glass-frosted);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+}
+.nav-links {
+  background: var(--glass-clear);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+}
+.nav-link:hover { background: var(--glass-regular); }
+.nav-bracket-select, .nav-due-pill, .nav-streak-pill, .nav-profile-btn, .nav-icon-btn,
+.nav-brand-logo {
+  background: var(--glass-regular);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+}
+.nav-due-pill:hover, .nav-streak-pill:hover, .nav-profile-btn:hover, .nav-icon-btn:hover {
+  background: var(--glass-frosted);
+}
+.nav-due-pill.has-due { background: var(--bad-strong); }
+.modal-backdrop {
+  background: rgba(5, 5, 8, 0.45);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+.modal-panel {
+  background: var(--glass-frosted);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg), var(--glass-edge);
+}
+.modal-close { background: var(--glass-regular); border: 1px solid var(--glass-border); }
+.toast {
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg), var(--glass-edge);
+}
+body .tr-popover {
+  background: var(--glass-frosted);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg), var(--glass-edge);
+}
+.zen-exit-btn {
+  background: var(--glass-frosted);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+}
+
+/* Buttons: clear-glass secondaries, solid lit-edge primaries */
+.btn {
+  background: var(--glass-clear);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  backdrop-filter: blur(10px) saturate(1.5);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm), var(--glass-edge);
+}
+.btn:hover:not(:disabled) { background: var(--glass-regular); border-color: var(--border-strong); }
+.btn-primary, .btn-emerald, .btn-blue, .btn-rose, .btn-cyan,
+body .or-big-start, .nav-link.active, .filter-tab.active, .seg-btn.active {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 8px 24px rgba(var(--accent-strong-rgb), 0.38);
+}
+.btn-emerald { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.18), 0 8px 24px rgba(var(--good-strong-rgb), .35); }
+.btn-blue { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.18), 0 8px 24px rgba(var(--info-strong-rgb), .35); }
+.btn-rose { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.18), 0 8px 24px rgba(var(--bad-strong-rgb), .35); }
+.btn-cyan { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.18), 0 8px 24px rgba(var(--cyan-strong-rgb), .35); }
+.btn-amber {
+  background: rgba(var(--warn-rgb), var(--glass-tint-alpha));
+  border: 1px solid rgba(var(--warn-rgb), 0.45);
+}
+.btn-soft, .btn-ghost { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.btn-soft:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background: var(--glass-clear); }
+button:disabled {
+  color: var(--ink-muted); background: var(--glass-sunk);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-color: var(--glass-border); box-shadow: none;
+}
+body .or-secondary-cta, body .or-colour-btn, body .or-side-tab,
+body .or-find > summary, body .tr-more-ways > summary,
+.avatar-option, .fsrs-btn, .theme-swatch {
+  background: var(--glass-regular);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm), var(--glass-edge);
+}
+body .or-secondary-cta:hover { background: var(--glass-frosted); }
+body button.or-colour-btn.or-side-tab.active, .avatar-option.active {
+  background: var(--accent-strong);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.18),
+    0 8px 24px rgba(var(--accent-strong-rgb), .38);
+}
+.or-home .or-pos-toggle {
+  background: var(--glass-regular) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-edge);
+}
+.or-home .or-pos-toggle:hover { background: var(--glass-frosted) !important; }
+
+/* Chips/badges: translucent semantic tints over the glass card */
+.badge, .pill {
+  background: var(--glass-sunk);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+}
+.badge-violet { background: rgba(var(--accent-strong-rgb), var(--glass-tint-alpha)); border-color: rgba(var(--accent-strong-rgb), 0.40); }
+.badge-emerald { background: rgba(var(--good-rgb), var(--glass-tint-alpha)); border-color: rgba(var(--good-rgb), 0.45); }
+.badge-blue, .badge-cyan { background: rgba(var(--info-rgb), var(--glass-tint-alpha)); border-color: rgba(var(--info-rgb), 0.45); }
+.badge-amber { background: rgba(var(--warn-rgb), var(--glass-tint-alpha)); border-color: rgba(var(--warn-rgb), 0.45); }
+.badge-rose { background: rgba(var(--bad-rgb), var(--glass-tint-alpha)); border-color: rgba(var(--bad-rgb), 0.45); }
+.nav-oss-pill, .nav-due-count, .nav-profile-avatar {
+  background: rgba(var(--accent-strong-rgb), var(--glass-tint-alpha));
+  border: 1px solid rgba(var(--accent-strong-rgb), 0.40);
+}
+.nav-due-pill.has-due .nav-due-count { background: var(--on-solid); border-color: transparent; }
+.nav-icon-btn.active, .nav-streak-pill.active {
+  background: rgba(var(--warn-rgb), 0.18); border-color: rgba(var(--warn-rgb), 0.45);
+}
+.progress-bar { background: var(--glass-sunk); box-shadow: inset 0 1px 2px rgba(var(--shadow-rgb), 0.18); }
+
+/* Forms: sunk glass wells; segmented glass thumb; lens switch thumb */
+.input, .select, .textarea, input[type="text"], input[type="search"], input[type="number"],
+input[type="email"], input[type="url"], select, textarea {
+  background: var(--glass-sunk);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 3px rgba(var(--shadow-rgb), 0.14), var(--glass-edge);
+}
+.filter-tabs, .segmented {
+  background: var(--glass-sunk);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge);
+}
+.toggle-track {
+  background: var(--glass-sunk);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 3px rgba(var(--shadow-rgb), 0.20);
+}
+.toggle-track::after {
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), var(--ink-soft);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.toggle-switch input:checked + .toggle-track {
+  background: var(--accent-strong);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px rgba(var(--accent-strong-rgb), .35);
+}
+.toggle-switch input:checked + .toggle-track::after {
+  background: radial-gradient(circle at 35% 30%, #ffffff, rgba(255,255,255,.75) 60%), var(--on-solid);
+}
+
+/* Board frame is glass; the board itself stays solid */
+.chessboard-frame {
+  background: var(--glass-frosted);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-board), var(--glass-edge);
+}
+.mini-board { border: 1px solid var(--glass-border); }
+
+/* Mobile: frosted bottom nav; masthead near-solid, NO backdrop-filter
+   (containing-block trap for the fixed bottom nav). Card blur drops
+   a step for scroll performance. */
+@media (max-width: 900px) {
+  .navbar {
+    background: rgba(var(--paper-rgb), 0.94);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .nav-links {
+    background: var(--glass-frosted);
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    backdrop-filter: var(--glass-blur-strong);
+    border: none; border-top: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge);
+  }
+  body .card, body .course-card, body .more-row, body .settings-section,
+  body .gm-card, body .rp-card, body .an-card, body .bp-card {
+    -webkit-backdrop-filter: blur(10px) saturate(1.5);
+    backdrop-filter: blur(10px) saturate(1.5);
+  }
+  .tr-coach-actions, .tr-fsrs-ratings {
+    background: var(--glass-frosted);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md), var(--glass-edge);
+  }
+}
+
+/* No backdrop-filter support: near-opaque surfaces, same hierarchy */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-clear: rgba(255, 255, 255, 0.88);
+    --glass-regular: rgba(255, 255, 255, 0.94);
+    --glass-frosted: rgba(255, 255, 255, 0.98);
+    --glass-sunk: rgba(230, 237, 247, 0.95);
+  }
+  :root[data-theme="dark"] {
+    --glass-clear: rgba(24, 24, 32, 0.90);
+    --glass-regular: rgba(24, 24, 32, 0.95);
+    --glass-frosted: rgba(24, 24, 32, 0.98);
+    --glass-sunk: rgba(11, 11, 15, 0.92);
+  }
+}
+
+/* Reduced transparency: opaque surfaces, equivalent hierarchy */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-clear: #f7fafd;
+    --glass-regular: #ffffff;
+    --glass-frosted: #ffffff;
+    --glass-sunk: #e6edf7;
+  }
+  :root[data-theme="dark"] {
+    --glass-clear: #1b1b23;
+    --glass-regular: #14141a;
+    --glass-frosted: #14141a;
+    --glass-sunk: #0b0b0f;
+  }
+  body, .bg-base { background-image: none; }
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Forced colours: hand rendering to the system palette */
+@media (forced-colors: active) {
+  body, .bg-base { background-image: none; }
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .btn, .card, .course-card, .more-row, .modal-panel, .nav-links,
+  .input, .select, .textarea, .badge, .pill {
+    border: 1px solid CanvasText;
+  }
+}

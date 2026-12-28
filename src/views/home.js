@@ -4,7 +4,7 @@
  * 2-Column Interactive Course Catalog, Platform Highlights, Opening Chip Cloud, FAQ & Footer.
  */
 
-import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261228-chessrank4';
+import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
 import {
   getState,
   getSettings,
@@ -14,16 +14,16 @@ import {
   getCourseStats,
   getTotalDueCount,
   getLastActiveCourseId,
-} from '../core/storage.js?v=20261228-chessrank4';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
+} from '../core/storage.js?v=20261229-prismglass1';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
 import {
   getAllCourses,
   getCourseBySlug,
   searchCoursesByPosition,
-} from '../data/courses.js?v=20261228-chessrank4';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
-import { showToast } from '../components/modals.js?v=20261228-chessrank4';
+} from '../data/courses.js?v=20261229-prismglass1';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
+import { showToast } from '../components/modals.js?v=20261229-prismglass1';
 
 const HUB_STYLE_ID = 'openreps-home-hub-styles';
 
@@ -56,7 +56,7 @@ function ensureHubStyles() {
       margin: 0 auto;
       padding: 26px 24px 64px;
       color: var(--fg);
-      font-family: var(--font-sans, 'Archivo', system-ui, -apple-system, sans-serif);
+      font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     }
 
     /* Hero */

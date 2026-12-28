@@ -10,10 +10,10 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js?v=20261228-chessrank4';
-import { openProfileModal } from '../components/modals.js?v=20261228-chessrank4';
-import { savedGamesCounts } from '../core/games-store.js?v=20261228-chessrank4';
-import { blunderPuzzleCounts } from '../core/blunder-puzzles.js?v=20261228-chessrank4';
+} from '../core/storage.js?v=20261229-prismglass1';
+import { openProfileModal } from '../components/modals.js?v=20261229-prismglass1';
+import { savedGamesCounts } from '../core/games-store.js?v=20261229-prismglass1';
+import { blunderPuzzleCounts } from '../core/blunder-puzzles.js?v=20261229-prismglass1';
 
 const STYLE_ID = 'or-view-more-css';
 

@@ -7,8 +7,8 @@
  * no icon-only buttons, no rating/streak/profile utilities in the bar.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261228-chessrank4';
-import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261228-chessrank4';
+import { getAllCourses } from '../data/courses.js?v=20261229-prismglass1';
+import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261229-prismglass1';
 
 const MORE_ROUTES = new Set([
   'more',

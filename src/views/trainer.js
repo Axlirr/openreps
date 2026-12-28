@@ -15,7 +15,7 @@
  *   7. Blindfold  — Pieces hidden for board visualization with Peek (2s) button & Spacebar shortcut
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank4';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
 import {
   Rating,
   CardState,
@@ -25,7 +25,7 @@ import {
   isCardDue,
   formatInterval,
   ratingFromAttempt,
-} from '../core/fsrs.js?v=20261228-chessrank4';
+} from '../core/fsrs.js?v=20261229-prismglass1';
 import {
   getSettings,
   updateSettings,
@@ -42,25 +42,25 @@ import {
   toggleLinePriority,
   getCourseStats,
   getActiveStreak,
-} from '../core/storage.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
-import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank4';
-import { navigate } from '../core/router.js?v=20261228-chessrank4';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261228-chessrank4';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank4';
-import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261228-chessrank4';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank4';
+} from '../core/storage.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+import { fireStarConfetti } from '../core/confetti.js?v=20261229-prismglass1';
+import { navigate } from '../core/router.js?v=20261229-prismglass1';
+import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-prismglass1';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-prismglass1';
+import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261229-prismglass1';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261229-prismglass1';
 import {
   getAllCourses,
   getCourseBySlug,
   getLinesForDepth,
   getDepthCounts,
   getSharedPrefixLength,
-} from '../data/courses.js?v=20261228-chessrank4';
-import { getPuzzlesForCourse } from '../data/puzzles.js?v=20261228-chessrank4';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank4';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank4';
-import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js?v=20261228-chessrank4';
+} from '../data/courses.js?v=20261229-prismglass1';
+import { getPuzzlesForCourse } from '../data/puzzles.js?v=20261229-prismglass1';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-prismglass1';
+import { Chessboard } from '../components/chessboard.js?v=20261229-prismglass1';
+import { showToast, openSettingsModal, openDepthModal } from '../components/modals.js?v=20261229-prismglass1';
 
 const MODES = [
   { id: 'learn', icon: '', label: 'Learn', short: 'Learn', desc: 'We show you each move' },
@@ -200,7 +200,7 @@ function ensureTrainerStyles() {
   max-width: 1260px;
   margin: 0 auto;
   padding: 18px 20px 40px;
-  font-family: var(--font-sans, 'Archivo', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
   color: var(--fg);
 }
 body.zen-mode .tr-view {
@@ -284,7 +284,7 @@ body.zen-mode .tr-zen-hide {
   left: 0;
   right: 0;
   text-align: center;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 10.5px;
   font-weight: 900;
   background: #fbf8f0;
@@ -343,7 +343,7 @@ body.zen-mode .tr-zen-hide {
 }
 .tr-mq-clock {
   display: none;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 15px;
   font-weight: 900;
   padding: 6px 10px;
@@ -406,7 +406,7 @@ body.zen-mode .tr-zen-hide {
 }
 .tr-mat-adv {
   margin-left: 6px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
   font-weight: 700;
   padding: 1px 6px;
@@ -510,7 +510,7 @@ body.zen-mode .tr-zen-hide {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
   border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
   color: var(--fg);
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -606,7 +606,7 @@ body.zen-mode .tr-zen-hide {
   margin-top: 1px;
 }
 .tr-pop-pgn {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 10.5px;
   color: var(--fg-muted);
   margin-top: 4px;
@@ -625,7 +625,7 @@ body.zen-mode .tr-zen-hide {
 .tr-status-dot.due { background: var(--accent-strong); box-shadow: none; }
 .tr-status-dot.mastered { background: var(--good-strong); }
 .tr-ret-pill {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 6px;
@@ -734,7 +734,7 @@ body.zen-mode .tr-zen-hide {
 
 /* Drill HUD */
 .tr-drill-streak {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 26px;
   font-weight: 900;
   color: var(--warn);
@@ -755,7 +755,7 @@ body.zen-mode .tr-zen-hide {
 
 /* Time Trial HUD */
 .tr-time-clock {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 24px;
   font-weight: 800;
   color: var(--fg);
@@ -783,7 +783,7 @@ body.zen-mode .tr-zen-hide {
 .tr-time-bar-fill.warn { background: var(--warn-strong); }
 .tr-time-bar-fill.danger { background: var(--bad-strong); }
 .tr-time-delta {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 13px;
   font-weight: 800;
   padding: 2px 7px;
@@ -847,7 +847,7 @@ body.zen-mode .tr-zen-hide {
   flex-wrap: wrap;
 }
 .tr-last-move-big {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 16px;
   font-weight: 800;
   color: var(--fg);
@@ -918,7 +918,7 @@ body.zen-mode .tr-zen-hide {
   padding: 0 6px;
   margin: 0 1px;
   border-radius: 6px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.9em;
   font-weight: 700;
   background: var(--accent-soft);
@@ -1024,7 +1024,7 @@ body.zen-mode .tr-zen-hide {
   font-weight: 800;
 }
 .tr-rate-int {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
 }
 .tr-rate-rec-tag {
@@ -1057,7 +1057,7 @@ body.zen-mode .tr-zen-hide {
   text-align: center;
 }
 .tr-metric-val {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 18px;
   font-weight: 800;
   color: var(--fg);
@@ -1092,7 +1092,7 @@ body.zen-mode .tr-zen-hide {
 }
 .tr-moves-strip {
   padding: 4px 10px 9px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
   line-height: 1.7;
   display: flex;
@@ -1318,7 +1318,7 @@ body.zen-mode .tr-zen-hide {
   margin-left: auto;
 }
 .tr-kbd {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;

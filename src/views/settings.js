@@ -14,21 +14,21 @@ import {
   updateProfile,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank4';
-import { showToast } from '../components/modals.js?v=20261228-chessrank4';
+} from '../core/storage.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261229-prismglass1';
+import { showToast } from '../components/modals.js?v=20261229-prismglass1';
 
 const STYLE_ID = 'or-view-settings-css';
 
 const ACCENTS = [
-  { id: 'green', label: 'Green', color: '#2e7d4f' },
-  { id: 'blue', label: 'Blue', color: '#2f6fb4' },
-  { id: 'teal', label: 'Teal', color: '#1f7a72' },
-  { id: 'amber', label: 'Amber', color: '#b97a12' },
-  { id: 'rose', label: 'Rose', color: '#b03a4b' },
-  { id: 'violet', label: 'Violet', color: '#6d4fc2' },
+  { id: 'blue', label: 'Cobalt', color: '#2563eb' },
+  { id: 'violet', label: 'Iris', color: '#7c3aed' },
+  { id: 'green', label: 'Emerald', color: '#047857' },
+  { id: 'teal', label: 'Teal', color: '#0f766e' },
+  { id: 'amber', label: 'Amber', color: '#b45309' },
+  { id: 'rose', label: 'Rose', color: '#be123c' },
 ];
 
 // Swatch squares approximate each board theme (the real square colours live
@@ -211,7 +211,7 @@ export function renderSettings(containerEl) {
     const s = getSettings();
     const profile = getState().profile || {};
     const theme = ['light', 'dark', 'system'].includes(s.theme) ? s.theme : 'dark';
-    const accent = s.accent || 'green';
+    const accent = s.accent || 'blue';
     const boardTheme = s.boardTheme || 'default';
     const pieceSet = s.pieceSet || 'lichess';
     const volume = Math.min(100, Math.max(0, Number(s.soundVolume ?? 70) || 0));

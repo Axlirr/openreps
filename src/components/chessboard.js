@@ -12,9 +12,9 @@
  * (FLIP transform); a piece the user just drag-dropped does not re-animate.
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261228-chessrank4';
-import { getSettings } from '../core/storage.js?v=20261228-chessrank4';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank4';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
+import { getSettings } from '../core/storage.js?v=20261229-prismglass1';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261229-prismglass1';
 
 const ANIMATION_MS = { slow: 420, normal: 240, fast: 130 };
 

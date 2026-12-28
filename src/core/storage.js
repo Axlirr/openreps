@@ -3,15 +3,15 @@
  * Supports full JSON export/import backup — zero mandatory accounts or paywalls.
  */
 
-import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261228-chessrank4';
-import { exportSavedGames, importSavedGames } from './games-store.js?v=20261228-chessrank4';
-import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js?v=20261228-chessrank4';
+import { createCard, reviewCard, isCardDue, CardState } from './fsrs.js?v=20261229-prismglass1';
+import { exportSavedGames, importSavedGames } from './games-store.js?v=20261229-prismglass1';
+import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js?v=20261229-prismglass1';
 
 const STORAGE_KEY = 'openreps_state_v1';
 
 const DEFAULT_SETTINGS = {
   theme: 'dark', // 'light' | 'dark' | 'system'
-  accent: 'green', // 'green' | 'blue' | 'teal' | 'amber' | 'rose' | 'violet'
+  accent: 'blue', // cobalt default (Prism) // 'green' | 'blue' | 'teal' | 'amber' | 'rose' | 'violet'
   legalDots: true,
   lastMoveHighlight: true,
   checkHighlight: true,

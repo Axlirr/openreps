@@ -107,3 +107,34 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   popovers and hidden headings one screenshot at a time because
   states weren't checked. Empty containers must not render as blank
   bars/pills; desktop-only hints (keyboard shortcuts) hide on mobile.
+- **2026-12-29** — Obsidian Prism look at Ono's request ("Copy ui from
+  github.com/RMvdesi/obsidian-prism"): that project is GPL-3.0 (an
+  Antigravity UI upgrade, not an Obsidian theme), so the look was
+  recreated with original CSS only — no copied code/assets/fonts,
+  OpenReps stays MIT (see docs/design-credits.md). Signature adopted:
+  obsidian near-black canvas (#0b0b0f) / Daylight-Crystal light,
+  smoked faceted panels (hairline border + inset top rim), frosted
+  masthead/bottom-nav/modals, cobalt default accent (iris/emerald/
+  teal/amber/rose variants keep ids), Inter + JetBrains Mono, soft
+  radii (12/16/20), diffuse shadows replacing flat print offsets.
+  Adapted against the no-glass/no-glow rule above: ambient glow is a
+  faint accent wash behind chrome only and frost is limited to nav/
+  modal chrome; the visibility floor, four-destination nav, ≥48px
+  plain-verb buttons, board geometry/markers and honest-states rules
+  all still bind. Cache-bust `20261229-prism1`.
+- **2026-12-29** — Glass layer at Ono's request ("Add these":
+  themesberg/glass-ui + moekoelueker/open-glass-ui), blended into
+  the Prism system, superseding the no-glassmorphism line above for
+  surfaces only: three glass materials (clear hero / regular cards /
+  frosted nav-modal-toast), lit top edge, accent-tinted hero/chips,
+  ambient colour blobs, glass thumb in segmented controls/switches.
+  glass-ui has no licence and open-glass-ui is MIT (Moe Luker); both
+  recreated in original CSS, no code/assets copied, no framework
+  dependency (see docs/design-credits.md). Guardrails that still
+  bind: primary/selected/board stay solid, glass alphas contrast-
+  checked composited over canvas+glow (>=4.5:1 both themes, all
+  accents), blur capped (14px cards / 20px chrome, 10px mobile
+  cards, none on nested tiles), mobile masthead near-solid with no
+  backdrop-filter (containing-block trap for fixed bottom nav),
+  opaque fallbacks for no-backdrop-filter, reduced-transparency
+  and forced-colors. Cache-bust `20261229-prismglass1`.

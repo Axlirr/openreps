@@ -12,7 +12,7 @@
  * setGamesStorageForTests().
  */
 
-import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261228-chessrank4';
+import { Chess, START_FEN, parsePgnGames } from './chess.js?v=20261229-prismglass1';
 
 export const GAMES_STORAGE_KEY = 'openreps_games_v1';
 export const MAX_SAVED_GAMES = 300;

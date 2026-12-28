@@ -13,9 +13,9 @@ import {
   resetCourseProgress,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261228-chessrank4';
-import { getDepthCounts } from '../data/courses.js?v=20261228-chessrank4';
-import { getPieceSvgMarkup } from '../data/pieces.js?v=20261228-chessrank4';
+} from '../core/storage.js?v=20261229-prismglass1';
+import { getDepthCounts } from '../data/courses.js?v=20261229-prismglass1';
+import { getPieceSvgMarkup } from '../data/pieces.js?v=20261229-prismglass1';
 
 // Swatch squares approximate each board theme (real square colours live in
 // tokens.css); these literals are swatch data, not UI colours.
@@ -44,12 +44,12 @@ const PIECE_SETS = [
 ];
 
 const ACCENTS = [
-  { id: 'green', label: 'Green' },
-  { id: 'blue', label: 'Blue' },
+  { id: 'blue', label: 'Cobalt' },
+  { id: 'violet', label: 'Iris' },
+  { id: 'green', label: 'Emerald' },
   { id: 'teal', label: 'Teal' },
   { id: 'amber', label: 'Amber' },
   { id: 'rose', label: 'Rose' },
-  { id: 'violet', label: 'Violet' },
 ];
 
 const AVATARS = ['♞', '♜', '♝', '♟', '♛', '♚'];
@@ -375,7 +375,7 @@ export function openSettingsModal({
                 <div class="segmented" data-setting-seg="accent">
                   ${ACCENTS.map(
                     (a) => `
-                    <button type="button" class="seg-btn ${(s.accent || 'green') === a.id ? 'active' : ''}" data-val="${a.id}">${a.label}</button>
+                    <button type="button" class="seg-btn ${(s.accent || 'blue') === a.id ? 'active' : ''}" data-val="${a.id}">${a.label}</button>
                   `
                   ).join('')}
                 </div>

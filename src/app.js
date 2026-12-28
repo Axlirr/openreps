@@ -3,28 +3,28 @@
  * Application Bootstrap & SPA Router Dispatcher
  */
 
-import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261228-chessrank4';
+import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261229-prismglass1';
 // Every module in the import chain carries the same ?v= cache-bust, so
 // storage/sound resolve to one shared instance and settings changes made
 // in the views apply live here.
-import { subscribe, getSettings } from './core/storage.js?v=20261228-chessrank4';
-import { Sound } from './core/sound.js?v=20261228-chessrank4';
-import { renderNavbar } from './components/navbar.js?v=20261228-chessrank4';
-import { closeModal } from './components/modals.js?v=20261228-chessrank4';
-import { renderHome } from './views/home.js?v=20261228-chessrank4';
-import { renderTrainer } from './views/trainer.js?v=20261228-chessrank4';
-import { renderRepertoireTree } from './views/tree.js?v=20261228-chessrank4';
-import { renderAnalysis } from './views/analysis.js?v=20261228-chessrank4';
-import { renderEndgames } from './views/endgames.js?v=20261228-chessrank4';
-import { renderOpeningReview } from './views/opening-review.js?v=20261228-chessrank4';
-import { renderCourseCreator } from './views/course-creator.js?v=20261228-chessrank4';
-import { renderGuides } from './views/guides.js?v=20261228-chessrank4';
-import { renderLeaderboards } from './views/leaderboards.js?v=20261228-chessrank4';
-import { renderMore } from './views/more.js?v=20261228-chessrank4';
-import { renderSettings } from './views/settings.js?v=20261228-chessrank4';
-import { renderGames } from './views/games.js?v=20261228-chessrank4';
-import { renderReport } from './views/report.js?v=20261228-chessrank4';
-import { renderBlunderPuzzles } from './views/blunder-puzzles.js?v=20261228-chessrank4';
+import { subscribe, getSettings } from './core/storage.js?v=20261229-prismglass1';
+import { Sound } from './core/sound.js?v=20261229-prismglass1';
+import { renderNavbar } from './components/navbar.js?v=20261229-prismglass1';
+import { closeModal } from './components/modals.js?v=20261229-prismglass1';
+import { renderHome } from './views/home.js?v=20261229-prismglass1';
+import { renderTrainer } from './views/trainer.js?v=20261229-prismglass1';
+import { renderRepertoireTree } from './views/tree.js?v=20261229-prismglass1';
+import { renderAnalysis } from './views/analysis.js?v=20261229-prismglass1';
+import { renderEndgames } from './views/endgames.js?v=20261229-prismglass1';
+import { renderOpeningReview } from './views/opening-review.js?v=20261229-prismglass1';
+import { renderCourseCreator } from './views/course-creator.js?v=20261229-prismglass1';
+import { renderGuides } from './views/guides.js?v=20261229-prismglass1';
+import { renderLeaderboards } from './views/leaderboards.js?v=20261229-prismglass1';
+import { renderMore } from './views/more.js?v=20261229-prismglass1';
+import { renderSettings } from './views/settings.js?v=20261229-prismglass1';
+import { renderGames } from './views/games.js?v=20261229-prismglass1';
+import { renderReport } from './views/report.js?v=20261229-prismglass1';
+import { renderBlunderPuzzles } from './views/blunder-puzzles.js?v=20261229-prismglass1';
 
 const navbarRoot = document.getElementById('navbar-root');
 const progressBarRoot = document.getElementById('trainer-progress-bar-root');
@@ -50,7 +50,7 @@ function applyGlobalSettings() {
   const theme = resolvedTheme(themeChoice);
   root.dataset.theme = theme;
   root.dataset.themeChoice = themeChoice;
-  root.dataset.accent = s.accent || 'green';
+  root.dataset.accent = s.accent || 'blue';
   root.dataset.reduceMotion = s.reduceMotion ? 'true' : 'false';
   root.style.colorScheme = theme;
   Sound.enabled = s.sound !== false;

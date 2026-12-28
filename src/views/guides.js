@@ -6,16 +6,16 @@
  *                        Interactive Model Game Player ("Guess-the-Master's-Move" Quiz), & Variations directory.
  */
 
-import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank4';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank4';
-import { getGuideForCourse } from '../data/guides.js?v=20261228-chessrank4';
-import { getModelGamesForCourse } from '../data/model-games.js?v=20261228-chessrank4';
-import { getSettings, subscribe } from '../core/storage.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
-import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank4';
-import { navigate } from '../core/router.js?v=20261228-chessrank4';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
-import { showToast } from '../components/modals.js?v=20261228-chessrank4';
+import { Chess, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261229-prismglass1';
+import { getGuideForCourse } from '../data/guides.js?v=20261229-prismglass1';
+import { getModelGamesForCourse } from '../data/model-games.js?v=20261229-prismglass1';
+import { getSettings, subscribe } from '../core/storage.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+import { fireStarConfetti } from '../core/confetti.js?v=20261229-prismglass1';
+import { navigate } from '../core/router.js?v=20261229-prismglass1';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
+import { showToast } from '../components/modals.js?v=20261229-prismglass1';
 
 const STYLE_ID = 'or-view-guides-css';
 
@@ -47,7 +47,7 @@ function ensureStyles() {
     .gd-dir-card:hover { border-color: rgba(var(--accent-rgb), 0.45);  }
     .gd-mini-box { width: 104px; height: 104px; cursor: pointer; }
 
-    .gd-badge { display: inline-flex; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.35); color: var(--accent); }
+    .gd-badge { display: inline-flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.35); color: var(--accent); }
     .gd-badge.neutral { background: rgba(var(--ink-rgb), 0.06); border-color: rgba(var(--ink-rgb), 0.1); color: var(--ink-muted); }
     .gd-badge.gold { background: rgba(var(--warn-rgb), 0.15); border-color: rgba(var(--warn-rgb), 0.4); color: var(--warn); }
 
@@ -61,7 +61,7 @@ function ensureStyles() {
     .gd-try-board { width: 100%; }
 
     .gd-band-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; margin-bottom: 9px; }
-    .gd-wdl-bar { display: flex; height: 24px; border-radius: 7px; overflow: hidden; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; border: 1px solid rgba(var(--ink-rgb), 0.1); }
+    .gd-wdl-bar { display: flex; height: 24px; border-radius: 7px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; border: 1px solid rgba(var(--ink-rgb), 0.1); }
     .gd-wdl-w { background: var(--eval-white); color: var(--eval-black); display: flex; align-items: center; justify-content: center; }
     .gd-wdl-d { background: var(--eval-draw); color: var(--on-solid); display: flex; align-items: center; justify-content: center; }
     .gd-wdl-b { background: var(--eval-black); color: var(--eval-white); display: flex; align-items: center; justify-content: center; }
@@ -77,7 +77,7 @@ function ensureStyles() {
     @media (max-width: 900px) { .gd-mg-grid { grid-template-columns: 1fr; } }
     .gd-mg-board { width: 100%; }
     .gd-mg-moves { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), 0.07); border-radius: 9px; max-height: 150px; overflow-y: auto; }
-    .gd-mg-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--ink-muted); cursor: pointer; }
+    .gd-mg-chip { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--ink-muted); cursor: pointer; }
     .gd-mg-chip:hover { background: rgba(var(--ink-rgb), 0.08); }
     .gd-mg-chip.active { background: var(--accent-strong); border-color: var(--accent-deep); color: var(--on-solid); }
     .gd-mg-chip.quiz { color: var(--warn); }
@@ -85,7 +85,7 @@ function ensureStyles() {
 
     .gd-var-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 11px; margin-top: 12px; }
     .gd-var-card { background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 11px; padding: 13px; display: flex; flex-direction: column; gap: 7px; }
-    .gd-mono { font-family: 'IBM Plex Mono', monospace; }
+    .gd-mono { font-family: 'JetBrains Mono', monospace; }
   `;
   document.head.appendChild(style);
 }
@@ -783,7 +783,7 @@ function renderGuideDetail(containerEl, slug) {
             const isSolved = mgSolvedPlies.has(i);
             const hiddenInQuiz = mgQuizMode && isQuiz && !isSolved && i >= mgPly;
             const label = hiddenInQuiz ? '???' : san;
-            const numHtml = i % 2 === 0 ? `<span style="color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 2px;">${Math.floor(i / 2) + 1}.</span>` : '';
+            const numHtml = i % 2 === 0 ? `<span style="color:var(--ink-faint);font-family:'JetBrains Mono',monospace;font-size:11px;padding:3px 2px;">${Math.floor(i / 2) + 1}.</span>` : '';
             const cls = `${mgPly === ply ? 'active' : ''} ${isSolved ? 'solved' : isQuiz ? 'quiz' : ''}`;
             return `${numHtml}<button class="gd-mg-chip ${cls}" data-mg-ply="${ply}">${escapeHtml(label)}${isQuiz ? '★' : ''}</button>`;
           })

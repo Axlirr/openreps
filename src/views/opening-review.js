@@ -4,17 +4,17 @@
  * & our PeSTO engine, surfacing Win/Draw/Loss opening cards, exact deviations, & 1-click Custom Drill Courses!
  */
 
-import { Chess, START_FEN, parsePgnGames } from '../core/chess.js?v=20261228-chessrank4';
-import { getAllCourses } from '../data/courses.js?v=20261228-chessrank4';
-import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261228-chessrank4';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank4';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261228-chessrank4';
-import { classifyMove } from '../engine/chess-engine.js?v=20261228-chessrank4';
-import { getState, getSettings, updateProfile, saveCustomCourse } from '../core/storage.js?v=20261228-chessrank4';
-import { navigate } from '../core/router.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
-import { showToast } from '../components/modals.js?v=20261228-chessrank4';
+import { Chess, START_FEN, parsePgnGames } from '../core/chess.js?v=20261229-prismglass1';
+import { getAllCourses } from '../data/courses.js?v=20261229-prismglass1';
+import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261229-prismglass1';
+import { analyzeFen } from '../engine/engine-client.js?v=20261229-prismglass1';
+import { analyzeOptions } from '../core/engine-presets.js?v=20261229-prismglass1';
+import { classifyMove } from '../engine/chess-engine.js?v=20261229-prismglass1';
+import { getState, getSettings, updateProfile, saveCustomCourse } from '../core/storage.js?v=20261229-prismglass1';
+import { navigate } from '../core/router.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
+import { showToast } from '../components/modals.js?v=20261229-prismglass1';
 
 const STYLE_ID = 'or-view-opening-review-css';
 
@@ -36,7 +36,7 @@ function ensureStyles() {
     .rev-input-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .rev-input { flex: 1; min-width: 210px; padding: 10px 13px; border-radius: 10px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); color: var(--fg); font-family: inherit; font-size: 14px; font-weight: 600; }
     .rev-input:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
-    .rev-textarea { width: 100%; box-sizing: border-box; min-height: 110px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); color: var(--fg); font-family: 'IBM Plex Mono', monospace; font-size: 12px; resize: vertical; }
+    .rev-textarea { width: 100%; box-sizing: border-box; min-height: 110px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); color: var(--fg); font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
     .rev-textarea:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
 
     .rev-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); background: var(--surface); color: var(--fg); font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; white-space: nowrap; }
@@ -51,7 +51,7 @@ function ensureStyles() {
 
     .rev-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 18px; }
     .rev-kpi { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 12px; padding: 14px 16px; }
-    .rev-kpi-val { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 900; line-height: 1.1; }
+    .rev-kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 900; line-height: 1.1; }
     .rev-kpi-lbl { font-size: 12px; font-weight: 700; color: var(--fg-muted); margin-top: 4px; }
 
     .rev-cta-banner { margin-top: 18px; background: color-mix(in srgb, var(--accent) 22%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
@@ -60,7 +60,7 @@ function ensureStyles() {
     .rev-openings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
     .rev-op-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 
-    .rev-wdl-bar { display: flex; height: 20px; border-radius: 7px; overflow: hidden; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 800; border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); }
+    .rev-wdl-bar { display: flex; height: 20px; border-radius: 7px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800; border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); }
     .rev-wdl-win { background: var(--good-strong); color: #eef4ec; display: flex; align-items: center; justify-content: center; }
     .rev-wdl-draw { background: #5c6252; color: #fff; display: flex; align-items: center; justify-content: center; }
     .rev-wdl-loss { background: var(--bad-strong); color: #fff; display: flex; align-items: center; justify-content: center; }
@@ -70,7 +70,7 @@ function ensureStyles() {
     .rev-mistake-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 13px; padding: 14px; display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
     .rev-mini-wrap { width: 112px; height: 112px; flex-shrink: 0; }
 
-    .rev-pill { display: inline-flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+    .rev-pill { display: inline-flex; align-items: center; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
     .rev-pill.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); }
     .rev-pill.good { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); border: 1px solid color-mix(in srgb, var(--good) 35%, transparent); }
     .rev-pill.tag { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg-muted); }
@@ -684,7 +684,7 @@ export function renderOpeningReview(containerEl, _route) {
                       ${op.color === 'w' ? ' As White' : ' As Black'} · ${op.games} ${op.games === 1 ? 'game' : 'games'} · ${op.mistakes} ${op.mistakes === 1 ? 'fix' : 'fixes'}
                     </div>
                   </div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:900;color:${wP >= 50 ? 'var(--good)' : 'var(--bad)'};">${wP}%</div>
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:900;color:${wP >= 50 ? 'var(--good)' : 'var(--bad)'};">${wP}%</div>
                 </div>
                 <div class="rev-wdl-bar" title="${op.wins}W / ${op.draws}D / ${op.losses}L">
                   <div class="rev-wdl-win" style="width:${wP}%;">${wP >= 15 ? `${wP}%` : ''}</div>

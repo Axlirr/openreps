@@ -2,7 +2,7 @@
  * Engine Client: manages a persistent module Web Worker with automatic main-thread fallback.
  */
 
-import { Engine } from './chess-engine.js?v=20261228-chessrank4';
+import { Engine } from './chess-engine.js?v=20261229-prismglass1';
 
 let worker = null;
 let fallbackEngine = null;
@@ -12,7 +12,7 @@ const pending = new Map();
 function ensureWorker() {
   if (worker || fallbackEngine) return;
   try {
-    worker = new Worker(new URL('./engine-worker.js?v=20261228-chessrank4', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./engine-worker.js?v=20261229-prismglass1', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {
       const { id, ok, result, error } = e.data || {};
       const entry = pending.get(id);

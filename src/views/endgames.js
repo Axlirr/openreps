@@ -3,17 +3,17 @@
  * Powered by curated theoretical endgames (650–1550+ Elo) & our in-browser PeSTO Engine.
  */
 
-import { Chess, idxToSq } from '../core/chess.js?v=20261228-chessrank4';
-import { ENDGAMES } from '../data/endgames.js?v=20261228-chessrank4';
-import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261228-chessrank4';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank4';
-import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
-import { fireStarConfetti } from '../core/confetti.js?v=20261228-chessrank4';
-import { navigate } from '../core/router.js?v=20261228-chessrank4';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261228-chessrank4';
-import { Chessboard } from '../components/chessboard.js?v=20261228-chessrank4';
-import { showToast } from '../components/modals.js?v=20261228-chessrank4';
+import { Chess, idxToSq } from '../core/chess.js?v=20261229-prismglass1';
+import { ENDGAMES } from '../data/endgames.js?v=20261229-prismglass1';
+import { analyzeFen, chooseBotMove } from '../engine/engine-client.js?v=20261229-prismglass1';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-prismglass1';
+import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+import { fireStarConfetti } from '../core/confetti.js?v=20261229-prismglass1';
+import { navigate } from '../core/router.js?v=20261229-prismglass1';
+import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-prismglass1';
+import { Chessboard } from '../components/chessboard.js?v=20261229-prismglass1';
+import { showToast } from '../components/modals.js?v=20261229-prismglass1';
 
 const PURE_CHECKMATE_IDS = new Set(['eg-1', 'eg-2', 'eg-8']);
 const STYLE_ID = 'or-view-endgames-css';
@@ -33,7 +33,7 @@ function ensureStyles() {
     .eg-eval-wrap { width: 32px; min-width: 32px; border-radius: 8px; overflow: hidden; background: var(--eval-black); border: 1.5px solid var(--line-strong); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .eg-eval-wrap.flipped { justify-content: flex-start; }
     .eg-eval-fill { width: 100%; background: var(--eval-white); transition: height 180ms ease; }
-    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 900; padding: 3px 1px; z-index: 2; background: var(--eval-white); color: var(--eval-black); }
+    .eg-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 900; padding: 3px 1px; z-index: 2; background: var(--eval-white); color: var(--eval-black); }
     .eg-eval-label:empty { display: none; }
     .eg-eval-label.top { top: 0; border-bottom: 1.5px solid var(--eval-black); }
     .eg-eval-label.bot { bottom: 0; border-top: 1.5px solid var(--eval-black); }
@@ -42,11 +42,11 @@ function ensureStyles() {
     .eg-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: rgba(var(--paper-raised-rgb), 0.88); border: 1px solid rgba(var(--ink-rgb), 0.07); border-radius: 8px; font-size: 12px; color: var(--ink-muted); }
     .eg-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
     .eg-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .eg-cap-adv { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 800; color: var(--good); background: rgba(var(--good-rgb), 0.16); padding: 1px 6px; border-radius: 999px; }
+    .eg-cap-adv { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: var(--good); background: rgba(var(--good-rgb), 0.16); padding: 1px 6px; border-radius: 999px; }
 
     .eg-panel { background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
     .eg-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
-    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.45); color: var(--accent); }
+    .eg-elo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.45); color: var(--accent); }
     .eg-solved-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(var(--good-rgb), 0.14); border: 1px solid rgba(var(--good-rgb), 0.35); color: var(--good); }
 
     .eg-obj-card { background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -60,7 +60,7 @@ function ensureStyles() {
     .eg-status.thinking { background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.4); color: var(--accent); }
 
     .eg-hint-box { padding: 10px 12px; border-radius: 10px; background: rgba(var(--cyan-rgb), 0.1); border: 1px solid rgba(var(--cyan-rgb), 0.35); color: var(--cyan); font-size: 12.5px; line-height: 1.5; }
-    .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), 0.07); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); line-height: 1.7; }
+    .eg-moves { max-height: 110px; overflow-y: auto; padding: 8px 10px; border-radius: 9px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), 0.07); font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-soft); line-height: 1.7; }
 
     .eg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .eg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: var(--paper-raised); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
@@ -549,7 +549,7 @@ export function renderEndgames(containerEl, route) {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <span class="eg-goal-badge ${endgame.goal === 'draw' ? 'draw' : 'win'}">${escapeHtml(endgame.subtitle)}</span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-muted);background:rgba(var(--ink-rgb), 0.06);padding:3px 8px;border-radius:999px;">${endgame.elo} Elo</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-muted);background:rgba(var(--ink-rgb), 0.06);padding:3px 8px;border-radius:999px;">${endgame.elo} Elo</span>
             ${isSolved ? `<span style="font-size:11.5px;font-weight:800;color:var(--good);">✓ Solved</span>` : ''}
           </div>
           <span style="font-size:12px;color:var(--ink-faint);">#${activeIdx + 1} of ${ENDGAMES.length}</span>
@@ -564,7 +564,7 @@ export function renderEndgames(containerEl, route) {
           <span>${escapeHtml(statusText)}</span>
           ${
             lastDelta !== null
-              ? `<span style="font-family:'IBM Plex Mono',monospace;font-weight:900;white-space:nowrap;">${lastDelta > 0 ? `+${lastDelta}` : lastDelta} Elo</span>`
+              ? `<span style="font-family:'JetBrains Mono',monospace;font-weight:900;white-space:nowrap;">${lastDelta > 0 ? `+${lastDelta}` : lastDelta} Elo</span>`
               : ''
           }
         </div>
@@ -599,7 +599,7 @@ export function renderEndgames(containerEl, route) {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <span class="eg-goal-badge ${eg.goal === 'draw' ? 'draw' : 'win'}" style="font-size:10.5px;padding:2px 7px;">${escapeHtml(eg.subtitle)}</span>
             <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-muted);">${eg.elo}</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-muted);">${eg.elo}</span>
               ${solved ? `<span style="color:var(--good);font-weight:900;font-size:13px;" title="Solved">✓</span>` : ''}
             </div>
           </div>

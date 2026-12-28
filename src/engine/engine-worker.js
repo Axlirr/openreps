@@ -2,7 +2,7 @@
  * Web Worker entry point for non-blocking background chess analysis & AI moves.
  */
 
-import { Engine } from './chess-engine.js?v=20261228-chessrank4';
+import { Engine } from './chess-engine.js?v=20261229-prismglass1';
 
 const engine = new Engine();
 

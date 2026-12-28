@@ -8,16 +8,16 @@
  * - ManageMy courses (Train, Edit, Export .pgn, Delete)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261228-chessrank4';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261228-chessrank4';
-import { fetchLichessStudyPgn } from '../core/lichess-api.js?v=20261228-chessrank4';
-import { analyzeFen } from '../engine/engine-client.js?v=20261228-chessrank4';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-chessrank4';
-import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js?v=20261228-chessrank4';
-import { Sound } from '../core/sound.js?v=20261228-chessrank4';
-import { navigate } from '../core/router.js?v=20261228-chessrank4';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261228-chessrank4';
-import { showToast, openModal, closeModal } from '../components/modals.js?v=20261228-chessrank4';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261229-prismglass1';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261229-prismglass1';
+import { fetchLichessStudyPgn } from '../core/lichess-api.js?v=20261229-prismglass1';
+import { analyzeFen } from '../engine/engine-client.js?v=20261229-prismglass1';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-prismglass1';
+import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js?v=20261229-prismglass1';
+import { Sound } from '../core/sound.js?v=20261229-prismglass1';
+import { navigate } from '../core/router.js?v=20261229-prismglass1';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-prismglass1';
+import { showToast, openModal, closeModal } from '../components/modals.js?v=20261229-prismglass1';
 
 const STYLE_ID = 'or-view-course-creator-css';
 
@@ -36,14 +36,14 @@ function ensureStyles() {
     .cc-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: var(--eval-black); border: 1.5px solid var(--line-strong); position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .cc-eval-wrap.flipped { justify-content: flex-start; }
     .cc-eval-fill { width: 100%; background: var(--eval-white); transition: height 180ms ease; }
-    .cc-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 900; padding: 3px 1px; z-index: 2; background: var(--eval-white); color: var(--eval-black); }
+    .cc-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 900; padding: 3px 1px; z-index: 2; background: var(--eval-white); color: var(--eval-black); }
     .cc-eval-label:empty { display: none; }
     .cc-eval-label.top { top: 0; border-bottom: 1.5px solid var(--eval-black); }
     .cc-eval-label.bot { bottom: 0; border-top: 1.5px solid var(--eval-black); }
     .cc-board-box { flex: 1; min-width: 0; }
 
     .cc-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 9px 10px; background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 10px; min-height: 40px; }
-    .cc-crumb { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(var(--ink-rgb), 0.08); background: var(--paper-raised); color: var(--ink-muted); cursor: pointer; }
+    .cc-crumb { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(var(--ink-rgb), 0.08); background: var(--paper-raised); color: var(--ink-muted); cursor: pointer; }
     .cc-crumb:hover { background: var(--border); color: var(--ink); }
     .cc-crumb.active { background: var(--accent-strong); border-color: var(--accent-deep); color: var(--on-solid); }
     .cc-crumb.has-note::after { content: ' •'; color: var(--good); }
@@ -53,7 +53,7 @@ function ensureStyles() {
     .cc-input, .cc-select, .cc-textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 9px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), 0.12); color: var(--ink); font-family: inherit; font-size: 13.5px; }
     .cc-input:focus, .cc-select:focus, .cc-textarea:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
     .cc-textarea { min-height: 70px; resize: vertical; }
-    .cc-mono { font-family: 'IBM Plex Mono', monospace; }
+    .cc-mono { font-family: 'JetBrains Mono', monospace; }
 
     .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: var(--paper-raised); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
     .cc-btn:hover:not(:disabled) { background: var(--paper-sunk); color: var(--ink); }
