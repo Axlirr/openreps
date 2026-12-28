@@ -23,7 +23,7 @@ import {
   getLinesForDepth,
   buildRepertoireTree,
 } from '../data/courses.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
 import { analyzeFen } from '../engine/engine-client.js';
 import { Chessboard } from '../components/chessboard.js';
 import { showToast } from '../components/modals.js';

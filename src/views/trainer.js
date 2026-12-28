@@ -47,7 +47,7 @@ import { Sound } from '../core/sound.js';
 import { fireStarConfetti } from '../core/confetti.js';
 import { navigate } from '../core/router.js';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
 import { analyzeFen, chooseBotMove } from '../engine/engine-client.js';
 import {
   getAllCourses,

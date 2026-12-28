@@ -12,7 +12,7 @@ import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
 import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js';
 import { fetchLichessStudyPgn } from '../core/lichess-api.js';
 import { analyzeFen } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
 import { getState, getSettings, saveCustomCourse, deleteCustomCourse, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
 import { navigate } from '../core/router.js';

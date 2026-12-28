@@ -76,8 +76,10 @@ CRAFT_LEVEL 8 · MOTION_INTENSITY 3 · VISUAL_DENSITY 5 · DESIGN_VARIANCE 5.
   dots ABOVE the arrow layer. *Why:* Ono's iPhone screenshot showed
   the bottom rank clipped (padding + aspect-ratio + height:100% grid
   overflows on iOS Safari) and the destination dot hidden under the
-  hint arrow. Bump the CSS ?v= in index.html on board changes so
-  phones don't serve stale board CSS.
+  hint arrow. Bump the ?v= cache-bust in index.html AND the JS import chain
+  (app.js imports + changed sub-imports) on UI changes: phones cache
+  ES modules separately from CSS, and a CSS-only bust left Ono's
+  phone running old trainer.js with pale text after the contrast fix.
 
 - **2026-12-28** — Visibility floor, every state: body text ≥4.5:1,
   large/bold ≥3:1, in normal, selected, disabled, hover, focus and

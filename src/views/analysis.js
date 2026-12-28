@@ -10,7 +10,7 @@
 
 import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
 import { analyzeFen } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261228-contrast2';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
 import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';

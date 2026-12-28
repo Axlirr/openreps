@@ -6,7 +6,7 @@
 import { Chess, idxToSq } from '../core/chess.js';
 import { ENDGAMES } from '../data/endgames.js';
 import { analyzeFen, chooseBotMove } from '../engine/engine-client.js';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261228-contrast2';
 import { getState, getSettings, recordEndgameResult, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
 import { fireStarConfetti } from '../core/confetti.js';

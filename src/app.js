@@ -3,21 +3,21 @@
  * Application Bootstrap & SPA Router Dispatcher
  */
 
-import { parseRoute, onRouteChange, navigate } from './core/router.js';
-import { subscribe, getSettings } from './core/storage.js';
-import { Sound } from './core/sound.js';
-import { renderNavbar } from './components/navbar.js';
-import { closeModal } from './components/modals.js';
-import { renderHome } from './views/home.js';
-import { renderTrainer } from './views/trainer.js';
-import { renderRepertoireTree } from './views/tree.js';
-import { renderAnalysis } from './views/analysis.js';
-import { renderEndgames } from './views/endgames.js';
-import { renderOpeningReview } from './views/opening-review.js';
-import { renderCourseCreator } from './views/course-creator.js';
-import { renderGuides } from './views/guides.js';
-import { renderLeaderboards } from './views/leaderboards.js';
-import { renderMore } from './views/more.js';
+import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261228-contrast2';
+import { subscribe, getSettings } from './core/storage.js?v=20261228-contrast2';
+import { Sound } from './core/sound.js?v=20261228-contrast2';
+import { renderNavbar } from './components/navbar.js?v=20261228-contrast2';
+import { closeModal } from './components/modals.js?v=20261228-contrast2';
+import { renderHome } from './views/home.js?v=20261228-contrast2';
+import { renderTrainer } from './views/trainer.js?v=20261228-contrast2';
+import { renderRepertoireTree } from './views/tree.js?v=20261228-contrast2';
+import { renderAnalysis } from './views/analysis.js?v=20261228-contrast2';
+import { renderEndgames } from './views/endgames.js?v=20261228-contrast2';
+import { renderOpeningReview } from './views/opening-review.js?v=20261228-contrast2';
+import { renderCourseCreator } from './views/course-creator.js?v=20261228-contrast2';
+import { renderGuides } from './views/guides.js?v=20261228-contrast2';
+import { renderLeaderboards } from './views/leaderboards.js?v=20261228-contrast2';
+import { renderMore } from './views/more.js?v=20261228-contrast2';
 
 const navbarRoot = document.getElementById('navbar-root');
 const progressBarRoot = document.getElementById('trainer-progress-bar-root');

@@ -8,7 +8,7 @@ import { Chess, START_FEN, parsePgnGames } from '../core/chess.js';
 import { getAllCourses } from '../data/courses.js';
 import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js';
 import { analyzeFen } from '../engine/engine-client.js';
-import { classifyMove } from '../engine/chess-engine.js';
+import { classifyMove } from '../engine/chess-engine.js?v=20261228-contrast2';
 import { getState, getSettings, updateProfile, saveCustomCourse } from '../core/storage.js';
 import { navigate } from '../core/router.js';
 import { Sound } from '../core/sound.js';
