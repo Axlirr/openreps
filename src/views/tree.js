@@ -1134,7 +1134,7 @@ export function renderRepertoireTree(containerEl, route) {
 
   containerEl.innerHTML = `
     <div class="or-tree-page">
-      <div class="page-intro"><a class="page-back" href="#/more">&larr; Back to More</a><h1 class="page-intro-title">Opening tree</h1><p class="page-intro-line">Tap a move to see what can happen next. Green moves are ones you know.</p></div>
+      <div class="page-intro"><div class="cr-card-kicker">Repertoire Explorer</div><h1 class="page-intro-title">Opening tree</h1><p class="page-intro-line">Tap a move to see what can happen next. Green moves are ones you know.</p></div>
       <!-- TOP COURSE & STATS BAR -->
       <header class="or-tree-topbar">
         <div class="or-tree-topbar-left">

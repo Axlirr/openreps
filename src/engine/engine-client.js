@@ -88,10 +88,25 @@ function runSingleAnalysis(fen, engineOpts) {
   return callLocalWorker('analyze', { fen, options: engineOpts });
 }
 
+let batchTail = Promise.resolve();
+
 export function analyzeFen(fen, options = {}) {
   const { latestOnly = true, ...engineOpts } = options || {};
   if (!latestOnly) {
-    // Batch game review uses local PeSTO or fast Stockfish cleanly
+    // Batch game review uses Stockfish 19 WASM when ready (serialized), else local PeSTO worker
+    if (shouldUseStockfish()) {
+      const batchOpts = {
+        ...engineOpts,
+        multiPv: Math.min(2, Number(engineOpts.multiPv) || 1),
+        timeLimitMs: Math.max(110, Math.min(260, Number(engineOpts.timeLimitMs) || 160)),
+      };
+      const run = () => analyzeWithStockfish(fen, batchOpts).catch(() =>
+        callLocalWorker('analyze', { fen, options: engineOpts }),
+      );
+      const next = batchTail.then(run, run);
+      batchTail = next.catch(() => {});
+      return next;
+    }
     return callLocalWorker('analyze', { fen, options: engineOpts });
   }
 

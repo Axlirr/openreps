@@ -30,6 +30,7 @@ const ICONS = {
   monitor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`,
   github: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61a3.18 3.18 0 0 0-1.33-1.76c-1.09-.74.08-.73.08-.73a2.52 2.52 0 0 1 1.84 1.24 2.56 2.56 0 0 0 3.5 1 2.56 2.56 0 0 1 .76-1.6c-2.66-.3-5.47-1.33-5.47-5.93a4.64 4.64 0 0 1 1.24-3.22 4.3 4.3 0 0 1 .12-3.18s1.01-.32 3.3 1.23a11.38 11.38 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23a4.3 4.3 0 0 1 .12 3.18 4.64 4.64 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.49 5.92a2.87 2.87 0 0 1 .82 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>`,
   more: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+  bots: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>`,
 };
 
 function escapeHtml(str) {
@@ -77,6 +78,7 @@ export function renderSidebar(containerEl, activeRoute, { closeIfMobile } = {}) 
         { href: '#/', label: profile.lastPlayerUser ? 'Dashboard' : 'Home', icon: ICONS.home, active: !seg || seg === 'player' },
         { href: '#/games', label: 'Game Analysis', icon: ICONS.games, active: seg === 'games', badge: savedCount > 0 ? String(savedCount) : '', badgeMuted: true },
         { href: '#/analysis', label: 'Board Analysis', icon: ICONS.analysis, active: seg === 'analysis' },
+        { href: '#/play', label: 'Play Bots', icon: ICONS.bots, active: seg === 'play' },
         { href: '#/report', label: 'Performance Report', icon: ICONS.report, active: seg === 'report' },
       ],
     },

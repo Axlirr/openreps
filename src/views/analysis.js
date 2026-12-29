@@ -25,7 +25,9 @@ import {
   reviewDataFromStored,
   storedReviewFromData,
   currentEnginePreset,
+  computeWinPctAccuracy,
 } from '../core/review-runner.js';
+import { explainMove, isOpeningBookFen, lookupBookOpening } from '../core/coach-explainer.js';
 
 const SAMPLE_GAMES = [
   {
@@ -158,6 +160,54 @@ function ensureStyles() {
     .an-saved-meta { font-size: 13px; color: var(--fg-muted); margin-top: 4px; line-height: 1.55; overflow-wrap: anywhere; }
     .an-saved-meta a { color: var(--accent); font-weight: 800; }
     .an-review-note { font-size: 12.5px; color: var(--fg-muted); line-height: 1.55; margin: 0; overflow-wrap: anywhere; }
+
+    /* Chess Coach frosted banner */
+    .an-coach-banner {
+      display: flex; align-items: flex-start; gap: 11px;
+      padding: 11px 13px; border-radius: 14px;
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+    .an-coach-banner[hidden] { display: none !important; }
+    .an-coach-badge {
+      flex: 0 0 auto; min-width: 30px; height: 30px; padding: 0 7px;
+      border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 900; color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+    .an-coach-copy { flex: 1; min-width: 0; }
+    .an-coach-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; font-weight: 800; color: var(--fg); line-height: 1.3; }
+    .an-coach-detail { font-size: 12.5px; color: var(--fg-muted); margin-top: 3px; line-height: 1.45; }
+    .an-coach-motifs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+    .an-coach-chip { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg-muted); }
+
+    /* Mobile thumb-zone move stepper */
+    .an-mobile-nav {
+      display: none; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      padding: 6px; border-radius: 14px;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+    }
+    .an-mobile-nav .an-mnav-btn {
+      min-height: 44px; border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+      background: color-mix(in srgb, var(--fg) 4%, transparent);
+      color: var(--fg); font-family: inherit; font-size: 16px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .an-mobile-nav .an-mnav-btn:active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+    @media (max-width: 900px) {
+      .an-mobile-nav { display: grid; }
+      .an-board-controls #an-nav-start,
+      .an-board-controls #an-nav-prev,
+      .an-board-controls #an-nav-next,
+      .an-board-controls #an-nav-end,
+      .an-board-controls #an-btn-flip { display: none; }
+    }
   `;
   document.head.appendChild(style);
 }
@@ -612,7 +662,7 @@ export function renderAnalysis(containerEl, route) {
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div style="min-width:0;">
           ${savedHeaderHtml || `
-          <a class="page-back" href="#/more">&larr; Back to More</a><h1 style="margin:6px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
+          <div class="cr-card-kicker">Engine &amp; Game Review</div><h1 style="margin:4px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
           <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Move pieces on the board. The computer shows the best move. Sidelines branch automatically without erasing the mainline.</div>`}
         </div>
         <div class="an-row-actions">
@@ -636,6 +686,16 @@ export function renderAnalysis(containerEl, route) {
           </div>
 
           <div class="an-cap-bar" id="an-cap-bot"></div>
+
+          <div class="an-mobile-nav" id="an-mobile-nav" aria-label="Quick move controls">
+            <button class="an-mnav-btn" id="an-mnav-start" aria-label="First move">|&lsaquo;</button>
+            <button class="an-mnav-btn" id="an-mnav-prev" aria-label="Previous move">&lsaquo;</button>
+            <button class="an-mnav-btn" id="an-mnav-next" aria-label="Next move">&rsaquo;</button>
+            <button class="an-mnav-btn" id="an-mnav-end" aria-label="Last move">&rsaquo;|</button>
+            <button class="an-mnav-btn" id="an-mnav-flip" aria-label="Flip board">&#8645;</button>
+          </div>
+
+          <div class="an-coach-banner" id="an-coach-banner" hidden></div>
 
           <div class="an-board-controls">
             <button class="an-btn sm" id="an-nav-start" title="First move (Home)">|&lt; Start</button>
@@ -665,6 +725,7 @@ export function renderAnalysis(containerEl, route) {
   const boardMount = containerEl.querySelector('#an-board-mount');
   const capTopEl = containerEl.querySelector('#an-cap-top');
   const capBotEl = containerEl.querySelector('#an-cap-bot');
+  const coachBannerEl = containerEl.querySelector('#an-coach-banner');
   const evalBarEl = containerEl.querySelector('#an-eval-bar');
   const evalFillEl = containerEl.querySelector('#an-eval-fill');
   const evalTopEl = containerEl.querySelector('#an-eval-top');
@@ -808,6 +869,80 @@ export function renderAnalysis(containerEl, route) {
       const branchTag = isOnMainline(currentNode) ? `Ply ${currentNode.ply}/${mainLen}` : `Variation · Ply ${currentNode.ply}`;
       turnPillEl.textContent = `${g.turn === 'w' ? 'White' : 'Black'} to move · ${branchTag}`;
     }
+
+    renderCoachBanner();
+  }
+
+  function renderCoachBanner() {
+    if (!coachBannerEl) return;
+    if (reviewData && currentNode.ply > 0 && isOnMainline(currentNode)) {
+      const rm = reviewData.moves[currentNode.ply - 1];
+      if (rm) {
+        const beforeFen = currentNode.parent ? currentNode.parent.fenAfter : baseFen;
+        const afterFen = currentNode.fenAfter;
+        const coach = explainMove({
+          beforeFen,
+          afterFen,
+          san: rm.san,
+          from: rm.from,
+          to: rm.to,
+          color: rm.color,
+          bestSan: rm.bestSan,
+          bestPv: rm.bestPv,
+          beforeCp: rm.beforeCp,
+          afterCp: rm.afterCp,
+          classification: rm.classification,
+          openingName: savedGame?.openingName || '',
+        });
+        const showTryBest = ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key)
+          && rm.bestSan && rm.bestSan !== rm.san && currentNode.parent;
+        const mn = Math.floor((rm.ply - 1) / 2) + 1;
+        const dot = rm.color === 'w' ? '.' : '...';
+        coachBannerEl.hidden = false;
+        coachBannerEl.style.borderColor = `${rm.classification.color}55`;
+        coachBannerEl.innerHTML = `
+          <span class="an-coach-badge" style="background:${rm.classification.color};" aria-label="${escapeHtml(rm.classification.label)}">${escapeHtml(rm.classification.symbol)}</span>
+          <div class="an-coach-copy">
+            <div class="an-coach-head">
+              <span class="an-mono">${mn}${dot} ${escapeHtml(rm.san)}</span>
+              <span>${escapeHtml(coach.headline.replace(new RegExp('^' + rm.san.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), ''))}</span>
+            </div>
+            <div class="an-coach-detail">${escapeHtml(coach.detail)}</div>
+            <div class="an-coach-motifs">
+              ${(coach.motifs || []).slice(0, 3).map((m) => `<span class="an-coach-chip">${escapeHtml(m)}</span>`).join('')}
+              <span class="an-coach-chip an-mono">Win% ${Math.round(coach.winAfter)}%</span>
+              ${showTryBest ? `<button class="an-btn sm emerald" id="an-coach-try-best" style="margin-left:auto;">Try ${escapeHtml(rm.bestSan)} &rarr;</button>` : ''}
+            </div>
+          </div>
+        `;
+        coachBannerEl.querySelector('#an-coach-try-best')?.addEventListener('click', () => {
+          if (!currentNode.parent) return;
+          currentNode = currentNode.parent;
+          playSanOnBoard(rm.bestSan);
+        });
+        return;
+      }
+    }
+
+    // Even before running Game Review, identify recognized opening book theory on the board
+    if (currentNode.ply > 0 && currentNode.ply <= 14) {
+      const bookHit = lookupBookOpening(currentNode.fenAfter);
+      if (bookHit) {
+        coachBannerEl.hidden = false;
+        coachBannerEl.style.borderColor = 'rgba(139, 92, 246, 0.35)';
+        coachBannerEl.innerHTML = `
+          <span class="an-coach-badge" style="background:#8b5cf6;" aria-label="Book">B</span>
+          <div class="an-coach-copy">
+            <div class="an-coach-head">${escapeHtml(bookHit.name)}</div>
+            <div class="an-coach-detail">Standard opening book position${bookHit.eco ? ` (${escapeHtml(bookHit.eco)})` : ''}. Run Check a whole game for full move-by-move coaching.</div>
+          </div>
+        `;
+        return;
+      }
+    }
+
+    coachBannerEl.hidden = true;
+    coachBannerEl.innerHTML = '';
   }
 
   function playSanOnBoard(san) {
@@ -1293,23 +1428,33 @@ export function renderAnalysis(containerEl, route) {
       }
     }
 
-    // Classify every mainline move
-    const whiteCpls = [];
-    const blackCpls = [];
+    // Classify every mainline move (with opening book detection & Win% accuracy)
     const counts = {
-      w: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
-      b: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+      w: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+      b: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
     };
 
+    let inBook = baseFen === START_FEN;
     const reviewedMoves = mainline.map((mv, i) => {
       const beforeCp = evals[i];
       const afterCp = evals[i + 1];
       const best = bestMoves[i];
       const isTopMove = best && (best.san === mv.san || best.uci === mv.uci);
-      const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove);
-      if (mv.color === 'w') whiteCpls.push(classification.cpl);
-      else blackCpls.push(classification.cpl);
+
+      let isBook = false;
+      if (inBook && i < 14) {
+        if (isOpeningBookFen(mv.fenAfter)) {
+          isBook = true;
+        } else {
+          inBook = false;
+        }
+      } else {
+        inBook = false;
+      }
+
+      const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove, { isBook });
       counts[mv.color][classification.key] = (counts[mv.color][classification.key] || 0) + 1;
+      const bestPvList = best?.pvSan?.length ? [...best.pvSan] : (best?.pv?.length ? [...best.pv] : [best?.san || mv.san]);
 
       return {
         ply: i + 1,
@@ -1321,7 +1466,7 @@ export function renderAnalysis(containerEl, route) {
         afterCp,
         bestSan: best?.san || mv.san,
         bestUci: best?.uci || '',
-        bestPv: best?.pvSan || [best?.san || mv.san],
+        bestPv: bestPvList,
         classification,
       };
     });
@@ -1330,8 +1475,8 @@ export function renderAnalysis(containerEl, route) {
     reviewData = {
       evals,
       moves: reviewedMoves,
-      whiteAcc: computeAccuracy(whiteCpls),
-      blackAcc: computeAccuracy(blackCpls),
+      whiteAcc: computeWinPctAccuracy(reviewedMoves, 'w'),
+      blackAcc: computeWinPctAccuracy(reviewedMoves, 'b'),
       counts,
     };
 
@@ -1564,6 +1709,7 @@ export function renderAnalysis(containerEl, route) {
       ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
     );
     const qualDefs = [
+      { key: 'book', symbol: 'B', label: 'Book', color: '#8b5cf6' },
       { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2' },
       { key: 'best', symbol: '✓', label: 'Best', color: 'var(--good)' },
       { key: 'good', symbol: '+', label: 'Good', color: 'var(--accent)' },
@@ -1879,6 +2025,11 @@ export function renderAnalysis(containerEl, route) {
   containerEl.querySelector('#an-nav-next')?.addEventListener('click', stepNext);
   containerEl.querySelector('#an-nav-end')?.addEventListener('click', jumpToLineEnd);
   containerEl.querySelector('#an-btn-flip')?.addEventListener('click', flipBoard);
+  containerEl.querySelector('#an-mnav-start')?.addEventListener('click', () => jumpToNode(rootNode));
+  containerEl.querySelector('#an-mnav-prev')?.addEventListener('click', stepPrev);
+  containerEl.querySelector('#an-mnav-next')?.addEventListener('click', stepNext);
+  containerEl.querySelector('#an-mnav-end')?.addEventListener('click', jumpToLineEnd);
+  containerEl.querySelector('#an-mnav-flip')?.addEventListener('click', flipBoard);
   containerEl.querySelector('#an-btn-reset')?.addEventListener('click', () => {
     detachSavedGame();
     initTree(START_FEN);

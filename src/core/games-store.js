@@ -21,7 +21,7 @@ const SOURCES = new Set(['chesscom', 'lichess', 'pgn']);
 const RESULTS = new Set(['1-0', '0-1', '1/2-1/2', '*']);
 const TIME_CLASSES = new Set(['bullet', 'blitz', 'rapid', 'classical', 'daily']);
 const PRESETS = new Set(['fast', 'balanced', 'deep']);
-const GRADES = new Set(['brilliant', 'best', 'good', 'inaccuracy', 'mistake', 'blunder']);
+const GRADES = new Set(['book', 'brilliant', 'best', 'good', 'inaccuracy', 'mistake', 'blunder']);
 
 // ---------------------------------------------------------------------------
 // Storage adapter (localStorage, in-memory fallback, or test-injected)

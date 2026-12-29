@@ -24,6 +24,7 @@ import { renderGames } from './views/games.js';
 import { renderPlayer } from './views/player.js';
 import { renderReport } from './views/report.js';
 import { renderBlunderPuzzles } from './views/blunder-puzzles.js';
+import { renderPlayBots } from './views/play-bots.js';
 
 const navbarRoot = document.getElementById('navbar-root');
 const sidebarRoot = document.getElementById('sidebar-root');
@@ -175,6 +176,8 @@ function dispatchRoute(route) {
     activeCleanup = renderRepertoireTree(pageRoot, route);
   } else if (first === 'analysis') {
     activeCleanup = renderAnalysis(pageRoot, route);
+  } else if (first === 'play') {
+    activeCleanup = renderPlayBots(pageRoot, route);
   } else if (first === 'endgames') {
     activeCleanup = renderEndgames(pageRoot, route);
   } else if (first === 'opening-review') {

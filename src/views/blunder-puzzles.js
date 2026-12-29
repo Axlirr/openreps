@@ -110,7 +110,7 @@ export function renderBlunderPuzzles(containerEl) {
   try { syncBlunderPuzzlesFromGames(); } catch { /* ignore */ }
 
   const header = `
-    <a class="bp-back" href="#/more">‹ More</a>
+    <div class="cr-card-kicker">Tactical Training</div>
     <h1 class="bp-title">Blunder puzzles</h1>
     <p class="bp-sub">Positions from your own games where you played a mistake
       or blunder. Find the best move this time.</p>`;
@@ -188,7 +188,7 @@ export function renderBlunderPuzzles(containerEl) {
         <div class="bp-btn-row">
           ${counts.due ? '<button type="button" class="bp-btn bp-btn-primary" id="bp-more">Keep going</button>' : ''}
           <a class="bp-btn${counts.due ? '' : ' bp-btn-primary'}" href="#/report">See my games report</a>
-          <a class="bp-btn" href="#/more">Back to More</a>
+          <a class="bp-btn" href="#/games">Back to Games</a>
         </div>
       </section>
     </div>`;

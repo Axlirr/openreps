@@ -881,6 +881,14 @@ export class Chessboard {
 
     const isPromotion = matches.some((m) => m.promotion);
     if (isPromotion) {
+      const autoQ = readSettings().autoQueen;
+      if (autoQ === 'always' || autoQ === true) {
+        this._clearSelection();
+        if (typeof this._options.onMove === 'function') {
+          this._options.onMove(fromSq, toSq, 'q');
+        }
+        return;
+      }
       const piece = this._boardMap.get(fromSq);
       this._openPromotionPicker(fromSq, toSq, piece?.color || 'w');
       return;
@@ -1276,7 +1284,8 @@ export class Chessboard {
         }
 
         // Move quality badge
-        const badge = this._badges.get(sq);
+        const showBadges = readSettings().boardBadges !== false;
+        const badge = showBadges ? this._badges.get(sq) : null;
         const nextBadgeKey = badge ? `${badge.symbol}|${badge.color}|${badge.label || ''}` : '';
         if (cell.badgeKey !== nextBadgeKey) {
           cell.badgeKey = nextBadgeKey;

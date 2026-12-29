@@ -253,10 +253,9 @@ export function renderReport(containerEl) {
     const classesPresent = [...new Set(games.map((g) => g.timeClass).filter(Boolean))];
 
     const header = `
-      <a class="rp-back" href="#/more">‹ More</a>
+      <div class="cr-card-kicker">Performance Trends</div>
       <h1 class="rp-title">My games report</h1>
-      <p class="rp-sub">Trends from your own saved games. Accuracy is an estimate
-        from the built-in engine, not Stockfish.</p>`;
+      <p class="rp-sub">Trends from your own saved games, scored locally with Win% accuracy in your browser.</p>`;
 
     if (!counts.total) {
       containerEl.innerHTML = `<div class="rp-page">${header}

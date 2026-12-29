@@ -14,6 +14,7 @@ const PAGE_TITLES = {
   player: 'Dashboard',
   games: 'Game Analysis',
   analysis: 'Board Analysis',
+  play: 'Play Bots',
   report: 'Performance Report',
   learn: 'Opening Courses',
   opening: 'Opening Trainer',

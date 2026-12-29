@@ -284,7 +284,7 @@ export function renderLeaderboards(containerEl) {
 
     containerEl.innerHTML = `
       <div class="pg-page">
-        <a class="pg-back" href="#/more">&larr; Back to More</a>
+        <div class="cr-card-kicker">Personal Bests</div>
         <h1 class="pg-title">My progress</h1>
         <p class="pg-sub">Your own numbers, saved on this device. OpenReps has no
           leaderboard of other players, so there is nobody here but you —

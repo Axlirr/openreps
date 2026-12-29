@@ -177,7 +177,7 @@ export function renderEndgames(containerEl, route) {
 
   containerEl.innerHTML = `
     <div class="eg-page">
-      <div class="page-intro"><a class="page-back" href="#/more">&larr; Back to More</a><h1 class="page-intro-title">Endgames</h1><p class="page-intro-line">Few pieces are left. Find the winning moves.</p></div>
+      <div class="page-intro"><div class="cr-card-kicker">Endgame Arena</div><h1 class="page-intro-title">Endgames</h1><p class="page-intro-line">Few pieces are left. Find the winning moves.</p></div>
       <div class="eg-top-grid">
         <!-- Left: Eval Bar + Material + Board -->
         <div class="eg-board-col">

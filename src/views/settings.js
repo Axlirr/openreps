@@ -298,6 +298,8 @@ export function renderSettings(containerEl) {
         ${toggleRow('legalDots', 'Legal-move dots', 'Show a dot on every square a piece can move to.', s.legalDots !== false)}
         ${toggleRow('lastMoveHighlight', 'Last-move highlight', 'Colour the squares of the move that was just played.', s.lastMoveHighlight !== false)}
         ${toggleRow('checkHighlight', 'Check highlight', 'Colour the king\u2019s square when it is in check.', s.checkHighlight !== false)}
+        ${toggleRow('boardBadges', 'Move badges on board', 'Show compact quality pills (!!, \u2713, ??, B) on reviewed squares.', s.boardBadges !== false)}
+        ${toggleRow('autoQueen', 'Auto-promote to Queen', 'Skip the promotion picker and immediately promote pawns to a Queen.', s.autoQueen === 'always' || s.autoQueen === true)}
         ${toggleRow('evalBar', 'Evaluation bar', 'Show who is winning next to the board.', s.evalBar !== false)}
         <span class="set-group-label">Coach arrows</span>
         ${segmented(
@@ -423,7 +425,8 @@ export function renderSettings(containerEl) {
       btn.addEventListener('click', () => {
         const key = btn.dataset.toggleKey;
         const on = btn.getAttribute('aria-checked') === 'true';
-        updateSettings({ [key]: !on });
+        const nextVal = key === 'autoQueen' ? (on ? 'never' : 'always') : !on;
+        updateSettings({ [key]: nextVal });
         render({ keepScroll: true, focusKey: btn.dataset.focusKey });
       });
     });
@@ -481,6 +484,8 @@ export function renderSettings(containerEl) {
         legalDots: true,
         lastMoveHighlight: true,
         checkHighlight: true,
+        boardBadges: true,
+        autoQueen: 'never',
         evalBar: true,
         animations: true,
         animationSpeed: 'normal',

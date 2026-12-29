@@ -530,6 +530,32 @@ export function formatEval(evalCp, mateIn = null) {
 }
 
 /**
+ * Convert White-perspective centipawns to Lichess expected Win% (0 .. 100).
+ * Formula: Win% = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)
+ */
+export function evalToWinPercent(evalCp, mateIn = null) {
+  if (mateIn !== null && mateIn !== undefined) {
+    const whiteWinning = mateIn === 0 ? evalCp > 0 : mateIn > 0;
+    return whiteWinning ? 100 : 0;
+  }
+  const cp = Math.max(-2000, Math.min(2000, Number.isFinite(evalCp) ? evalCp : 0));
+  const pct = 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+  return Math.max(0, Math.min(100, pct));
+}
+
+/**
+ * Compute per-move Lichess accuracy (0 .. 100) from expected Win% drop.
+ * Formula: Accuracy% = 103.1668 * exp(-0.04354 * max(0, winBefore - winAfter)) - 3.1669
+ */
+export function moveWinAccuracy(winBefore, winAfter) {
+  const wb = Number.isFinite(winBefore) ? winBefore : 50;
+  const wa = Number.isFinite(winAfter) ? winAfter : 50;
+  const drop = Math.max(0, wb - wa);
+  const acc = 103.1668 * Math.exp(-0.04354 * drop) - 3.1669;
+  return Math.max(0, Math.min(100, acc));
+}
+
+/**
  * Convert White-perspective centipawns to White bar percentage (4% .. 96%).
  */
 export function evalToWhitePercent(evalCp, mateIn = null) {
@@ -537,33 +563,43 @@ export function evalToWhitePercent(evalCp, mateIn = null) {
     const whiteWinning = mateIn === 0 ? evalCp > 0 : mateIn > 0;
     return whiteWinning ? 96 : 4;
   }
-  // Smooth sigmoid win-probability curve
-  const pct = 50 + 50 * (2 / (1 + Math.exp(-0.004 * evalCp)) - 1);
+  const pct = evalToWinPercent(evalCp, null);
   return Math.max(4, Math.min(96, pct));
 }
 
 /**
- * Classify a move's quality based on centipawn loss from the mover's perspective.
+ * Classify a move's quality using Lichess expected Win% loss from the mover's perspective.
+ * Supports opening book moves (`options.isBook`) and preserves `cpl` for compatibility.
  */
-export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, isTopMove = false) {
+export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, isTopMove = false, options = {}) {
   const before = moverColor === 'w' ? evalBeforeWhiteCp : -evalBeforeWhiteCp;
   const after = moverColor === 'w' ? evalAfterWhiteCp : -evalAfterWhiteCp;
   const cpl = Math.max(0, before - after);
 
-  if (isTopMove && after - before >= 150) {
-    return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2', cpl };
+  const winBeforeWhite = evalToWinPercent(evalBeforeWhiteCp);
+  const winAfterWhite = evalToWinPercent(evalAfterWhiteCp);
+  const winBefore = moverColor === 'w' ? winBeforeWhite : 100 - winBeforeWhite;
+  const winAfter = moverColor === 'w' ? winAfterWhite : 100 - winAfterWhite;
+  const winLoss = Math.max(0, Math.round((winBefore - winAfter) * 10) / 10);
+  const moveAcc = Math.round(moveWinAccuracy(winBefore, winAfter) * 10) / 10;
+
+  if (options?.isBook) {
+    return { key: 'book', symbol: 'B', label: 'Book', color: '#8b5cf6', cpl: 0, winLoss: 0, moveAcc: 100 };
   }
-  if (isTopMove || cpl <= 15) {
-    return { key: 'best', symbol: '✓', label: 'Best', color: '#248a3d', cpl };
+  if (isTopMove && (after - before >= 150 || (options?.isSacrifice && winLoss <= 1.5 && winAfter >= 55))) {
+    return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2', cpl, winLoss, moveAcc };
   }
-  if (cpl <= 45) {
-    return { key: 'good', symbol: '+', label: 'Good', color: '#2563eb', cpl };
+  if (isTopMove || (winLoss < 2.0 && cpl <= 25)) {
+    return { key: 'best', symbol: '✓', label: 'Best', color: '#248a3d', cpl, winLoss, moveAcc };
   }
-  if (cpl <= 100) {
-    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#d97706', cpl };
+  if (winLoss < 5.0) {
+    return { key: 'good', symbol: '+', label: 'Good', color: '#2563eb', cpl, winLoss, moveAcc };
   }
-  if (cpl <= 210) {
-    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ea580c', cpl };
+  if (winLoss < 10.0) {
+    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#d97706', cpl, winLoss, moveAcc };
   }
-  return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#dc2626', cpl };
+  if (winLoss < 20.0) {
+    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ea580c', cpl, winLoss, moveAcc };
+  }
+  return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#dc2626', cpl, winLoss, moveAcc };
 }

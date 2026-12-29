@@ -21,7 +21,7 @@
   <script type="module">
     import { Chess, START_FEN, parsePgnGames } from '../src/core/chess.js';
     import { createCard, reviewCard, Rating, getRetrievability } from '../src/core/fsrs.js';
-    import { Engine, evalToWhitePercent } from '../src/engine/chess-engine.js';
+    import { Engine, evalToWhitePercent, evalToWinPercent, moveWinAccuracy, classifyMove } from '../src/engine/chess-engine.js';
     import { BUILTIN_COURSES, buildRepertoireTree, searchCoursesByPosition } from '../src/data/courses.js';
     import { VERIFIED_PUZZLES } from '../src/data/puzzles.js';
     import { ENDGAMES } from '../src/data/endgames.js';
@@ -31,7 +31,8 @@
       addSavedGames, listSavedGames, saveGameReview, savedGamesCounts,
       exportSavedGames, importSavedGames, MAX_SAVED_GAMES,
     } from '../src/core/games-store.js';
-    import { storedReviewFromData, reviewDataFromStored } from '../src/core/review-runner.js';
+    import { storedReviewFromData, reviewDataFromStored, computeWinPctAccuracy } from '../src/core/review-runner.js';
+    import { isOpeningBookFen, explainMove } from '../src/core/coach-explainer.js';
     import { computeReport, phaseErrorsForGame } from '../src/core/report-stats.js';
     import {
       setPuzzlesStorageForTests, resetPuzzlesCacheForTests, extractPuzzlesFromGame,
@@ -430,6 +431,67 @@
         'Short time-control labels');
       assert(relativeTime(now.getTime() - 3600000, now.getTime()) === '1h ago',
         'Relative time label');
+    }
+
+    // 11. Win% Accuracy, Opening Book Recognition & Chess Coach Explanations
+    {
+      assert(Math.abs(evalToWinPercent(0) - 50) < 0.01, `evalToWinPercent(0) == 50%`);
+      assert(evalToWinPercent(300) > 70 && evalToWinPercent(-300) < 30,
+        `evalToWinPercent(+300/-300) symmetry accurate (${evalToWinPercent(300).toFixed(1)}% / ${evalToWinPercent(-300).toFixed(1)}%)`);
+      assert(moveWinAccuracy(50, 50) >= 99.9, 'Zero Win% drop scores 100% move accuracy');
+      const winningDriftAcc = moveWinAccuracy(evalToWinPercent(1000), evalToWinPercent(800));
+      assert(winningDriftAcc > 85, `Winning endgame drift (+10 -> +8) keeps high Win% accuracy (${winningDriftAcc.toFixed(1)}%)`);
+      const blunderAcc = moveWinAccuracy(evalToWinPercent(50), evalToWinPercent(-350));
+      assert(blunderAcc < 45 && winningDriftAcc > blunderAcc + 40, `Real blunder (+0.5 -> -3.5) sharply drops Win% accuracy (${blunderAcc.toFixed(1)}% vs ${winningDriftAcc.toFixed(1)}%)`);
+
+      const bookGrade = classifyMove(20, 10, 'w', false, { isBook: true });
+      assert(bookGrade.key === 'book' && bookGrade.symbol === 'B' && bookGrade.moveAcc === 100,
+        'classifyMove supports Book opening theory grade');
+      const blunderGrade = classifyMove(50, -350, 'w', false);
+      assert(blunderGrade.key === 'blunder' && blunderGrade.winLoss >= 20,
+        `classifyMove flags +0.5 -> -3.5 as Blunder (winLoss=${blunderGrade.winLoss}%)`);
+      const winAccSummary = computeWinPctAccuracy([
+        { color: 'w', beforeCp: 20, afterCp: 20, classification: { key: 'book' } },
+        { color: 'w', beforeCp: 1000, afterCp: 800, classification: { key: 'good' } },
+      ], 'w');
+      assert(winAccSummary > 94, `computeWinPctAccuracy blends Book + Win% accurately (${winAccSummary}%)`);
+
+      const gBook = new Chess();
+      ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'].forEach((m) => gBook.move(m));
+      assert(isOpeningBookFen(gBook.fen()), 'isOpeningBookFen recognizes Italian Game 1.e4 e5 2.Nf3 Nc6 3.Bc4');
+
+      // Coach explanation: checkmate, castling, fork, blunder
+      const gMateCoach = new Chess('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1');
+      const beforeMateFen = gMateCoach.fen();
+      gMateCoach.move('Ra8#');
+      const mateExpl = explainMove({
+        beforeFen: beforeMateFen, afterFen: gMateCoach.fen(), san: 'Ra8#', from: 'a1', to: 'a8',
+        color: 'w', bestSan: 'Ra8#', beforeCp: 1500, afterCp: 1500,
+        classification: { key: 'best', label: 'Best' },
+      });
+      assert(/checkmate/i.test(mateExpl.headline), `Coach explains checkmate (${mateExpl.headline})`);
+
+      const gCastle = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4');
+      const beforeCastleFen = gCastle.fen();
+      gCastle.move('O-O');
+      const castleExpl = explainMove({
+        beforeFen: beforeCastleFen, afterFen: gCastle.fen(), san: 'O-O', from: 'e1', to: 'g1',
+        color: 'w', bestSan: 'O-O', beforeCp: 30, afterCp: 30,
+        classification: { key: 'best', label: 'Best' },
+      });
+      assert(/king/i.test(castleExpl.headline + ' ' + castleExpl.detail), `Coach explains castling (${castleExpl.headline})`);
+
+      // Fork: White Knight on c7 forks Black King on e8 and Rook on a8
+      const gFork = new Chess('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1');
+      const beforeForkFen = gFork.fen();
+      gFork.move('Nc7+');
+      const forkExpl = explainMove({
+        beforeFen: beforeForkFen, afterFen: gFork.fen(), san: 'Nc7+', from: 'b5', to: 'c7',
+        color: 'w', bestSan: 'Nc7+', beforeCp: 300, afterCp: 600,
+        classification: { key: 'brilliant', label: 'Brilliant' },
+      });
+      assert(forkExpl.motifs.includes('Fork') && /fork/i.test(forkExpl.detail),
+        `Coach detects Knight fork (${forkExpl.detail})`);
     }
 
     window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };

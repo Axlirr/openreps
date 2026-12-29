@@ -163,10 +163,12 @@ function handleUciLine(line) {
         evalCp: pv.evalCp,
         mateIn: pv.mateIn,
         pv: sans,
+        pvSan: sans,
+        pvUci: pv.uciMoves.slice(0, 8),
       };
     }).filter((l) => l.san);
 
-    const top = lines[0] || { san: '', uci: bestUci, evalCp: 0, mateIn: null, pv: [] };
+    const top = lines[0] || { san: '', uci: bestUci, evalCp: 0, mateIn: null, pv: [], pvSan: [], pvUci: [] };
     doneJob.resolve({
       depth: doneJob.depth || 10,
       nodes: doneJob.nodes || 0,
@@ -201,7 +203,7 @@ export function analyzeWithStockfish(fen, options = {}) {
 
   const multiPv = Math.max(1, Math.min(5, Number(options.multiPv) || 3));
   const targetDepth = Math.max(8, Math.min(18, (Number(options.maxDepth) || 4) * 3));
-  const timeLimitMs = Math.max(250, Math.min(2400, Number(options.timeLimitMs) || 650));
+  const timeLimitMs = Math.max(90, Math.min(2400, Number(options.timeLimitMs) || 650));
 
   return new Promise((resolve, reject) => {
     if (activeJob) {

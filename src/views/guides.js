@@ -182,7 +182,7 @@ function renderDirectory(containerEl) {
 
     containerEl.innerHTML = `
       <div class="gd-page">
-        <a class="page-back" href="#/more">&larr; Back to More</a>
+        <div class="cr-card-kicker">Opening Library</div>
         <div>
           <h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.02em;">Guides</h1>
           <p style="margin:5px 0 0;font-size:14px;color:var(--ink-muted);">

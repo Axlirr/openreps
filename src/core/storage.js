@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
   engineBackend: 'auto', // 'auto' (Stockfish 19 WASM + PeSTO fallback) | 'local' (PeSTO instant)
   mobileTabBar: 'full', // 'full' | 'slim' | 'hidden'
   autoQueen: 'never', // 'never' | 'always'
+  boardBadges: true, // show move-quality corner badges on board
   sound: true,
   coachNotes: 'auto', // 'auto' | 'every' | 'tap'
   arrows: 'with-notes', // 'off' | 'with-notes' | 'always'

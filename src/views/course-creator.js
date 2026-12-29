@@ -221,7 +221,7 @@ export function renderCourseCreator(containerEl, route) {
   // Render static outer structure once so Chessboard persists cleanly!
   containerEl.innerHTML = `
     <div class="cc-page">
-      <a class="page-back" href="#/more">&larr; Back to More</a>
+      <div class="cr-card-kicker">Course Studio</div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
         <div>
           <h1 style="margin:0;font-size:23px;font-weight:900;letter-spacing:-0.02em;">

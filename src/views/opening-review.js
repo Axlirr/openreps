@@ -760,7 +760,7 @@ export function renderOpeningReview(containerEl, _route) {
   function render() {
     containerEl.innerHTML = `
       <div class="rev-page">
-        <a class="page-back" href="#/more">&larr; Back to More</a>
+        <div class="cr-card-kicker">Opening Analysis</div>
         <div class="rev-hero">
           <div>
             <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em;">Check my games</h1>

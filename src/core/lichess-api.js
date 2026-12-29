@@ -92,7 +92,7 @@ export async function fetchOpeningExplorer(fen, { source = 'lichess', ratingBand
  * Deterministic statistical fallback when offline or API rate-limited,
  * built from well-known opening frequencies + legal moves.
  */
-const OFFLINE_BOOK = {
+export const OFFLINE_BOOK = {
   'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -': {
     opening: { eco: 'A00', name: 'Starting Position' },
     moves: [

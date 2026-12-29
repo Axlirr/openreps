@@ -11,15 +11,17 @@
 
 import { Chess, START_FEN, parsePgnGames } from './chess.js';
 import { analyzeFen } from '../engine/engine-client.js';
-import { classifyMove } from '../engine/chess-engine.js';
+import { classifyMove, evalToWinPercent, moveWinAccuracy } from '../engine/chess-engine.js';
 import { analyzeOptions, ENGINE_PRESETS } from './engine-presets.js';
 import { getSettings } from './storage.js';
+import { isOpeningBookFen } from './coach-explainer.js';
 
 const PRESETS = new Set(['fast', 'balanced', 'deep']);
 
 // Mirrors classifyMove's palette in chess-engine.js exactly, so a
 // rehydrated review is visually identical to a fresh one.
 const GRADE_STYLE = {
+  book: { symbol: 'B', label: 'Book', color: '#8b5cf6' },
   brilliant: { symbol: '!!', label: 'Brilliant', color: '#0891b2' },
   best: { symbol: '✓', label: 'Best', color: '#248a3d' },
   good: { symbol: '+', label: 'Good', color: '#2563eb' },
@@ -30,18 +32,42 @@ const GRADE_STYLE = {
 
 function emptyCounts() {
   return {
-    w: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
-    b: { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+    w: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+    b: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
   };
 }
 
-/** Same accuracy curve as the analysis view. Null when no moves. */
+/** Legacy CPL accuracy helper kept for compatibility. Null when no moves. */
 export function computeAccuracy(cpls) {
   if (!Array.isArray(cpls) || !cpls.length) return null;
   const capped = cpls.map((c) => Math.min(600, Math.max(0, Number.isFinite(c) ? c : 0)));
   const avg = capped.reduce((a, b) => a + b, 0) / capped.length;
   const acc = 103.1668 * Math.exp(-0.004 * avg) - 3.1669;
   return Math.max(5, Math.min(100, Math.round(acc * 10) / 10));
+}
+
+/**
+ * Lichess expected-points (Win%) game accuracy for a side ('w' or 'b').
+ * Book moves score 100%; winning-position drift (+10 -> +8) stays high (~95%+).
+ */
+export function computeWinPctAccuracy(reviewedMoves, color) {
+  if (!Array.isArray(reviewedMoves) || !reviewedMoves.length) return null;
+  const sideMoves = reviewedMoves.filter((m) => m && m.color === color);
+  if (!sideMoves.length) return null;
+  let sum = 0;
+  for (const m of sideMoves) {
+    if (m.classification?.key === 'book') {
+      sum += 100;
+      continue;
+    }
+    const wbW = evalToWinPercent(m.beforeCp);
+    const waW = evalToWinPercent(m.afterCp);
+    const wb = color === 'w' ? wbW : 100 - wbW;
+    const wa = color === 'w' ? waW : 100 - waW;
+    sum += moveWinAccuracy(wb, wa);
+  }
+  const avg = sum / sideMoves.length;
+  return Math.max(5, Math.min(100, Math.round(avg * 10) / 10));
 }
 
 /** The user's engineStrength setting, validated ('balanced' fallback). */
@@ -104,8 +130,6 @@ export function reviewDataFromStored(stored, mainlineMoves) {
   if (!stored.evals.every((e) => Number.isFinite(e))) return null;
 
   const counts = emptyCounts();
-  const whiteCpls = [];
-  const blackCpls = [];
   const moves = [];
 
   for (let i = 0; i < mainlineMoves.length; i++) {
@@ -118,8 +142,6 @@ export function reviewDataFromStored(stored, mainlineMoves) {
     const cpl = Math.max(0, Math.round(Number(saved.cpl) || 0));
     const color = main.color === 'b' ? 'b' : 'w';
     counts[color][saved.grade] += 1;
-    if (color === 'w') whiteCpls.push(cpl);
-    else blackCpls.push(cpl);
     moves.push({
       ply: i + 1,
       san: main.san,
@@ -141,8 +163,8 @@ export function reviewDataFromStored(stored, mainlineMoves) {
   return {
     evals: [...stored.evals],
     moves,
-    whiteAcc: Number.isFinite(stored.whiteAcc) ? stored.whiteAcc : computeAccuracy(whiteCpls),
-    blackAcc: Number.isFinite(stored.blackAcc) ? stored.blackAcc : computeAccuracy(blackCpls),
+    whiteAcc: Number.isFinite(stored.whiteAcc) ? stored.whiteAcc : computeWinPctAccuracy(moves, 'w'),
+    blackAcc: Number.isFinite(stored.blackAcc) ? stored.blackAcc : computeWinPctAccuracy(moves, 'b'),
     counts,
   };
 }
@@ -170,13 +192,24 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
     if (probe.load(parsed.headers.FEN)) startFen = parsed.headers.FEN;
   }
 
-  // Replay once to lock the mainline move records.
+  // Replay once to lock the mainline move records and pre-compute book flags.
   const replay = new Chess(startFen);
   const mainline = [];
-  for (const san of sans) {
-    const mv = replay.move(san);
+  let inBook = startFen === START_FEN;
+  for (let i = 0; i < sans.length; i++) {
+    const mv = replay.move(sans[i]);
     if (!mv) break;
-    mainline.push({ san: mv.san, from: mv.from, to: mv.to, uci: mv.uci, color: mv.color });
+    let isBook = false;
+    if (inBook && i < 14) {
+      if (isOpeningBookFen(replay.fen())) {
+        isBook = true;
+      } else {
+        inBook = false;
+      }
+    } else {
+      inBook = false;
+    }
+    mainline.push({ san: mv.san, from: mv.from, to: mv.to, uci: mv.uci, color: mv.color, isBook });
   }
   if (!mainline.length) return null;
 
@@ -215,17 +248,14 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
   }
 
   const counts = emptyCounts();
-  const whiteCpls = [];
-  const blackCpls = [];
   const reviewedMoves = mainline.map((mv, i) => {
     const beforeCp = evals[i];
     const afterCp = evals[i + 1];
     const best = bestMoves[i];
     const isTopMove = Boolean(best && (best.san === mv.san || best.uci === mv.uci));
-    const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove);
-    if (mv.color === 'w') whiteCpls.push(classification.cpl);
-    else blackCpls.push(classification.cpl);
+    const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove, { isBook: mv.isBook });
     counts[mv.color][classification.key] += 1;
+    const bestPvList = best?.pvSan?.length ? [...best.pvSan] : (best?.pv?.length ? [...best.pv] : [best?.san || mv.san]);
     return {
       ply: i + 1,
       san: mv.san,
@@ -237,7 +267,7 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
       afterCp,
       bestSan: best?.san || mv.san,
       bestUci: best?.uci || '',
-      bestPv: best?.pvSan?.length ? [...best.pvSan] : [best?.san || mv.san],
+      bestPv: bestPvList,
       classification,
     };
   });
@@ -245,8 +275,8 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
   const reviewData = {
     evals,
     moves: reviewedMoves,
-    whiteAcc: computeAccuracy(whiteCpls),
-    blackAcc: computeAccuracy(blackCpls),
+    whiteAcc: computeWinPctAccuracy(reviewedMoves, 'w'),
+    blackAcc: computeWinPctAccuracy(reviewedMoves, 'b'),
     counts,
   };
   return { reviewData, storedReview: storedReviewFromData(reviewData, effectivePreset) };
