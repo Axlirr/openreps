@@ -4,14 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#0b0b0f" />
+  <meta name="theme-color" content="#000000" />
   <script>
     /* Pre-paint theme: apply saved appearance before CSS paints so there
-       is no flash of the wrong theme. Defaults: dark / cobalt / default
-       board. app.js re-applies the same attributes from settings. */
+       is no flash of the wrong theme. Defaults: dark / blue / default board. */
     (function () {
       var themeChoice = 'dark', accent = 'blue', boardTheme = 'default',
-          boardSize = 'large', reduceMotion = false;
+          boardSize = 'large', reduceMotion = false, mobileTabBar = 'full';
       try {
         var raw = localStorage.getItem('openreps_state_v1');
         var settings = (raw && JSON.parse(raw).settings) || {};
@@ -19,6 +18,7 @@
         if (['green', 'blue', 'teal', 'amber', 'rose', 'violet'].indexOf(settings.accent) !== -1) accent = settings.accent;
         if (['default', 'brown', 'green', 'blue', 'dark-blue', 'grey', 'purple', 'coral', 'teal', 'walnut', 'ice', 'rose', 'walnut-grain', 'marble', 'slate-stone', 'parchment', 'bamboo', 'frost', 'galaxy', 'circuit-board'].indexOf(settings.boardTheme) !== -1) boardTheme = settings.boardTheme;
         if (['small', 'medium', 'large', 'full'].indexOf(settings.boardSize) !== -1) boardSize = settings.boardSize;
+        if (['full', 'slim', 'hidden'].indexOf(settings.mobileTabBar) !== -1) mobileTabBar = settings.mobileTabBar;
         reduceMotion = settings.reduceMotion === true;
       } catch (e) { /* private mode / corrupt state: keep defaults */ }
       var resolved = themeChoice;
@@ -33,30 +33,39 @@
       root.dataset.accent = accent;
       root.dataset.boardTheme = boardTheme;
       root.dataset.boardSize = boardSize;
+      root.dataset.mobileTabBar = mobileTabBar;
       root.dataset.reduceMotion = reduceMotion ? 'true' : 'false';
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b0b0f' : '#eef2f8');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#000000' : '#f5f5f7');
     })();
   </script>
-  <title>OpenReps — Free Open-Source Chess Opening Trainer</title>
-  <meta name="description" content="Master chess openings by playing them. Free, open-source spaced repetition trainer with FSRS-5, 7 training modes, PeSTO Multi-PV analysis, endgame arena, and Chess.com/Lichess opening review." />
+  <title>OpenReps — Free Open-Source Chess Analysis, Game Review &amp; Opening Trainer</title>
+  <meta name="description" content="Free, open-source chess analysis, game review, performance report, blunder puzzles, and FSRS-5 opening repertoire trainer powered by Stockfish WASM and PeSTO." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/styles/tokens.css?v=20261229-landing2" />
-  <link rel="stylesheet" href="./src/styles/app.css?v=20261229-landing2" />
+  <link rel="stylesheet" href="./src/styles/tokens.css?v=20261229-glass3" />
+  <link rel="stylesheet" href="./src/styles/app.css?v=20261229-glass3" />
+  <link rel="stylesheet" href="./src/styles/glass-shell.css?v=20261229-glass3" />
 </head>
 <body class="bg-base text-fg antialiased">
   <a class="skip-link" href="#page-root">Skip to main content</a>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
-  <div id="app">
+  <div id="app" class="or-shell">
     <header id="navbar-root"></header>
-    <div id="trainer-progress-bar-root"></div>
-    <main id="page-root" tabindex="-1"></main>
+    <div id="sidebar-backdrop" class="or-sidebar-backdrop" hidden></div>
+    <div class="or-shell-body">
+      <aside id="sidebar-root" class="or-sidebar-mount" aria-label="Navigation sidebar"></aside>
+      <div class="or-shell-main">
+        <div id="trainer-progress-bar-root"></div>
+        <main id="page-root" tabindex="-1"></main>
+      </div>
+    </div>
+    <nav id="mobile-tabbar-root" aria-label="Mobile navigation"></nav>
   </div>
   <div id="modal-root"></div>
   <div id="toast-root" aria-live="polite"></div>
-  <script type="module" src="./src/app.js?v=20261229-landing2"></script>
+  <script type="module" src="./src/app.js"></script>
 </body>
 </html>

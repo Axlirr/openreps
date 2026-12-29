@@ -4,7 +4,7 @@
  * live Lichess human coverage benchmarking, course-wide Auto-Scan, and 1-click engine-assisted Gap Plugging.
  */
 
-import { Chess, START_FEN, idxToSq } from '../core/chess.js?v=20261229-landing2';
+import { Chess, START_FEN, idxToSq } from '../core/chess.js';
 import {
   getState,
   getSettings,
@@ -12,21 +12,21 @@ import {
   getCourseProgress,
   getLastActiveCourseId,
   saveCustomCourse,
-} from '../core/storage.js?v=20261229-landing2';
-import { navigate } from '../core/router.js?v=20261229-landing2';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-landing2';
-import { CardState, isCardDue } from '../core/fsrs.js?v=20261229-landing2';
-import { Sound } from '../core/sound.js?v=20261229-landing2';
+} from '../core/storage.js';
+import { navigate } from '../core/router.js';
+import { fetchOpeningExplorer } from '../core/lichess-api.js';
+import { CardState, isCardDue } from '../core/fsrs.js';
+import { Sound } from '../core/sound.js';
 import {
   getAllCourses,
   getCourseBySlug,
   getLinesForDepth,
   buildRepertoireTree,
-} from '../data/courses.js?v=20261229-landing2';
-import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js?v=20261229-landing2';
-import { analyzeFen } from '../engine/engine-client.js?v=20261229-landing2';
-import { Chessboard } from '../components/chessboard.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
+} from '../data/courses.js';
+import { formatEval, evalToWhitePercent } from '../engine/chess-engine.js';
+import { analyzeFen } from '../engine/engine-client.js';
+import { Chessboard } from '../components/chessboard.js';
+import { showToast } from '../components/modals.js';
 
 const TREE_STYLE_ID = 'openreps-tree-view-styles';
 

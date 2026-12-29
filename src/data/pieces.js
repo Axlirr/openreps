@@ -14,19 +14,40 @@
  * board theme.
  */
 
+const LICHESS_CDN_SETS = new Set([
+  'merida',
+  'maestro',
+  'alpha',
+  'kosal',
+  'chessnut',
+  'tatiana',
+  'cardinal',
+  'spatial',
+  'california',
+  'fresca',
+]);
+
+const LICHESS_PIECE_CDN = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece';
+
 export const PIECE_SETS = [
   { id: 'lichess', label: 'Classic' },
-  { id: 'bauhaus', label: 'Bauhaus' },
+  { id: 'merida', label: 'Merida' },
+  { id: 'maestro', label: 'Maestro' },
+  { id: 'alpha', label: 'Alpha' },
+  { id: 'kosal', label: 'Kosal' },
+  { id: 'chessnut', label: 'Chessnut' },
+  { id: 'tatiana', label: 'Tatiana' },
+  { id: 'cardinal', label: 'Cardinal' },
+  { id: 'spatial', label: 'Spatial' },
+  { id: 'california', label: 'California' },
+  { id: 'fresca', label: 'Fresca' },
   { id: 'crystal', label: 'Crystal' },
+  { id: 'bauhaus', label: 'Bauhaus' },
   { id: 'origami', label: 'Origami' },
   { id: 'pixel', label: 'Pixel' },
-  { id: 'chunky', label: 'Chunky' },
-  { id: 'circuit', label: 'Circuit' },
   { id: 'staunty', label: 'Walnut' },
   { id: 'ivory', label: 'Ivory' },
   { id: 'slate', label: 'Slate' },
-  { id: 'forest', label: 'Forest' },
-  { id: 'crimson', label: 'Crimson' },
 ];
 
 const SETS = {
@@ -46,12 +67,6 @@ const SETS = {
   },
 };
 
-// Palette variants reuse the Classic geometry with distinct fills/strokes.
-// White: pale fill + dark stroke (reads on light squares via the stroke,
-// on dark squares via the fill). Black: saturated mid-dark fill + near-black
-// stroke + pale accents (reads on dark squares via fill/accent contrast).
-// `wWidth`/`bWidth` optionally retune the outline weight; `bEye` recolours
-// the black knight's eye (left as-is for the original Walnut/Ivory sets).
 const PALETTES = {
   staunty: {
     wFill: '#fef9ef', wStroke: '#2c1f16', wWidth: '1.9',
@@ -97,7 +112,18 @@ function styleVariant(baseKey, setName) {
   return out;
 }
 
+function lichessCdnImgMarkup(color, type, setName, cls) {
+  const code = `${color}${String(type || '').toUpperCase()}`;
+  const url = `${LICHESS_PIECE_CDN}/${setName}/${code}.svg`;
+  const fallbackInner = SETS.lichess[`${color}${type}`] || '';
+  const fallbackUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">${fallbackInner}</svg>`)}`;
+  return `<img src="${url}" alt="" class="${cls}" draggable="false" decoding="async" style="object-fit:contain;pointer-events:none;user-select:none;" onerror="this.onerror=null;this.src='${fallbackUri}'" />`;
+}
+
 export function getPieceSvgMarkup(color, type, setName = 'lichess') {
+  if (LICHESS_CDN_SETS.has(setName)) {
+    return lichessCdnImgMarkup(color, type, setName, 'chess-piece-svg');
+  }
   const key = `${color}${type}`;
   let inner;
   if (STYLE_BUILDERS[setName]) inner = STYLE_BUILDERS[setName](color, type);
@@ -107,6 +133,9 @@ export function getPieceSvgMarkup(color, type, setName = 'lichess') {
 }
 
 export function getMiniPieceIcon(color, type, setName = 'lichess') {
+  if (LICHESS_CDN_SETS.has(setName)) {
+    return lichessCdnImgMarkup(color, type, setName, 'mini-piece-icon');
+  }
   const key = `${color}${type}`;
   const inner = STYLE_BUILDERS[setName]
     ? STYLE_BUILDERS[setName](color, type)

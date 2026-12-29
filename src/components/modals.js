@@ -13,11 +13,11 @@ import {
   resetCourseProgress,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261229-landing2';
-import { getDepthCounts } from '../data/courses.js?v=20261229-landing2';
-import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js?v=20261229-landing2';
-import { BOARD_THEMES } from '../data/board-themes.js?v=20261229-landing2';
-import { renderMiniBoardHtml } from './chessboard.js?v=20261229-landing2';
+} from '../core/storage.js';
+import { getDepthCounts } from '../data/courses.js';
+import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js';
+import { BOARD_THEMES } from '../data/board-themes.js';
+import { renderMiniBoardHtml } from './chessboard.js';
 
 
 const ACCENTS = [

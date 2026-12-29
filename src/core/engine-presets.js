@@ -12,7 +12,7 @@
  *  - 'scan'      full-game review sweep in the analysis view (every ply)
  */
 
-import { getSettings } from './storage.js?v=20261229-landing2';
+import { getSettings } from './storage.js';
 
 export const ENGINE_PRESETS = {
   fast: {

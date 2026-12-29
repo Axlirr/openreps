@@ -1,38 +1,86 @@
 /**
- * OpenReps — Open-Source Chess Learning & Opening Mastery Platform
- * Application Bootstrap & SPA Router Dispatcher
+ * OpenReps — Open-Source Chess Analysis, Game Review & Opening Mastery Platform
+ * Application Bootstrap, Liquid-Glass App Shell & SPA Router Dispatcher
  */
 
-import { parseRoute, onRouteChange, navigate } from './core/router.js?v=20261229-landing2';
-// Every module in the import chain carries the same ?v= cache-bust, so
-// storage/sound resolve to one shared instance and settings changes made
-// in the views apply live here.
-import { subscribe, getSettings } from './core/storage.js?v=20261229-landing2';
-import { Sound } from './core/sound.js?v=20261229-landing2';
-import { renderNavbar } from './components/navbar.js?v=20261229-landing2';
-import { closeModal } from './components/modals.js?v=20261229-landing2';
-import { renderHome } from './views/home.js?v=20261229-landing2';
-import { renderTrainer } from './views/trainer.js?v=20261229-landing2';
-import { renderRepertoireTree } from './views/tree.js?v=20261229-landing2';
-import { renderAnalysis } from './views/analysis.js?v=20261229-landing2';
-import { renderEndgames } from './views/endgames.js?v=20261229-landing2';
-import { renderOpeningReview } from './views/opening-review.js?v=20261229-landing2';
-import { renderCourseCreator } from './views/course-creator.js?v=20261229-landing2';
-import { renderGuides } from './views/guides.js?v=20261229-landing2';
-import { renderLeaderboards } from './views/leaderboards.js?v=20261229-landing2';
-import { renderMore } from './views/more.js?v=20261229-landing2';
-import { renderSettings } from './views/settings.js?v=20261229-landing2';
-import { renderGames } from './views/games.js?v=20261229-landing2';
-import { renderPlayer } from './views/player.js?v=20261229-landing2';
-import { renderReport } from './views/report.js?v=20261229-landing2';
-import { renderBlunderPuzzles } from './views/blunder-puzzles.js?v=20261229-landing2';
+import { parseRoute, onRouteChange, navigate } from './core/router.js';
+import { subscribe, getSettings } from './core/storage.js';
+import { Sound } from './core/sound.js';
+import { renderNavbar } from './components/navbar.js';
+import { renderSidebar, renderMobileTabBar } from './components/sidebar.js';
+import { closeModal } from './components/modals.js';
+import { renderHome } from './views/home.js';
+import { renderTrainer } from './views/trainer.js';
+import { renderRepertoireTree } from './views/tree.js';
+import { renderAnalysis } from './views/analysis.js';
+import { renderEndgames } from './views/endgames.js';
+import { renderOpeningReview } from './views/opening-review.js';
+import { renderCourseCreator } from './views/course-creator.js';
+import { renderGuides } from './views/guides.js';
+import { renderLeaderboards } from './views/leaderboards.js';
+import { renderMore } from './views/more.js';
+import { renderSettings } from './views/settings.js';
+import { renderGames } from './views/games.js';
+import { renderPlayer } from './views/player.js';
+import { renderReport } from './views/report.js';
+import { renderBlunderPuzzles } from './views/blunder-puzzles.js';
 
 const navbarRoot = document.getElementById('navbar-root');
+const sidebarRoot = document.getElementById('sidebar-root');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+const mobileTabbarRoot = document.getElementById('mobile-tabbar-root');
 const progressBarRoot = document.getElementById('trainer-progress-bar-root');
 const pageRoot = document.getElementById('page-root');
 
 let activeCleanup = null;
 let currentRoute = parseRoute();
+
+const DESKTOP_BP = 1120;
+let sidebarOpen = typeof window !== 'undefined' && window.innerWidth >= DESKTOP_BP;
+
+function isMobileViewport() {
+  return typeof window !== 'undefined' && window.innerWidth < DESKTOP_BP;
+}
+
+function syncSidebarDom() {
+  document.body.classList.toggle('sidebar-open', sidebarOpen);
+  if (sidebarBackdrop) {
+    sidebarBackdrop.hidden = !(sidebarOpen && isMobileViewport());
+  }
+}
+
+function setSidebarOpen(next) {
+  sidebarOpen = !!next;
+  syncSidebarDom();
+}
+
+function toggleSidebar() {
+  setSidebarOpen(!sidebarOpen);
+}
+
+function closeSidebarIfMobile() {
+  if (isMobileViewport() && sidebarOpen) {
+    setSidebarOpen(false);
+  }
+}
+
+sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && sidebarOpen && isMobileViewport()) {
+    setSidebarOpen(false);
+  }
+});
+let lastWasMobile = isMobileViewport();
+window.addEventListener('resize', () => {
+  const nowMobile = isMobileViewport();
+  if (lastWasMobile && !nowMobile) {
+    sidebarOpen = true;
+  } else if (!lastWasMobile && nowMobile) {
+    sidebarOpen = false;
+  }
+  lastWasMobile = nowMobile;
+  syncSidebarDom();
+});
 
 const systemThemeQuery =
   typeof window !== 'undefined' && window.matchMedia
@@ -53,6 +101,7 @@ function applyGlobalSettings() {
   root.dataset.themeChoice = themeChoice;
   root.dataset.accent = s.accent || 'blue';
   root.dataset.reduceMotion = s.reduceMotion ? 'true' : 'false';
+  root.dataset.mobileTabBar = ['full', 'slim', 'hidden'].includes(s.mobileTabBar) ? s.mobileTabBar : 'full';
   root.style.colorScheme = theme;
   Sound.enabled = s.sound !== false;
   const volume = Number(s.soundVolume);
@@ -63,19 +112,19 @@ function applyGlobalSettings() {
   document.body.classList.toggle('zen-mode', !!s.zenMode);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    // Read the live surface token so the browser chrome matches the theme.
-    const surface = getComputedStyle(root).getPropertyValue('--surface').trim();
-    if (surface) meta.setAttribute('content', surface);
+    meta.setAttribute('content', theme === 'dark' ? '#000000' : '#f5f5f7');
   }
 }
 
-// Follow the device theme live while the user has chosen "System".
 systemThemeQuery?.addEventListener?.('change', () => {
   if (getSettings().theme === 'system') applyGlobalSettings();
 });
 
 function renderChrome() {
-  renderNavbar(navbarRoot, currentRoute);
+  renderNavbar(navbarRoot, currentRoute, { onToggleSidebar: toggleSidebar });
+  renderSidebar(sidebarRoot, currentRoute, { closeIfMobile: closeSidebarIfMobile });
+  renderMobileTabBar(mobileTabbarRoot, currentRoute);
+  syncSidebarDom();
 }
 
 function dispatchRoute(route) {
@@ -85,6 +134,7 @@ function dispatchRoute(route) {
     activeCleanup = null;
   }
   closeModal();
+  closeSidebarIfMobile();
   progressBarRoot.innerHTML = '';
   pageRoot.innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -94,19 +144,15 @@ function dispatchRoute(route) {
 
   const [first, second] = route.segments;
 
-  if (!first) {
-    activeCleanup = renderHome(pageRoot, route);
-  } else if (first === 'learn') {
+  if (!first || first === 'landing' || first === 'learn') {
     activeCleanup = renderHome(pageRoot, route);
   } else if (first === 'more') {
     activeCleanup = renderMore(pageRoot, route);
   } else if (first === 'settings') {
     activeCleanup = renderSettings(pageRoot, route);
   } else if (first === 'games') {
-    // Reached from More; the 4-button nav is unchanged.
     activeCleanup = renderGames(pageRoot, route);
   } else if (first === 'player') {
-    // Player stats; reached from landing Load, More, and My games.
     activeCleanup = renderPlayer(pageRoot, route);
   } else if (first === 'report') {
     activeCleanup = renderReport(pageRoot, route);
@@ -142,7 +188,6 @@ subscribe(() => {
 
 onRouteChange((route) => dispatchRoute(route));
 
-// Initialize
 if (!window.location.hash) {
   window.history.replaceState(null, '', '#/');
 }

@@ -1,113 +1,120 @@
 /**
- * OpenReps navigation — four big labelled destinations, same everywhere:
- * Home · Learn · Review · More.
- * Advanced tools live behind "More" (see views/more.js) so a first-time
- * or young user only ever has to choose between four plain words.
- * PC: top bar. Mobile: fixed bottom bar (thumb zone). No hamburger,
- * no icon-only buttons, no rating/streak/profile utilities in the bar.
+ * OpenReps Frosted-Glass Top Navigation Bar
+ * Sleek 56px Apple/ChessRank-style bar:
+ * Left: Sidebar toggle, crisp OpenReps mark, interactive page selector.
+ * Right: Active player pill (or Load Player CTA), quick theme toggle, Settings gear.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261229-landing2';
-import { getTotalDueCount, getSettings, updateSettings } from '../core/storage.js?v=20261229-landing2';
+import { getState, getSettings, updateSettings } from '../core/storage.js';
 
-const MORE_ROUTES = new Set([
-  'more',
-  'tree',
-  'analysis',
-  'endgames',
-  'openings',
-  'opening-review',
-  'course-creator',
-  'leaderboards',
-  'insights',
-  'games',
-  'player',
-  'report',
-  'blunder-puzzles',
-  'settings',
-]);
+const PAGE_TITLES = {
+  '': 'Home',
+  landing: 'Welcome',
+  player: 'Player Dashboard',
+  games: 'Game Analysis',
+  analysis: 'Board Analysis',
+  report: 'Performance Report',
+  learn: 'Opening Courses',
+  opening: 'Opening Trainer',
+  review: 'Spaced Review',
+  'blunder-puzzles': 'Blunder Puzzles',
+  tree: 'Repertoire Tree',
+  endgames: 'Endgame Arena',
+  openings: 'Opening Guides',
+  'course-creator': 'Course Studio',
+  leaderboards: 'Personal Bests',
+  insights: 'Personal Bests',
+  settings: 'Settings',
+  more: 'All Tools',
+};
 
-const NAV_ITEMS = [
-  {
-    id: 'home',
-    label: 'Home',
-    href: '#/',
-    match: (seg) => !seg[0],
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg>`,
-  },
-  {
-    id: 'learn',
-    label: 'Learn',
-    href: '#/learn',
-    match: (seg) => seg[0] === 'learn' || seg[0] === 'opening',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
-  },
-  {
-    id: 'review',
-    label: 'Review',
-    href: '#/review',
-    match: (seg) => seg[0] === 'review',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
-  },
-  {
-    id: 'more',
-    label: 'More',
-    href: '#/more',
-    match: (seg) => MORE_ROUTES.has(seg[0]),
-    icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>`,
-  },
-];
-
-const LOGO_SVG = `
-  <svg viewBox="0 0 64 64" aria-hidden="true">
-    <rect x="6" y="6" width="26" height="26" fill="#1e4d38"/>
-    <rect x="32" y="32" width="26" height="26" fill="#1e4d38"/>
-    <rect x="32" y="6" width="26" height="26" fill="#ece3cb"/>
-    <rect x="6" y="32" width="26" height="26" fill="#ece3cb"/>
-    <text x="32" y="46" font-family="Georgia, serif" font-size="36" text-anchor="middle" fill="#1a1d16">&#9822;</text>
-  </svg>
-`;
-
-function getSegments(activeRoute) {
-  if (!activeRoute) return [];
-  if (Array.isArray(activeRoute.segments)) return activeRoute.segments;
+function getFirstSeg(activeRoute) {
+  if (!activeRoute) return '';
+  if (Array.isArray(activeRoute.segments)) return activeRoute.segments[0] || '';
   if (typeof activeRoute === 'string') {
-    return activeRoute.replace(/^#?\/?/, '').split('?')[0].split('/').filter(Boolean);
+    return activeRoute.replace(/^#?\/?/, '').split('?')[0].split('/').filter(Boolean)[0] || '';
   }
-  return [];
+  return '';
 }
 
-export function renderNavbar(containerEl, activeRoute) {
+function initials(name) {
+  const parts = String(name || '').replace(/[^a-zA-Z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '♟';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function renderNavbar(containerEl, activeRoute, { onToggleSidebar } = {}) {
   if (!containerEl) return;
-  const segments = getSegments(activeRoute);
-  const dueCount = getTotalDueCount(getAllCourses());
+  const seg = getFirstSeg(activeRoute);
+  const pageTitle = PAGE_TITLES[seg] || 'OpenReps';
+  const settings = getSettings();
+  const profile = getState().profile || {};
+  const activeUser = profile.lastPlayerUser || '';
+  const isDark = document.documentElement.dataset.theme === 'dark';
+
+  const sidebarIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>`;
+  const chevronIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  const themeIcon = isDark
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
 
   containerEl.innerHTML = `
-    <nav class="navbar" aria-label="Main">
-      <div class="navbar-inner">
-        <a class="nav-brand" href="#/" aria-label="OpenReps home">
-          <span class="nav-brand-logo" aria-hidden="true">${LOGO_SVG}</span>
-          <span class="nav-brand-wordmark" aria-hidden="true">Open<span>Reps</span></span>
+    <div class="or-topbar">
+      <div class="or-topbar-left">
+        <button type="button" class="or-icon-btn" id="or-sidebar-toggle" aria-label="Toggle navigation sidebar" title="Toggle sidebar">
+          ${sidebarIcon}
+        </button>
+        <a class="or-brand-link" href="#/" aria-label="OpenReps Home">
+          <span class="or-brand-mark" aria-hidden="true">&#9816;</span>
+          <span class="or-brand-name">Open<span>Reps</span></span>
         </a>
-        <div class="nav-links">
-          ${NAV_ITEMS.map((item) => {
-            const active = item.match(segments);
-            const badge =
-              item.id === 'review' && dueCount > 0
-                ? `<span class="nav-due-badge" aria-label="${dueCount} to review">${dueCount}</span>`
-                : '';
-            return `
-              <a href="${item.href}" class="nav-link${active ? ' active' : ''}" data-nav-id="${item.id}"${active ? ' aria-current="page"' : ''}>
-                ${item.icon}
-                <span>${item.label}</span>${badge}
-              </a>`;
-          }).join('')}
-        </div>
-        <a class="nav-start-pill" href="#/learn">Start learning</a>
+        <span class="or-page-sep" aria-hidden="true"></span>
+        <button type="button" class="or-page-switcher" id="or-page-switcher" aria-label="Current page: ${escapeHtml(pageTitle)}. Open navigation">
+          <span>${escapeHtml(pageTitle)}</span>
+          ${chevronIcon}
+        </button>
       </div>
-    </nav>
-    ${getSettings().zenMode ? '<button type="button" class="zen-exit-btn" id="zen-exit-btn">Exit focus mode</button>' : ''}
+
+      <div class="or-topbar-right">
+        ${activeUser
+          ? `<a class="or-player-pill" href="#/player" title="View ${escapeHtml(activeUser)} dashboard">
+               <span class="or-player-pill-avatar" aria-hidden="true">${escapeHtml(initials(activeUser))}</span>
+               <span>${escapeHtml(activeUser)}</span>
+             </a>`
+          : `<a class="or-player-pill cta" href="#/learn">Start Training</a>`
+        }
+        <button type="button" class="or-icon-btn or-topbar-theme-btn" id="or-quick-theme" aria-label="Switch to ${isDark ? 'light' : 'dark'} mode" title="Switch theme">
+          ${themeIcon}
+        </button>
+        <a class="or-icon-btn" href="#/settings" aria-label="Settings" title="Settings">
+          ${gearIcon}
+        </a>
+      </div>
+    </div>
+    ${settings.zenMode ? '<button type="button" class="zen-exit-btn" id="zen-exit-btn">Exit focus mode</button>' : ''}
   `;
+
+  const toggleHandler = () => {
+    if (typeof onToggleSidebar === 'function') onToggleSidebar();
+  };
+  containerEl.querySelector('#or-sidebar-toggle')?.addEventListener('click', toggleHandler);
+  containerEl.querySelector('#or-page-switcher')?.addEventListener('click', toggleHandler);
+
+  containerEl.querySelector('#or-quick-theme')?.addEventListener('click', () => {
+    updateSettings({ theme: isDark ? 'light' : 'dark' });
+  });
+
   containerEl.querySelector('#zen-exit-btn')?.addEventListener('click', () => {
     updateSettings({ zenMode: false });
   });

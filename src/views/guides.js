@@ -6,16 +6,16 @@
  *                        Interactive Model Game Player ("Guess-the-Master's-Move" Quiz), & Variations directory.
  */
 
-import { Chess, idxToSq } from '../core/chess.js?v=20261229-landing2';
-import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js?v=20261229-landing2';
-import { getGuideForCourse } from '../data/guides.js?v=20261229-landing2';
-import { getModelGamesForCourse } from '../data/model-games.js?v=20261229-landing2';
-import { getSettings, subscribe } from '../core/storage.js?v=20261229-landing2';
-import { Sound } from '../core/sound.js?v=20261229-landing2';
-import { fireStarConfetti } from '../core/confetti.js?v=20261229-landing2';
-import { navigate } from '../core/router.js?v=20261229-landing2';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
+import { Chess, idxToSq } from '../core/chess.js';
+import { BUILTIN_COURSES, getCourseBySlug } from '../data/courses.js';
+import { getGuideForCourse } from '../data/guides.js';
+import { getModelGamesForCourse } from '../data/model-games.js';
+import { getSettings, subscribe } from '../core/storage.js';
+import { Sound } from '../core/sound.js';
+import { fireStarConfetti } from '../core/confetti.js';
+import { navigate } from '../core/router.js';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js';
+import { showToast } from '../components/modals.js';
 
 const STYLE_ID = 'or-view-guides-css';
 

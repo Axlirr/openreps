@@ -10,10 +10,10 @@
  * Colours are design tokens only, so the page follows theme and accent.
  */
 
-import { getAllCourses } from '../data/courses.js?v=20261229-landing2';
-import { ENDGAMES } from '../data/endgames.js?v=20261229-landing2';
-import { PERSONAL_BESTS } from '../data/leaderboards.js?v=20261229-landing2';
-import { getRetrievability } from '../core/fsrs.js?v=20261229-landing2';
+import { getAllCourses } from '../data/courses.js';
+import { ENDGAMES } from '../data/endgames.js';
+import { PERSONAL_BESTS } from '../data/leaderboards.js';
+import { getRetrievability } from '../core/fsrs.js';
 import {
   getState,
   getCourseStats,
@@ -21,9 +21,9 @@ import {
   getLastActiveCourseId,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261229-landing2';
-import { navigate } from '../core/router.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
+} from '../core/storage.js';
+import { navigate } from '../core/router.js';
+import { showToast } from '../components/modals.js';
 
 const STYLE_ID = 'or-view-progress-css';
 

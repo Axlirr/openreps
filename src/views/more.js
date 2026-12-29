@@ -10,10 +10,10 @@ import {
   getSettings,
   updateSettings,
   getActiveStreak,
-} from '../core/storage.js?v=20261229-landing2';
-import { openProfileModal } from '../components/modals.js?v=20261229-landing2';
-import { savedGamesCounts } from '../core/games-store.js?v=20261229-landing2';
-import { blunderPuzzleCounts } from '../core/blunder-puzzles.js?v=20261229-landing2';
+} from '../core/storage.js';
+import { openProfileModal } from '../components/modals.js';
+import { savedGamesCounts } from '../core/games-store.js';
+import { blunderPuzzleCounts } from '../core/blunder-puzzles.js';
 
 const STYLE_ID = 'or-view-more-css';
 
@@ -172,15 +172,16 @@ export function renderMore(containerEl) {
 
   containerEl.innerHTML = `
     <div class="more-page">
-      <h1 class="more-title">More things to do</h1>
-      <p class="more-sub">Pick one. You can always tap <strong>Home</strong> to go back.</p>
+      <div class="cr-card-kicker">Directory</div>
+      <h1 class="more-title">All Tools</h1>
+      <p class="more-sub">Every analysis, repertoire, and training tool in OpenReps — also accessible anytime from the left sidebar.</p>
 
-      <nav class="more-list" aria-label="More tools">
+      <nav class="more-list" aria-label="All tools">
         <a class="more-row more-row-settings" href="#/settings">
           <span class="more-row-glyph" aria-hidden="true">⚙</span>
           <span class="more-row-text">
-            <span class="more-row-title">Settings</span>
-            <span class="more-row-line">Theme, board colours, pieces, sound, engine and backup.</span>
+            <span class="more-row-title">Settings &amp; Appearance</span>
+            <span class="more-row-line">Liquid-glass theme, 20 board themes, 18 Lichess piece sets, Stockfish WASM, and backup.</span>
           </span>
           <span class="more-row-chev" aria-hidden="true">›</span>
         </a>
@@ -198,18 +199,17 @@ export function renderMore(containerEl) {
         <button type="button" class="more-row" id="more-profile-btn">
           <span class="more-row-glyph" aria-hidden="true">${escapeHtml(profile.avatar || '♞')}</span>
           <span class="more-row-text">
-            <span class="more-row-title">My profile</span>
-            <span class="more-row-line">${escapeHtml(profile.name || 'Guest Player')}${streak > 0 ? ` · ${streak}-day streak` : ''} · name, avatar, backup</span>
+            <span class="more-row-title">Profile &amp; Backup</span>
+            <span class="more-row-line">${escapeHtml(profile.name || 'Guest Player')}${streak > 0 ? ` · ${streak}-day streak` : ''} · name, avatar, export/import</span>
           </span>
           <span class="more-row-chev" aria-hidden="true">›</span>
         </button>
       </nav>
 
       <details class="more-grownups">
-        <summary>For grown-ups: player level for move stats</summary>
-        <p>When OpenReps shows how often players pick a move, it can look at
-        games from players near this level.</p>
-        <label class="more-rating-label" for="more-rating-bracket">Player level</label>
+        <summary>Opening Explorer rating bracket</summary>
+        <p>Choose which Lichess player rating bracket (or Masters DB) is used for opening move statistics.</p>
+        <label class="more-rating-label" for="more-rating-bracket">Rating bracket</label>
         <select id="more-rating-bracket" class="more-rating-select">
           ${RATING_BRACKETS.map(
             (b) =>

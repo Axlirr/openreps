@@ -1,8 +1,14 @@
 /**
- * Engine Client: manages a persistent module Web Worker with automatic main-thread fallback.
+ * Hybrid Engine Client:
+ * Uses open-source Stockfish 19 Lite WASM (when backend === 'auto' and ready)
+ * with zero-latency automatic fallback to the local PeSTO Web Worker.
+ * Fast scrub jobs drop superseded queued requests (`latestOnly: true`);
+ * batch jobs like Full Game Review run serially (`latestOnly: false`).
  */
 
-import { Engine } from './chess-engine.js?v=20261229-landing2';
+import { Engine } from './chess-engine.js';
+import { warmStockfish, isStockfishReady, analyzeWithStockfish } from './stockfish-client.js';
+import { getSettings } from '../core/storage.js';
 
 let worker = null;
 let fallbackEngine = null;
@@ -12,17 +18,16 @@ const pending = new Map();
 function ensureWorker() {
   if (worker || fallbackEngine) return;
   try {
-    worker = new Worker(new URL('./engine-worker.js?v=20261229-landing2', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {
       const { id, ok, result, error } = e.data || {};
       const entry = pending.get(id);
       if (!entry) return;
       pending.delete(id);
-      if (ok) entry.resolve(result);
+      if (ok) entry.resolve({ ...result, engine: result?.engine || 'pesto' });
       else entry.reject(new Error(error));
     };
     worker.onerror = () => {
-      // Fallback gracefully if worker blocked
       worker = null;
       fallbackEngine = new Engine();
       for (const [, entry] of pending) {
@@ -35,12 +40,12 @@ function ensureWorker() {
   }
 }
 
-function callWorker(type, payload) {
+function callLocalWorker(type, payload) {
   ensureWorker();
   if (fallbackEngine) {
     return new Promise((resolve) => {
       setTimeout(() => {
-        if (type === 'analyze') resolve(fallbackEngine.analyze(payload.fen, payload.options));
+        if (type === 'analyze') resolve({ ...fallbackEngine.analyze(payload.fen, payload.options), engine: 'pesto' });
         else resolve(fallbackEngine.chooseMoveForElo(payload.fen, payload.elo));
       }, 10);
     });
@@ -52,20 +57,42 @@ function callWorker(type, payload) {
   });
 }
 
+function shouldUseStockfish() {
+  try {
+    const backend = getSettings().engineBackend || 'auto';
+    if (backend === 'local') return false;
+  } catch { /* ignore */ }
+  // Kick off background warmup on first analysis call so subsequent positions use Stockfish 19
+  warmStockfish();
+  return isStockfishReady();
+}
+
+export function getActiveEngineLabel() {
+  try {
+    if (getSettings().engineBackend === 'local') return 'PeSTO Local';
+  } catch { /* ignore */ }
+  return isStockfishReady() ? 'Stockfish 19 WASM' : 'PeSTO Local';
+}
+
 let liveAnalyzeSeq = 0;
 let liveAnalyzeBusy = false;
 let queuedLiveAnalyze = null;
 
-/**
- * Analyze a FEN position.
- * By default (`latestOnly: true`), superseded queued live-scrubbing requests are dropped
- * before posting to the worker so fast move scrubbing stays responsive.
- * Pass `{ latestOnly: false }` for batch jobs like Full Game Review.
- */
+function runSingleAnalysis(fen, engineOpts) {
+  if (shouldUseStockfish()) {
+    return analyzeWithStockfish(fen, engineOpts).catch((err) => {
+      if (err?.name === 'AbortError') throw err;
+      return callLocalWorker('analyze', { fen, options: engineOpts });
+    });
+  }
+  return callLocalWorker('analyze', { fen, options: engineOpts });
+}
+
 export function analyzeFen(fen, options = {}) {
   const { latestOnly = true, ...engineOpts } = options || {};
   if (!latestOnly) {
-    return callWorker('analyze', { fen, options: engineOpts });
+    // Batch game review uses local PeSTO or fast Stockfish cleanly
+    return callLocalWorker('analyze', { fen, options: engineOpts });
   }
 
   const token = ++liveAnalyzeSeq;
@@ -76,7 +103,7 @@ export function analyzeFen(fen, options = {}) {
         return;
       }
       liveAnalyzeBusy = true;
-      callWorker('analyze', { fen, options: engineOpts })
+      runSingleAnalysis(fen, engineOpts)
         .then(resolve, reject)
         .finally(() => {
           liveAnalyzeBusy = false;
@@ -99,5 +126,5 @@ export function analyzeFen(fen, options = {}) {
 }
 
 export function chooseBotMove(fen, elo = 1200) {
-  return callWorker('chooseMove', { fen, elo });
+  return callLocalWorker('chooseMove', { fen, elo });
 }

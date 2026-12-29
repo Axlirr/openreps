@@ -4,7 +4,7 @@
  * 2-Column Interactive Course Catalog, Platform Highlights, Opening Chip Cloud, FAQ & Footer.
  */
 
-import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js?v=20261229-landing2';
+import { Chess, START_FEN, parsePgnGames, idxToSq } from '../core/chess.js';
 import {
   getState,
   getSettings,
@@ -14,17 +14,18 @@ import {
   getCourseStats,
   getTotalDueCount,
   getLastActiveCourseId,
-} from '../core/storage.js?v=20261229-landing2';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-landing2';
-import { Sound } from '../core/sound.js?v=20261229-landing2';
+} from '../core/storage.js';
+import { fetchOpeningExplorer } from '../core/lichess-api.js';
+import { Sound } from '../core/sound.js';
 import {
   getAllCourses,
   getCourseBySlug,
   searchCoursesByPosition,
-} from '../data/courses.js?v=20261229-landing2';
-import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
-import { landingHeroHtml, wireLandingHero } from './landing.js?v=20261229-landing2';
+} from '../data/courses.js';
+import { Chessboard, renderMiniBoardHtml } from '../components/chessboard.js';
+import { showToast } from '../components/modals.js';
+import { renderLandingView } from './landing.js';
+import { renderPlayer } from './player.js';
 
 const HUB_STYLE_ID = 'openreps-home-hub-styles';
 
@@ -1335,14 +1336,25 @@ const POSITION_PRESETS = [
 ];
 
 export function renderHome(containerEl, route) {
-  const isLearn = route?.segments?.[0] === 'learn';
+  const firstSeg = route?.segments?.[0] || '';
+  if (firstSeg === 'landing') {
+    return renderLandingView(containerEl);
+  }
+  if (!firstSeg) {
+    const activeUser = getState().profile?.lastPlayerUser || '';
+    if (activeUser) {
+      return renderPlayer(containerEl);
+    }
+    return renderLandingView(containerEl);
+  }
+
   ensureHubStyles();
 
   let destroyed = false;
   let explorerReqToken = 0;
 
   // View state
-  let sideFilter = 'w'; // 'all' | 'w' | 'b' | 'custom' — one colour at a time up front
+  let sideFilter = 'all'; // 'all' | 'w' | 'b' | 'custom'
   let styleFilter = 'all';
   let searchQuery = '';
   let positionOpen = false;
@@ -1395,124 +1407,58 @@ export function renderHome(containerEl, route) {
   const blackCount = allCourses.filter((c) => c.color === 'b').length;
   const customCount = (state.customCourses || []).length;
 
-  if (totalDiscovered > 0 && lastCourse?.color) sideFilter = lastCourse.color;
   const hasProgress = totalDiscovered > 0;
   const primaryHref = `#/opening/${escapeHtml(lastCourse?.slug || 'italian-game')}`;
   const primaryLabel = hasProgress
     ? `Continue ${escapeHtml(lastCourse?.title || 'learning')}`
-    : 'Start with the Italian Game';
+    : 'Start Italian Game';
   const quietLine = [
-    totalDiscovered > 0 ? `You have learned ${totalDiscovered} ${totalDiscovered === 1 ? 'move line' : 'move lines'}` : '',
+    totalDiscovered > 0 ? `${totalDiscovered} lines learned` : `${allCourses.length} interactive courses`,
     streakCount > 0 ? `${streakCount}-day streak` : '',
   ].filter(Boolean).join(' · ');
 
-  const profile = state.profile || {};
-  const lastPlayer = profile.lastPlayerUser || '';
-  const continueStrip = !isLearn && (hasProgress || dueCount > 0 || lastPlayer) ? `
-      <section class="or-continue-strip" aria-label="Continue where you left off">
-        <div class="or-continue-text">
-          <strong>${hasProgress ? `Continue ${escapeHtml(lastCourse?.title || 'learning')}` : 'Your chess, at a glance'}</strong>
-          <span>${[
-            quietLine,
-            dueCount > 0 ? `${dueCount} ${dueCount === 1 ? 'line' : 'lines'} due for review` : '',
-            lastPlayer ? `Stats loaded for ${escapeHtml(lastPlayer)}` : '',
-          ].filter(Boolean).join(' · ') || 'Pick up right where you left off.'}</span>
-        </div>
-        <div class="or-continue-actions">
-          ${hasProgress ? `<a class="or-continue-btn primary" href="${primaryHref}">Continue learning</a>` : ''}
-          ${dueCount > 0 ? `<a class="or-continue-btn" href="#/review">Review due</a>` : ''}
-          ${lastPlayer ? `<a class="or-continue-btn" href="#/player">See my stats</a>` : ''}
-        </div>
-      </section>` : '';
-
   containerEl.innerHTML = `
-    ${isLearn ? '' : landingHeroHtml()}
-    <div class="or-home" ${isLearn ? '' : 'id="or-below-hero"'}>
-      ${continueStrip}
-      <!-- INSTANT PLAYABLE HERO + CLEAR DIFFERENTIATION -->
-      <section class="or-hero-split${isLearn ? '' : ' or-hero-split--board-only'}" aria-label="Start learning">
-        <div class="or-hero-copy">
-          <div class="or-hero-pills">
-            <span class="or-hero-pill">FSRS-5 Spaced Repetition</span>
-            <span class="or-hero-pill">Free Game Review</span>
-            <span class="or-hero-pill">Local-First · MIT Open Source</span>
-          </div>
-          <h1 class="or-simple-title" style="margin:0;">Pick an opening.<br />Learn it move by move.</h1>
-          <p class="or-simple-sub" style="margin:0;">No account, no paywalls, no daily caps. Drill repertoires with FSRS-5 memory scheduling or play a move on the board right now.</p>
-          <div class="or-hero-ctas">
-            <a class="or-big-start" href="${primaryHref}">${primaryLabel}&nbsp;&rarr;</a>
-            <a class="or-secondary-cta" href="#/analysis">Open Analysis Board</a>
-          </div>
-          ${dueCount > 0 ? `<a class="or-review-banner" href="#/review">Time to review ${dueCount} ${dueCount === 1 ? 'move line' : 'move lines'} &rarr;</a>` : ''}
-          ${quietLine ? `<p class="or-quiet-line" style="margin:0;">${escapeHtml(quietLine)}</p>` : ''}
+    <div class="or-home cr-page">
+      <header class="cr-dash-head" style="margin-bottom:20px;">
+        <div>
+          <div class="cr-card-kicker">FSRS-5 Spaced Repetition</div>
+          <h1 class="cr-dash-name" style="margin-top:2px;">Opening Courses</h1>
+          <div class="cr-dash-meta">${escapeHtml(quietLine)}</div>
         </div>
-
-        <div class="or-hero-board-card" aria-label="Interactive opening board preview">
-          <div class="or-hero-board-head">
-            <span id="or-hero-board-title">Try a move: 1. e4, 1. d4, or 1. c4</span>
-            <button type="button" id="or-hero-board-reset" class="or-btn-sm" style="padding:4px 8px;font-size:11.5px;">↺ Reset</button>
-          </div>
-          <div id="or-hero-board-mount"></div>
-          <div class="or-hero-board-foot">
-            <span id="or-hero-board-status">Drag or click any piece — zero sign-up needed.</span>
-            <a id="or-hero-board-cta" class="or-hero-try-link" href="#/opening/italian-game">Train Italian Game &rarr;</a>
-          </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          ${dueCount > 0 ? `<a class="cr-btn-glass" href="#/review" style="border-color:var(--accent-border);color:var(--accent);">Review ${dueCount} due</a>` : ''}
+          <a class="cr-btn-glass" href="#/course-creator/new">+ New Course</a>
+          <a class="cr-btn-primary" href="${primaryHref}" style="height:40px;padding:0 16px;font-size:0.86rem;">${primaryLabel} &rarr;</a>
         </div>
-      </section>
+      </header>
 
-      <section class="or-colour-choice" id="or-learn" aria-label="Choose your colour">
-        <h2 class="or-colour-title">Do you want to play as White or Black?</h2>
-        <div class="or-colour-row" role="tablist" aria-label="Play as White or Black">
-          <button type="button" class="or-colour-btn or-side-tab ${sideFilter === 'w' ? 'active' : ''}" data-side="w" role="tab" aria-selected="${sideFilter === 'w'}">
-            <span class="or-colour-glyph" aria-hidden="true">♔</span> Play as White
-          </button>
-          <button type="button" class="or-colour-btn or-side-tab ${sideFilter === 'b' ? 'active' : ''}" data-side="b" role="tab" aria-selected="${sideFilter === 'b'}">
-            <span class="or-colour-glyph" aria-hidden="true">♚</span> Play as Black
+      <!-- SLEEK FILTER & POSITION SEARCH TOOLBAR -->
+      <section class="cr-glass" style="padding:14px 16px;margin-bottom:20px;" aria-label="Filter opening courses">
+        <div class="or-controls-row" style="margin:0;">
+          <div class="or-side-tabs" role="tablist" aria-label="Filter by colour">
+            <button type="button" class="or-side-tab active" data-side="all" role="tab" aria-selected="true">All (${allCourses.length})</button>
+            <button type="button" class="or-side-tab" data-side="w" role="tab" aria-selected="false">♔ White (${whiteCount})</button>
+            <button type="button" class="or-side-tab" data-side="b" role="tab" aria-selected="false">♚ Black (${blackCount})</button>
+            <button type="button" class="or-side-tab" data-side="custom" role="tab" aria-selected="false">Custom (${customCount})</button>
+          </div>
+          <select id="or-style-filter" class="or-select" aria-label="Filter by opening style">
+            <option value="all">All styles</option>
+            <option value="classical">Classical</option>
+            <option value="aggressive">Aggressive</option>
+            <option value="solid">Solid</option>
+            <option value="gambit">Gambit</option>
+            <option value="tactical">Tactical</option>
+          </select>
+          <div class="or-search-box">
+            <input id="or-course-search" type="search" class="or-input" placeholder="Search openings…" aria-label="Search openings by name" />
+          </div>
+          <button type="button" id="or-pos-toggle-btn" class="or-pos-toggle" aria-expanded="false" aria-controls="or-pos-explorer-panel">
+            <span>Search by Position</span>
+            <span id="or-pos-badge" class="or-tab-count" style="display:none;">0</span>
           </button>
         </div>
       </section>
 
-      <!-- COURSE CATALOG SECTION -->
-      <section aria-label="Opening Course Catalog">
-        <div class="or-section-head">
-          <h2 class="or-section-title">
-            <span>Tap Start on one opening</span>
-            <span id="or-catalog-count" class="or-count-pill">${allCourses.length} courses</span>
-          </h2>
-          <div id="or-active-pos-pill" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--accent);">
-            <span>Filtered by board position</span>
-            <button type="button" id="or-clear-pos-filter" class="or-btn-sm">Clear position</button>
-          </div>
-        </div>
-        <div id="or-course-grid" class="or-course-grid"></div>
-      </section>
-
-      <!-- FIND AN OPENING (grown-up tools, collapsed) -->
-      <details class="or-find">
-        <summary>Find an opening</summary>
-        <div class="or-find-body">
-          <div class="or-controls-row">
-            <div class="or-side-tabs" role="tablist" aria-label="Show more openings">
-              <button type="button" class="or-side-tab" data-side="all" role="tab" aria-selected="false">Show all ${allCourses.length}</button>
-              <button type="button" class="or-side-tab" data-side="custom" role="tab" aria-selected="false">My own courses (${customCount})</button>
-            </div>
-            <select id="or-style-filter" class="or-select" aria-label="Filter by opening style">
-              <option value="all">All styles</option>
-              <option value="classical">Classical</option>
-              <option value="aggressive">Aggressive</option>
-              <option value="solid">Solid</option>
-              <option value="gambit">Gambit</option>
-              <option value="tactical">Tactical</option>
-            </select>
-            <div class="or-search-box">
-              <input id="or-course-search" type="search" class="or-input" placeholder="Type an opening name" aria-label="Search openings by name" />
-            </div>
-            <button type="button" id="or-pos-toggle-btn" class="or-pos-toggle" aria-expanded="false" aria-controls="or-pos-explorer-panel">
-              <span>Find by board position</span>
-              <span id="or-pos-badge" class="or-tab-count" style="display:none;">0</span>
-            </button>
-          </div>
-        </div>
       <!-- EXPANDABLE SEARCH BY POSITION + LIVE LICHESS EXPLORER PANEL -->
       <section id="or-pos-explorer-panel" class="or-pos-panel" aria-label="Search by Position and Live Lichess Explorer">
         <div class="or-pos-grid">
@@ -1522,7 +1468,7 @@ export function renderHome(containerEl, route) {
               <button type="button" id="or-pos-flip" class="or-btn-sm">⇅ Flip</button>
               <button type="button" id="or-pos-back" class="or-btn-sm">← Back</button>
               <button type="button" id="or-pos-reset" class="or-btn-sm">↺ Reset</button>
-              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink-muted);cursor:pointer;">
+              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--fg-muted);cursor:pointer;">
                 <input id="or-pos-filter-toggle" type="checkbox" checked />
                 Filter catalog
               </label>
@@ -1532,7 +1478,7 @@ export function renderHome(containerEl, route) {
               <button type="button" id="or-pos-fen-load" class="or-btn-sm accent">Load</button>
             </div>
             <div class="or-pos-presets">
-              <span style="font-size:11px;font-weight:800;color:var(--ink-faint);text-transform:uppercase;">Try:</span>
+              <span style="font-size:11px;font-weight:800;color:var(--fg-subtle);text-transform:uppercase;">Try:</span>
               ${POSITION_PRESETS.map((p, idx) => `
                 <button type="button" class="or-preset-chip" data-preset="${idx}">${escapeHtml(p.label)}</button>
               `).join('')}
@@ -1542,14 +1488,13 @@ export function renderHome(containerEl, route) {
           <div class="or-pos-right">
             <div class="or-moves-ribbon">
               <span id="or-pos-moves-text">Starting position (play a move on the board)</span>
-              <a id="or-pos-open-analysis" href="#/analysis" style="color:var(--cyan);font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
+              <a id="or-pos-open-analysis" href="#/analysis" style="color:var(--accent);font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
             </div>
 
             <!-- Section 1: Matching OpenReps Courses & Next Moves -->
             <div class="or-pos-section">
               <div class="or-pos-section-head">
                 <div class="or-pos-section-title">
-                  <span></span>
                   <span>Matching OpenReps Courses &amp; Next Moves</span>
                 </div>
                 <span id="or-pos-course-count" class="or-count-pill"></span>
@@ -1562,8 +1507,7 @@ export function renderHome(containerEl, route) {
             <div class="or-pos-section">
               <div class="or-pos-section-head">
                 <div class="or-pos-section-title">
-                  <span></span>
-                  <span>Live Lichess Explorer Stats</span>
+                  <span>Opening Explorer Stats</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <select id="or-exp-source" class="or-select" style="padding:4px 8px;font-size:12px;" aria-label="Explorer database">
@@ -1583,11 +1527,23 @@ export function renderHome(containerEl, route) {
         </div>
       </section>
 
-      </details>
+      <!-- COURSE CATALOG SECTION -->
+      <section aria-label="Opening Course Catalog">
+        <div class="or-section-head" style="margin-top:0;">
+          <h2 class="or-section-title">
+            <span>Repertoire Library</span>
+            <span id="or-catalog-count" class="or-count-pill">${allCourses.length} courses</span>
+          </h2>
+          <div id="or-active-pos-pill" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--accent);">
+            <span>Filtered by board position</span>
+            <button type="button" id="or-clear-pos-filter" class="or-btn-sm">Clear position</button>
+          </div>
+        </div>
+        <div id="or-course-grid" class="or-course-grid"></div>
+      </section>
 
-
-      <details class="or-find or-about">
-        <summary>About OpenReps (for grown-ups)</summary>
+      <details class="or-find or-about" style="margin-top:24px;">
+        <summary>Platform FAQ &amp; Training Guide</summary>
       <!-- WHY OPENREPS HIGHLIGHTS -->
       <section aria-label="Why OpenReps">
         <div class="or-section-head">
@@ -2210,20 +2166,12 @@ export function renderHome(containerEl, route) {
     });
   }
 
-  const cleanupLanding = isLearn ? null : wireLandingHero(containerEl);
-
   // Initial catalog render
   renderCourseCatalog();
-  if (isLearn) {
-    requestAnimationFrame(() => {
-      containerEl.querySelector('#or-learn')?.scrollIntoView({ block: 'start' });
-    });
-  }
 
   return function cleanup() {
     destroyed = true;
     explorerReqToken++;
-    if (cleanupLanding) cleanupLanding();
     if (heroBoard) {
       try { heroBoard.destroy(); } catch { /* ignore */ }
       heroBoard = null;

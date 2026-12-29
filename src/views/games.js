@@ -17,12 +17,12 @@ import {
   saveGameReview,
   deleteSavedGame,
   gamesFromPgnText,
-} from '../core/games-store.js?v=20261229-landing2';
-import { reviewPgnGame, currentEnginePreset } from '../core/review-runner.js?v=20261229-landing2';
-import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js?v=20261229-landing2';
-import { getState, getSettings, updateProfile } from '../core/storage.js?v=20261229-landing2';
-import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
+} from '../core/games-store.js';
+import { reviewPgnGame, currentEnginePreset } from '../core/review-runner.js';
+import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js';
+import { getState, getSettings, updateProfile } from '../core/storage.js';
+import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js';
+import { showToast } from '../components/modals.js';
 
 const STYLE_ID = 'or-view-games-css';
 const IMPORT_COUNTS = [10, 25, 50, 100];

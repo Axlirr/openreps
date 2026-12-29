@@ -8,24 +8,24 @@
  * - Tab 3: PGN / FEN Studio (Drag-and-drop .pgn, multi-game selector, export, & instant sample games)
  */
 
-import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js?v=20261229-landing2';
-import { analyzeFen } from '../engine/engine-client.js?v=20261229-landing2';
-import { analyzeOptions } from '../core/engine-presets.js?v=20261229-landing2';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js?v=20261229-landing2';
-import { fetchOpeningExplorer } from '../core/lichess-api.js?v=20261229-landing2';
-import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js?v=20261229-landing2';
-import { Sound } from '../core/sound.js?v=20261229-landing2';
-import { navigate } from '../core/router.js?v=20261229-landing2';
-import { getMiniPieceIcon } from '../data/pieces.js?v=20261229-landing2';
-import { Chessboard } from '../components/chessboard.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
-import { getSavedGame, saveGameReview } from '../core/games-store.js?v=20261229-landing2';
-import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js?v=20261229-landing2';
+import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
+import { analyzeFen } from '../engine/engine-client.js';
+import { analyzeOptions } from '../core/engine-presets.js';
+import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
+import { fetchOpeningExplorer } from '../core/lichess-api.js';
+import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js';
+import { Sound } from '../core/sound.js';
+import { navigate } from '../core/router.js';
+import { getMiniPieceIcon } from '../data/pieces.js';
+import { Chessboard } from '../components/chessboard.js';
+import { showToast } from '../components/modals.js';
+import { getSavedGame, saveGameReview } from '../core/games-store.js';
+import { syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js';
 import {
   reviewDataFromStored,
   storedReviewFromData,
   currentEnginePreset,
-} from '../core/review-runner.js?v=20261229-landing2';
+} from '../core/review-runner.js';
 
 const SAMPLE_GAMES = [
   {

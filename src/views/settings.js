@@ -14,12 +14,12 @@ import {
   updateProfile,
   exportAllData,
   importAllData,
-} from '../core/storage.js?v=20261229-landing2';
-import { Sound } from '../core/sound.js?v=20261229-landing2';
-import { renderMiniBoardHtml } from '../components/chessboard.js?v=20261229-landing2';
-import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js?v=20261229-landing2';
-import { BOARD_THEMES } from '../data/board-themes.js?v=20261229-landing2';
-import { showToast } from '../components/modals.js?v=20261229-landing2';
+} from '../core/storage.js';
+import { Sound } from '../core/sound.js';
+import { renderMiniBoardHtml } from '../components/chessboard.js';
+import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js';
+import { BOARD_THEMES } from '../data/board-themes.js';
+import { showToast } from '../components/modals.js';
 
 const STYLE_ID = 'or-view-settings-css';
 
@@ -97,56 +97,46 @@ function ensureStyles() {
     .set-board-preview { display: block; width: 64px; height: 64px; margin: 0 auto; }
     .set-board-preview .mini-board { width: 64px; height: 64px; border: 1px solid var(--border-strong); }
     .set-piece-preview { display: inline-flex; gap: 2px; flex: 0 0 auto; margin: 0 auto;
-      padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--glass-hairline-strong);
       background: linear-gradient(90deg, var(--sq-light) 0 50%, var(--sq-dark) 50% 100%); }
-    .set-piece-preview svg { width: 34px; height: 34px; display: block; }
-    .set-swatch-label { min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
+    .set-piece-preview svg,
+    .set-piece-preview img { width: 34px; height: 34px; display: block; object-fit: contain; }
+    .set-swatch-label { min-width: 0; overflow-wrap: break-word; line-height: 1.25; font-size: 0.84rem; }
 
-    .set-board-layout { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    .set-board-layout { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
       gap: 20px; align-items: start; }
     @media (max-width: 640px) { .set-board-layout { grid-template-columns: 1fr; } }
-    .set-preview { width: min(280px, 100%); }
-    .set-preview .mini-board { border: 2px solid var(--border-strong); }
+    .set-preview { width: min(260px, 100%); }
+    .set-preview .mini-board { border: 1px solid var(--glass-hairline-strong); border-radius: 12px; overflow: hidden; }
 
     .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      padding: 12px 0; border-top: 1px solid var(--border); }
+      padding: 12px 0; border-top: 1px solid var(--glass-hairline); }
     .set-row:first-of-type { border-top: 0; }
     .set-row-text { min-width: 0; }
-    .set-row-title { font-weight: 800; color: var(--fg); }
-    .set-row-line { color: var(--fg-muted); line-height: 1.45; margin-top: 2px; }
+    .set-row-title { font-weight: 700; font-size: 0.94rem; color: var(--fg); }
+    .set-row-line { color: var(--fg-muted); font-size: 0.84rem; line-height: 1.45; margin-top: 2px; }
 
-    .set-toggle { flex: 0 0 auto; min-height: 52px; min-width: 104px; padding: 8px 14px;
-      font: inherit; font-weight: 900; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      background: var(--surface-2); color: var(--fg-muted);
-      border: 2px solid var(--border-strong); border-radius: var(--radius-pill); }
-    .set-toggle .set-knob { width: 22px; height: 22px; border-radius: 50%;
-      background: var(--surface); border: 2px solid var(--border-strong); flex: 0 0 22px; }
-    .set-toggle[aria-checked="true"] { background: var(--accent-strong); color: var(--on-accent);
-      border-color: var(--accent); }
-    .set-toggle[aria-checked="true"] .set-knob { background: var(--on-accent);
-      border-color: var(--on-accent); order: 2; }
-
-    .set-field { display: block; margin: 0 0 16px; }
-    .set-field > span { display: block; font-weight: 800; color: var(--fg); margin-bottom: 6px; }
-    .set-input, .set-select { width: 100%; min-height: 52px; padding: 10px 14px; font: inherit;
-      background: var(--surface-2); color: var(--fg);
-      border: 2px solid var(--border-strong); border-radius: var(--radius-md);
+    .set-field { display: block; margin: 0 0 14px; }
+    .set-field > span { display: block; font-weight: 700; font-size: 0.86rem; color: var(--fg); margin-bottom: 6px; }
+    .set-input, .set-select { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 0.9rem;
+      background: var(--glass-pill-bg); color: var(--fg);
+      border: 1px solid var(--glass-hairline-strong); border-radius: 12px;
       box-sizing: border-box; }
     .set-input::placeholder { color: var(--fg-subtle); }
 
     .set-volume-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .set-volume { flex: 1 1 220px; min-height: 48px; accent-color: var(--accent); }
-    .set-volume-val { font-weight: 900; color: var(--fg); min-width: 52px; text-align: right; }
+    .set-volume { flex: 1 1 220px; min-height: 40px; accent-color: var(--accent-strong); }
+    .set-volume-val { font-weight: 700; color: var(--fg); min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
 
-    .set-btn { min-height: 52px; padding: 10px 18px; font: inherit; font-weight: 800; cursor: pointer;
+    .set-btn { min-height: 42px; padding: 8px 16px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      background: var(--surface-2); color: var(--fg);
-      border: 2px solid var(--border-strong); border-radius: var(--radius-md); }
-    .set-btn:hover { background: var(--surface-3); }
+      background: var(--glass-pill-bg); color: var(--fg);
+      border: 1px solid var(--glass-hairline-strong); border-radius: 11px; }
+    .set-btn:hover { background: var(--glass-pill-hover); }
+    .set-btn.danger { color: var(--bad); border-color: var(--bad-border); }
     .set-btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 
-    .set-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .set-page :focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
     :root[data-reduce-motion="true"] .set-page *,
     :root[data-reduce-motion="true"] .set-page *::before,
     :root[data-reduce-motion="true"] .set-page *::after {
@@ -178,9 +168,8 @@ function toggleRow(key, title, line, on) {
         <div class="set-row-title" id="set-lbl-${key}">${title}</div>
         ${line ? `<div class="set-row-line">${line}</div>` : ''}
       </div>
-      <button type="button" class="set-toggle" role="switch" aria-checked="${!!on}"
+      <button type="button" class="ios-switch" role="switch" aria-checked="${!!on}"
         aria-labelledby="set-lbl-${key}" data-toggle-key="${key}" data-focus-key="toggle-${key}">
-        <span class="set-knob" aria-hidden="true"></span><span>${on ? 'On' : 'Off'}</span>
       </button>
     </div>`;
 }
@@ -196,29 +185,29 @@ export function renderSettings(containerEl) {
     const accent = s.accent || 'blue';
     const boardTheme = s.boardTheme || 'default';
     const pieceSet = s.pieceSet || 'lichess';
+    const mobileTabBar = ['full', 'slim', 'hidden'].includes(s.mobileTabBar) ? s.mobileTabBar : 'full';
     const volume = Math.min(100, Math.max(0, Number(s.soundVolume ?? 70) || 0));
 
     return `
     <div class="set-page">
-      <a class="set-back" href="#/more">&larr; Back to More</a>
+      <div class="cr-card-kicker">Preferences</div>
       <h1 class="set-title">Settings</h1>
-      <p class="set-sub">Make OpenReps look and feel the way you like.
-        Every change saves and applies right away.</p>
+      <p class="set-sub">Customize your theme, board, piece set, Stockfish engine, and controls. Changes save locally and apply immediately.</p>
 
       <section class="set-card" aria-labelledby="set-h-appearance">
         <h2 id="set-h-appearance">Appearance</h2>
-        <p class="set-card-sub">Light, dark, or match your device.</p>
+        <p class="set-card-sub">Liquid-glass theme, accent color, and mobile navigation bar.</p>
         <span class="set-group-label" id="set-lbl-theme">Theme</span>
         ${segmented(
           'theme',
           [
+            { id: 'system', label: 'System' },
             { id: 'light', label: 'Light' },
             { id: 'dark', label: 'Dark' },
-            { id: 'system', label: 'System' },
           ],
           theme
         )}
-        <span class="set-group-label" id="set-lbl-accent">Accent colour</span>
+        <span class="set-group-label" id="set-lbl-accent">Accent color</span>
         <div class="set-swatches" role="group" aria-labelledby="set-lbl-accent">
           ${ACCENTS.map(
             (a) => `
@@ -229,17 +218,27 @@ export function renderSettings(containerEl) {
             </button>`
           ).join('')}
         </div>
+        <span class="set-group-label">Mobile tab bar</span>
+        ${segmented(
+          'mobileTabBar',
+          [
+            { id: 'full', label: 'Full bar' },
+            { id: 'slim', label: 'Slim icons' },
+            { id: 'hidden', label: 'Hidden (drawer only)' },
+          ],
+          mobileTabBar
+        )}
       </section>
 
       <section class="set-card" aria-labelledby="set-h-board">
-        <h2 id="set-h-board">Board</h2>
-        <p class="set-card-sub">This is how your board will look.</p>
+        <h2 id="set-h-board">Board &amp; Pieces</h2>
+        <p class="set-card-sub">Live preview across 20 board themes and 18 open-source Lichess &amp; custom piece sets.</p>
         <div class="set-board-layout">
           <div class="set-preview" aria-hidden="true">
             ${renderMiniBoardHtml(null, 'w', boardTheme, pieceSet)}
           </div>
           <div>
-            ${toggleRow('coordinates', 'Coordinates', 'Show the letters and numbers (a–h, 1–8) on the board.', s.coordinates !== false)}
+            ${toggleRow('coordinates', 'Coordinates', 'Show file & rank labels (a–h, 1–8) on the board.', s.coordinates !== false)}
             <span class="set-group-label">Board size</span>
             ${segmented(
               'boardSize',
@@ -340,8 +339,19 @@ export function renderSettings(containerEl) {
       </section>
 
       <section class="set-card" aria-labelledby="set-h-engine">
-        <h2 id="set-h-engine">Engine</h2>
-        <p class="set-card-sub">How hard the computer thinks when it checks your moves.</p>
+        <h2 id="set-h-engine">Analysis Engine</h2>
+        <p class="set-card-sub">Runs 100% locally in your browser via Web Worker — zero server limits.</p>
+        <span class="set-group-label">Engine backend</span>
+        ${segmented(
+          'engineBackend',
+          [
+            { id: 'auto', label: 'Stockfish 19 WASM (Auto)' },
+            { id: 'local', label: 'PeSTO Local (Instant)' },
+          ],
+          s.engineBackend || 'auto'
+        )}
+        <p class="set-hint"><strong>Stockfish 19 WASM</strong> loads the open-source single-threaded Stockfish engine in the background and falls back seamlessly to PeSTO offline.</p>
+        <span class="set-group-label">Search strength</span>
         ${segmented(
           'engineStrength',
           [
@@ -351,26 +361,23 @@ export function renderSettings(containerEl) {
           ],
           s.engineStrength || 'balanced'
         )}
-        <p class="set-hint"><strong>Fast</strong> answers almost instantly and is kind to your phone battery.
-          <strong>Deep</strong> thinks longer and judges tricky positions more accurately, but uses more battery.
-          <strong>Balanced</strong> is the middle ground most people want.</p>
       </section>
 
       <section class="set-card" aria-labelledby="set-h-profile">
-        <h2 id="set-h-profile">Profile</h2>
-        <p class="set-card-sub">Your usernames, used when you bring in your games. They stay on this device.</p>
+        <h2 id="set-h-profile">Profile &amp; Backup</h2>
+        <p class="set-card-sub">Your Chess.com and Lichess usernames stay strictly on this device.</p>
         <label class="set-field">
           <span>Chess.com username</span>
           <input type="text" class="set-input" id="set-chesscom" autocomplete="off"
-            placeholder="e.g. your chess.com name" value="${escapeHtml(profile.chessComUser || '')}" />
+            placeholder="e.g. MagnusCarlsen" value="${escapeHtml(profile.chessComUser || '')}" />
         </label>
         <label class="set-field">
           <span>Lichess username</span>
           <input type="text" class="set-input" id="set-lichess" autocomplete="off"
-            placeholder="e.g. your lichess name" value="${escapeHtml(profile.lichessUser || '')}" />
+            placeholder="e.g. DrNykterstein" value="${escapeHtml(profile.lichessUser || '')}" />
         </label>
         <label class="set-field">
-          <span>Your rating level</span>
+          <span>Target rating level</span>
           <select class="set-select" id="set-rating-band" data-focus-key="rating-band">
             ${RATING_BANDS.map(
               (b) =>
@@ -379,13 +386,13 @@ export function renderSettings(containerEl) {
           </select>
         </label>
 
-        <span class="set-group-label">Backup</span>
-        <p class="set-hint">Download everything — progress, streaks, settings, your own courses —
-          as one file. Import it here to restore, or to move to another device.</p>
+        <span class="set-group-label">Backup &amp; Reset</span>
+        <p class="set-hint">Export all courses, progress, streaks, saved games, and settings as JSON, or restore a previous backup.</p>
         <div class="set-btn-row">
           <button type="button" class="set-btn" id="set-export" data-focus-key="export">Download backup</button>
           <label class="set-btn" for="set-import-file">Import backup</label>
           <input type="file" id="set-import-file" accept=".json,application/json" hidden />
+          <button type="button" class="set-btn danger" id="set-reset-defaults" data-focus-key="reset-defaults">Reset defaults</button>
         </div>
       </section>
     </div>`;
@@ -456,6 +463,32 @@ export function renderSettings(containerEl) {
     containerEl.querySelector('#set-rating-band')?.addEventListener('change', (e) => {
       updateProfile({ ratingBand: e.target.value });
       render({ keepScroll: true, focusKey: 'rating-band' });
+    });
+
+    containerEl.querySelector('#set-reset-defaults')?.addEventListener('click', () => {
+      updateSettings({
+        theme: 'dark',
+        accent: 'blue',
+        boardTheme: 'default',
+        pieceSet: 'lichess',
+        boardSize: 'large',
+        mobileTabBar: 'full',
+        engineBackend: 'auto',
+        engineStrength: 'balanced',
+        sound: true,
+        soundVolume: 70,
+        coordinates: true,
+        legalDots: true,
+        lastMoveHighlight: true,
+        checkHighlight: true,
+        evalBar: true,
+        animations: true,
+        animationSpeed: 'normal',
+        reduceMotion: false,
+        arrows: 'with-notes',
+      });
+      showToast('Appearance and preferences reset to defaults.', 'info');
+      render({ keepScroll: true });
     });
 
     containerEl.querySelector('#set-export')?.addEventListener('click', () => {

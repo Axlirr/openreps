@@ -9,19 +9,19 @@
  * Token colours only; board follows the user's theme/piece settings.
  */
 
-import { Chess } from '../core/chess.js?v=20261229-landing2';
-import { Chessboard } from '../components/chessboard.js?v=20261229-landing2';
-import { getSettings } from '../core/storage.js?v=20261229-landing2';
-import { Sound } from '../core/sound.js?v=20261229-landing2';
-import { Rating } from '../core/fsrs.js?v=20261229-landing2';
-import { savedGamesCounts } from '../core/games-store.js?v=20261229-landing2';
+import { Chess } from '../core/chess.js';
+import { Chessboard } from '../components/chessboard.js';
+import { getSettings } from '../core/storage.js';
+import { Sound } from '../core/sound.js';
+import { Rating } from '../core/fsrs.js';
+import { savedGamesCounts } from '../core/games-store.js';
 import {
   syncBlunderPuzzlesFromGames,
   listBlunderPuzzles,
   dueBlunderPuzzles,
   blunderPuzzleCounts,
   gradeBlunderPuzzle,
-} from '../core/blunder-puzzles.js?v=20261229-landing2';
+} from '../core/blunder-puzzles.js';
 
 const STYLE_ID = 'or-view-blunder-css';
 const SESSION_CAP = 20;
