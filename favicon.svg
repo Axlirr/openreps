@@ -1,8 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="8" fill="#f4efe3"/>
-  <rect x="8" y="8" width="24" height="24" fill="#1e4d38"/>
-  <rect x="32" y="32" width="24" height="24" fill="#1e4d38"/>
-  <rect x="32" y="8" width="24" height="24" fill="#ece3cb"/>
-  <rect x="8" y="32" width="24" height="24" fill="#ece3cb"/>
-  <text x="32" y="45" font-family="Georgia, serif" font-size="34" text-anchor="middle" fill="#1a1d16">&#9822;</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="or-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e2433"/>
+      <stop offset="55%" stop-color="#0d111a"/>
+      <stop offset="100%" stop-color="#05070b"/>
+    </linearGradient>
+    <linearGradient id="or-rim" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#0a84ff" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="or-knight" x1="20" y1="14" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#cfe4ff"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#or-bg)" stroke="url(#or-rim)" stroke-width="2"/>
+  <path d="M21 48h23v4H18v-2.2c0-1 .8-1.8 1.8-1.8H21Zm2-3.5c1.8-8.2 7.5-11.2 9.4-16.6-2.4.7-5.5 2.4-8 4.4-1.5 1.2-3.6.7-4.3-1-.9-2.2.2-5 2.2-6.8l7.3-6.6 1.5-4.4 4.8 3.2c5.4 2.1 9.1 7.6 9.1 14.3 0 5-1.5 9.6-3.7 13.5H23Z" fill="url(#or-knight)"/>
+  <circle cx="30.5" cy="21.5" r="1.7" fill="#0d111a"/>
 </svg>

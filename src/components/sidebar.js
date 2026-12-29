@@ -7,8 +7,8 @@
 import { getAllCourses } from '../data/courses.js';
 import { getState, getSettings, updateSettings, updateProfile, getTotalDueCount } from '../core/storage.js';
 import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js';
-import { addSavedGames, normalizeSavedGame, savedGamesCounts } from '../core/games-store.js';
-import { blunderPuzzleCounts } from '../core/blunder-puzzles.js';
+import { addSavedGames, normalizeSavedGame, savedGamesCounts, listSavedGames } from '../core/games-store.js';
+import { blunderPuzzleCounts, syncBlunderPuzzlesFromGames } from '../core/blunder-puzzles.js';
 import { navigate } from '../core/router.js';
 
 const ICONS = {
@@ -184,6 +184,7 @@ export function renderSidebar(containerEl, activeRoute, { closeIfMobile } = {}) 
         : await fetchLichessGames(user, { limit: 40 });
       const normalized = (rawGames || []).map((g) => normalizeSavedGame(g, { source: sbPlatform, username: user })).filter(Boolean);
       addSavedGames(normalized);
+      try { syncBlunderPuzzlesFromGames(listSavedGames()); } catch { /* ignore */ }
       const patch = {
         lastPlayerUser: user,
         lastPlayerPlatform: sbPlatform,

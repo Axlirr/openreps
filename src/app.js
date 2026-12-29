@@ -4,7 +4,7 @@
  */
 
 import { parseRoute, onRouteChange, navigate } from './core/router.js';
-import { subscribe, getSettings } from './core/storage.js';
+import { subscribe, getState, getSettings } from './core/storage.js';
 import { Sound } from './core/sound.js';
 import { renderNavbar } from './components/navbar.js';
 import { renderSidebar, renderMobileTabBar } from './components/sidebar.js';
@@ -36,16 +36,25 @@ let activeCleanup = null;
 let currentRoute = parseRoute();
 
 const DESKTOP_BP = 1120;
-let sidebarOpen = typeof window !== 'undefined' && window.innerWidth >= DESKTOP_BP;
+let sidebarOpen = false;
 
 function isMobileViewport() {
   return typeof window !== 'undefined' && window.innerWidth < DESKTOP_BP;
 }
 
+function isLandingRoute(route) {
+  const first = route?.segments?.[0] || '';
+  if (first === 'landing') return true;
+  if (!first && !(getState().profile?.lastPlayerUser)) return true;
+  return false;
+}
+
 function syncSidebarDom() {
+  const landing = isLandingRoute(currentRoute);
+  document.body.classList.toggle('is-landing', landing);
   document.body.classList.toggle('sidebar-open', sidebarOpen);
   if (sidebarBackdrop) {
-    sidebarBackdrop.hidden = !(sidebarOpen && isMobileViewport());
+    sidebarBackdrop.hidden = !(sidebarOpen && (isMobileViewport() || landing));
   }
 }
 
@@ -59,21 +68,21 @@ function toggleSidebar() {
 }
 
 function closeSidebarIfMobile() {
-  if (isMobileViewport() && sidebarOpen) {
+  if ((isMobileViewport() || isLandingRoute(currentRoute)) && sidebarOpen) {
     setSidebarOpen(false);
   }
 }
 
 sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && sidebarOpen && isMobileViewport()) {
+  if (e.key === 'Escape' && sidebarOpen && (isMobileViewport() || isLandingRoute(currentRoute))) {
     setSidebarOpen(false);
   }
 });
 let lastWasMobile = isMobileViewport();
 window.addEventListener('resize', () => {
   const nowMobile = isMobileViewport();
-  if (lastWasMobile && !nowMobile) {
+  if (lastWasMobile && !nowMobile && !isLandingRoute(currentRoute)) {
     sidebarOpen = true;
   } else if (!lastWasMobile && nowMobile) {
     sidebarOpen = false;
@@ -134,7 +143,7 @@ function dispatchRoute(route) {
     activeCleanup = null;
   }
   closeModal();
-  closeSidebarIfMobile();
+  sidebarOpen = !isMobileViewport() && !isLandingRoute(route);
   progressBarRoot.innerHTML = '';
   pageRoot.innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'instant' });

@@ -617,7 +617,7 @@ export function renderAnalysis(containerEl, route) {
         </div>
         <div class="an-row-actions">
           <span class="an-meta-pill" id="an-turn-pill">White to move</span>
-          <button class="an-btn sm" id="an-quick-sample">Try a sample game</button>
+          ${savedGame ? '' : '<button class="an-btn sm" id="an-quick-sample">Try a sample game</button>'}
         </div>
       </div>
 
@@ -1532,7 +1532,7 @@ export function renderAnalysis(containerEl, route) {
           <div style="font-size:28px;margin-bottom:6px;"></div>
           <div style="font-size:16px;font-weight:900;margin-bottom:6px;">Free Full Game Review</div>
           <p style="font-size:13px;color:var(--fg-muted);margin:0 auto 14px;max-width:360px;line-height:1.5;">
-            Walk every move with our in-browser PeSTO engine to compute White &amp; Black Accuracy %, classify every move (!! ★ ✓ ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
+            Walk every move with our in-browser engine to compute White &amp; Black Accuracy %, classify every move (!! ✓ + ?! ? ??), chart the eval swing, and turn your mistakes into a spaced-repetition course.
           </p>
           ${savedGame && !savedGameDetached ? `
           <p class="an-review-note" style="margin:0 auto 14px;max-width:360px;">
@@ -1564,11 +1564,11 @@ export function renderAnalysis(containerEl, route) {
       ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
     );
     const qualDefs = [
-      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: 'var(--accent)' },
-      { key: 'best', symbol: '★', label: 'Best', color: 'var(--good)' },
-      { key: 'good', symbol: '✓', label: 'Good', color: 'var(--good)' },
+      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2' },
+      { key: 'best', symbol: '✓', label: 'Best', color: 'var(--good)' },
+      { key: 'good', symbol: '+', label: 'Good', color: 'var(--accent)' },
       { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: 'var(--warn)' },
-      { key: 'mistake', symbol: '?', label: 'Mistake', color: 'var(--warn)' },
+      { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ea580c' },
       { key: 'blunder', symbol: '??', label: 'Blunder', color: 'var(--bad)' },
     ];
 

@@ -6,11 +6,12 @@
  */
 
 import { getState, getSettings, updateSettings } from '../core/storage.js';
+import { getBrandLogoSvg } from './brand.js';
 
 const PAGE_TITLES = {
   '': 'Home',
   landing: 'Welcome',
-  player: 'Player Dashboard',
+  player: 'Dashboard',
   games: 'Game Analysis',
   analysis: 'Board Analysis',
   report: 'Performance Report',
@@ -76,7 +77,7 @@ export function renderNavbar(containerEl, activeRoute, { onToggleSidebar } = {})
           ${sidebarIcon}
         </button>
         <a class="or-brand-link" href="#/" aria-label="OpenReps Home">
-          <span class="or-brand-mark" aria-hidden="true">&#9816;</span>
+          ${getBrandLogoSvg(28)}
           <span class="or-brand-name">Open<span>Reps</span></span>
         </a>
         <span class="or-page-sep" aria-hidden="true"></span>

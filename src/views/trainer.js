@@ -2931,7 +2931,7 @@ export function renderTrainer(containerEl, route) {
       });
       viewPly = livePly;
       puzzleSolIdx++;
-      activeBadges = { [played.to]: { symbol: '★', color: 'var(--good-strong)', label: 'Best move' } };
+      activeBadges = { [played.to]: { symbol: '✓', color: 'var(--good-strong)', label: 'Best move' } };
 
       if (puzzleSolIdx >= puz.solution.length) {
         puzzleSolvedNow = true;

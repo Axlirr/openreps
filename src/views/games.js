@@ -316,7 +316,9 @@ export function renderGames(containerEl, route) {
     lichess: profile.lichessUser || '',
   };
 
-  let platform = usernames.lichess && !usernames.chesscom ? 'lichess' : 'chesscom';
+  let platform = ['chesscom', 'lichess'].includes(profile.lastPlayerPlatform)
+    ? profile.lastPlayerPlatform
+    : (usernames.lichess && !usernames.chesscom ? 'lichess' : 'chesscom');
   let importCount = 50;
   let outcomeFilter = 'all';
   let timeClassFilter = 'all';
@@ -329,72 +331,82 @@ export function renderGames(containerEl, route) {
   let confirmDeleteId = null;
   let confirmDeleteTimer = null;
 
+  let initialSaved = 0;
+  try { initialSaved = savedGamesCounts()?.total || 0; } catch { /* ignore */ }
+  const activePlayerName = profile.lastPlayerUser || usernames[platform] || '';
+
   containerEl.innerHTML = `
     <div class="gm-page">
-      <a class="gm-back" href="#/more">&larr; Back to More</a>
-      <h1 class="gm-title">My games</h1>
-      <p class="gm-sub">Bring in games you played, then review them here to see
-        where they went right and where they went wrong.</p>
-      <p class="gm-counts" id="gm-counts"></p>
+      <header class="cr-dash-head" style="margin-bottom:14px;">
+        <div>
+          <div class="cr-card-kicker">Game Analysis</div>
+          <h1 class="gm-title" style="margin:2px 0 4px;">My Games</h1>
+          <p class="gm-counts" id="gm-counts" style="margin:0;"></p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          ${activePlayerName ? `<button type="button" class="cr-btn-glass" id="gm-quick-sync" style="height:38px;padding:0 14px;font-size:0.84rem;">↻ Sync ${escapeHtml(activePlayerName)}</button>` : ''}
+          <button type="button" class="cr-btn-glass" id="gm-toggle-import" aria-expanded="${initialSaved === 0}" style="height:38px;padding:0 14px;font-size:0.84rem;">${initialSaved === 0 ? 'Hide Import' : '+ Import / PGN'}</button>
+        </div>
+      </header>
       <div id="gm-report-links"></div>
 
-      <section class="gm-card" aria-labelledby="gm-import-title">
-        <h2 id="gm-import-title">Import your games</h2>
-        <p class="gm-card-sub">Type your username and we fetch your latest games.
-          They are saved on this device only.</p>
+      <div id="gm-import-drawer" ${initialSaved > 0 ? 'hidden' : ''}>
+        <section class="gm-card" aria-labelledby="gm-import-title">
+          <h2 id="gm-import-title">Import or switch player</h2>
+          <p class="gm-card-sub">Games you loaded on the landing page are already saved here. Use this to fetch more or switch accounts.</p>
 
-        <span class="gm-label" id="gm-platform-label">Where do you play?</span>
-        <div class="gm-seg" role="group" aria-labelledby="gm-platform-label" id="gm-platform-seg">
-          <button type="button" class="gm-seg-btn" data-platform="chesscom" aria-pressed="true">Chess.com</button>
-          <button type="button" class="gm-seg-btn" data-platform="lichess" aria-pressed="false">Lichess</button>
-        </div>
-
-        <label class="gm-label" for="gm-username">Your username</label>
-        <input class="gm-input" id="gm-username" type="text" autocomplete="username"
-          autocapitalize="none" autocorrect="off" spellcheck="false"
-          placeholder="e.g. yourname" value="${escapeHtml(usernames[platform])}" />
-
-        <span class="gm-label" id="gm-count-label">How many recent games?</span>
-        <div class="gm-seg" role="group" aria-labelledby="gm-count-label" id="gm-count-seg">
-          ${IMPORT_COUNTS.map((n) => `
-            <button type="button" class="gm-seg-btn" data-count="${n}"
-              aria-pressed="${n === importCount}">${n}</button>`).join('')}
-        </div>
-
-        <button type="button" class="gm-btn gm-btn-primary gm-btn-big" id="gm-import-btn">
-          Import games
-        </button>
-
-        <div class="gm-progress-wrap" id="gm-import-progress" hidden>
-          <div class="gm-progress" role="progressbar" aria-label="Import progress"
-            aria-valuemin="0" aria-valuemax="100" id="gm-import-bar-wrap">
-            <div class="gm-progress-bar" id="gm-import-bar"></div>
+          <span class="gm-label" id="gm-platform-label">Platform</span>
+          <div class="gm-seg" role="group" aria-labelledby="gm-platform-label" id="gm-platform-seg">
+            <button type="button" class="gm-seg-btn" data-platform="chesscom" aria-pressed="${platform === 'chesscom'}">Chess.com</button>
+            <button type="button" class="gm-seg-btn" data-platform="lichess" aria-pressed="${platform === 'lichess'}">Lichess</button>
           </div>
-          <p class="gm-status" id="gm-import-status" role="status" aria-live="polite"></p>
-          <div class="gm-btn-row">
-            <button type="button" class="gm-btn" id="gm-import-cancel">Cancel import</button>
+
+          <label class="gm-label" for="gm-username">Username</label>
+          <input class="gm-input" id="gm-username" type="text" autocomplete="username"
+            autocapitalize="none" autocorrect="off" spellcheck="false"
+            placeholder="e.g. yourname" value="${escapeHtml(usernames[platform])}" />
+
+          <span class="gm-label" id="gm-count-label">Recent games to fetch</span>
+          <div class="gm-seg" role="group" aria-labelledby="gm-count-label" id="gm-count-seg">
+            ${IMPORT_COUNTS.map((n) => `
+              <button type="button" class="gm-seg-btn" data-count="${n}"
+                aria-pressed="${n === importCount}">${n}</button>`).join('')}
           </div>
-        </div>
-        <p class="gm-status" id="gm-import-message" role="status" aria-live="polite"></p>
 
-        <p class="gm-hint">Up to ${MAX_SAVED_GAMES} games are kept on this device.
-          Oldest unreviewed games are removed first.</p>
-      </section>
+          <button type="button" class="gm-btn gm-btn-primary gm-btn-big" id="gm-import-btn">
+            Import games
+          </button>
 
-      <section class="gm-card" aria-labelledby="gm-paste-title">
-        <h2 id="gm-paste-title">Paste a game instead</h2>
-        <p class="gm-card-sub">Paste PGN text (one game or many), or pick a .pgn file.
-          If your username above matches a player, we can tell wins from losses.</p>
-        <label class="gm-label" for="gm-pgn-text">PGN text</label>
-        <textarea class="gm-textarea" id="gm-pgn-text"
-          placeholder="[White &quot;You&quot;] [Black &quot;Opponent&quot;] 1. e4 e5 ..."></textarea>
-        <label class="gm-label" for="gm-pgn-file">Or choose a .pgn file</label>
-        <input class="gm-file" id="gm-pgn-file" type="file" accept=".pgn,.txt,text/plain" />
-        <button type="button" class="gm-btn gm-btn-primary gm-btn-big" id="gm-paste-btn">
-          Save pasted games
-        </button>
-        <p class="gm-status" id="gm-paste-message" role="status" aria-live="polite"></p>
-      </section>
+          <div class="gm-progress-wrap" id="gm-import-progress" hidden>
+            <div class="gm-progress" role="progressbar" aria-label="Import progress"
+              aria-valuemin="0" aria-valuemax="100" id="gm-import-bar-wrap">
+              <div class="gm-progress-bar" id="gm-import-bar"></div>
+            </div>
+            <p class="gm-status" id="gm-import-status" role="status" aria-live="polite"></p>
+            <div class="gm-btn-row">
+              <button type="button" class="gm-btn" id="gm-import-cancel">Cancel import</button>
+            </div>
+          </div>
+          <p class="gm-status" id="gm-import-message" role="status" aria-live="polite"></p>
+
+          <p class="gm-hint">Up to ${MAX_SAVED_GAMES} games are kept on this device.
+            Oldest unreviewed games are removed first.</p>
+        </section>
+
+        <section class="gm-card" aria-labelledby="gm-paste-title">
+          <h2 id="gm-paste-title">Paste PGN or upload file</h2>
+          <p class="gm-card-sub">Paste one or more PGNs, or pick a .pgn file.</p>
+          <label class="gm-label" for="gm-pgn-text">PGN text</label>
+          <textarea class="gm-textarea" id="gm-pgn-text"
+            placeholder="[White &quot;You&quot;] [Black &quot;Opponent&quot;] 1. e4 e5 ..."></textarea>
+          <label class="gm-label" for="gm-pgn-file">Or choose a .pgn file</label>
+          <input class="gm-file" id="gm-pgn-file" type="file" accept=".pgn,.txt,text/plain" />
+          <button type="button" class="gm-btn gm-btn-primary gm-btn-big" id="gm-paste-btn">
+            Save pasted games
+          </button>
+          <p class="gm-status" id="gm-paste-message" role="status" aria-live="polite"></p>
+        </section>
+      </div>
 
       <section aria-labelledby="gm-list-title">
         <h2 id="gm-list-title" style="margin:0 0 12px;font-size:1.25rem;">Saved games</h2>
@@ -421,6 +433,25 @@ export function renderGames(containerEl, route) {
   `;
 
   const $ = (sel) => containerEl.querySelector(sel);
+  const importDrawerEl = $('#gm-import-drawer');
+  const toggleImportBtn = $('#gm-toggle-import');
+  const quickSyncBtn = $('#gm-quick-sync');
+  toggleImportBtn?.addEventListener('click', () => {
+    const isHidden = importDrawerEl.hidden;
+    importDrawerEl.hidden = !isHidden;
+    toggleImportBtn.setAttribute('aria-expanded', String(isHidden));
+    toggleImportBtn.textContent = isHidden ? 'Hide Import' : '+ Import / PGN';
+  });
+  quickSyncBtn?.addEventListener('click', () => {
+    if (importDrawerEl.hidden) {
+      importDrawerEl.hidden = false;
+      if (toggleImportBtn) {
+        toggleImportBtn.setAttribute('aria-expanded', 'true');
+        toggleImportBtn.textContent = 'Hide Import';
+      }
+    }
+    $('#gm-import-btn')?.click();
+  });
   const countsEl = $('#gm-counts');
   const usernameInput = $('#gm-username');
   const importBtn = $('#gm-import-btn');

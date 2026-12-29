@@ -551,19 +551,19 @@ export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, is
   const cpl = Math.max(0, before - after);
 
   if (isTopMove && after - before >= 150) {
-    return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#2e6a63', cpl };
+    return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2', cpl };
   }
   if (isTopMove || cpl <= 15) {
-    return { key: 'best', symbol: '★', label: 'Best', color: '#46602c', cpl };
+    return { key: 'best', symbol: '✓', label: 'Best', color: '#248a3d', cpl };
   }
   if (cpl <= 45) {
-    return { key: 'good', symbol: '✓', label: 'Good', color: '#4a6e4c', cpl };
+    return { key: 'good', symbol: '+', label: 'Good', color: '#2563eb', cpl };
   }
   if (cpl <= 100) {
-    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#7a5410', cpl };
+    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#d97706', cpl };
   }
   if (cpl <= 210) {
-    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#7a5410', cpl };
+    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ea580c', cpl };
   }
-  return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#9c3229', cpl };
+  return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#dc2626', cpl };
 }

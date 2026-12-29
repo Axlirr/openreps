@@ -20,12 +20,12 @@ const PRESETS = new Set(['fast', 'balanced', 'deep']);
 // Mirrors classifyMove's palette in chess-engine.js exactly, so a
 // rehydrated review is visually identical to a fresh one.
 const GRADE_STYLE = {
-  brilliant: { symbol: '!!', label: 'Brilliant', color: '#2e6a63' },
-  best: { symbol: '★', label: 'Best', color: '#46602c' },
-  good: { symbol: '✓', label: 'Good', color: '#4a6e4c' },
-  inaccuracy: { symbol: '?!', label: 'Inaccuracy', color: '#7a5410' },
-  mistake: { symbol: '?', label: 'Mistake', color: '#7a5410' },
-  blunder: { symbol: '??', label: 'Blunder', color: '#9c3229' },
+  brilliant: { symbol: '!!', label: 'Brilliant', color: '#0891b2' },
+  best: { symbol: '✓', label: 'Best', color: '#248a3d' },
+  good: { symbol: '+', label: 'Good', color: '#2563eb' },
+  inaccuracy: { symbol: '?!', label: 'Inaccuracy', color: '#d97706' },
+  mistake: { symbol: '?', label: 'Mistake', color: '#ea580c' },
+  blunder: { symbol: '??', label: 'Blunder', color: '#dc2626' },
 };
 
 function emptyCounts() {

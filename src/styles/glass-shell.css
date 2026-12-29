@@ -1381,3 +1381,62 @@ body.sidebar-open .or-sidebar-mount {
   object-fit: contain;
 }
 
+/* Prevent iOS Safari accidental double-tap zoom on buttons/controls and input auto-zoom */
+html,
+body,
+button,
+a,
+input,
+select,
+textarea,
+label,
+[role="button"],
+[role="switch"],
+.cb-square,
+.chessboard {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 900px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+/* Sleek minimalist corner move-quality badge (replaces bulky star overlay) */
+.cb-badge {
+  top: 2px !important;
+  right: 2px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 4px !important;
+  border-radius: 999px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.62rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38) !important;
+}
+
+/* Custom SVG brand logo alignment */
+.or-logo-svg {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+/* Full-bleed Landing mode: auto-hide desktop sidebar spacing so hero spans 100% cleanly */
+body.is-landing .or-shell-main {
+  padding-left: 0 !important;
+}
+body.is-landing:not(.sidebar-open) .or-sidebar-mount {
+  transform: translateX(calc(-100% - 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+
