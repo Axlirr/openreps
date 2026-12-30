@@ -9,6 +9,20 @@ import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js
 
 const STORAGE_KEY = 'openreps_state_v1';
 
+// Default cloud Stockfish server (Render free tier, Singapore). Shared by
+// defaults, migration and Settings reset so the URL lives in one place.
+export const DEFAULT_CLOUD_ENGINE_URL = 'https://cavalier-stockfish.onrender.com';
+
+// Empty cloudEngineUrl means "not configured yet" (older saves/backups):
+// fill in the default unless the user opted out with WASM-only mode.
+function migrateSettings(settings) {
+  const s = { ...settings };
+  if (!String(s.cloudEngineUrl || '').trim() && s.engineMode !== 'wasm-only') {
+    s.cloudEngineUrl = DEFAULT_CLOUD_ENGINE_URL;
+  }
+  return s;
+}
+
 const DEFAULT_SETTINGS = {
   theme: 'dark', // 'light' | 'dark' | 'system'
   accent: 'blue', // cobalt default (Prism) // 'green' | 'blue' | 'teal' | 'amber' | 'rose' | 'violet'
@@ -20,8 +34,8 @@ const DEFAULT_SETTINGS = {
   reduceMotion: false,
   engineStrength: 'balanced', // 'fast' | 'balanced' | 'deep'
   engineBackend: 'auto', // 'auto' (Stockfish 19 WASM + PeSTO fallback) | 'local' (PeSTO instant)
-  engineMode: 'cloud-auto', // 'cloud-auto' (cloud Stockfish when a URL is set, WASM fallback) | 'wasm-only' (offline)
-  cloudEngineUrl: '', // cloud Stockfish server base URL; empty = WASM only until the user sets one
+  engineMode: 'cloud-auto', // 'cloud-auto' (cloud Stockfish first, WASM fallback) | 'wasm-only' (offline opt-out)
+  cloudEngineUrl: DEFAULT_CLOUD_ENGINE_URL, // cloud Stockfish server base URL
   mobileTabBar: 'full', // 'full' | 'slim' | 'hidden'
   autoQueen: 'never', // 'never' | 'always'
   boardBadges: true, // show move-quality corner badges on board
@@ -97,7 +111,7 @@ function loadState() {
       ...base,
       ...parsed,
       profile: { ...base.profile, ...(parsed.profile || {}) },
-      settings: { ...base.settings, ...(parsed.settings || {}) },
+      settings: migrateSettings({ ...base.settings, ...(parsed.settings || {}) }),
       streak: { ...base.streak, ...(parsed.streak || {}) },
       endgames: { ...base.endgames, ...(parsed.endgames || {}) },
       leaderboard: { ...base.leaderboard, ...(parsed.leaderboard || {}) },
@@ -380,7 +394,7 @@ export function importAllData(jsonStr) {
     ...base,
     ...rest,
     profile: { ...base.profile, ...(parsed.profile || {}) },
-    settings: { ...base.settings, ...(parsed.settings || {}) },
+    settings: migrateSettings({ ...base.settings, ...(parsed.settings || {}) }),
     streak: { ...base.streak, ...(parsed.streak || {}) },
     endgames: { ...base.endgames, ...(parsed.endgames || {}) },
     leaderboard: { ...base.leaderboard, ...(parsed.leaderboard || {}) },

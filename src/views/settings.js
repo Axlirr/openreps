@@ -14,6 +14,7 @@ import {
   updateProfile,
   exportAllData,
   importAllData,
+  DEFAULT_CLOUD_ENGINE_URL,
 } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
 import { renderMiniBoardHtml } from '../components/chessboard.js';
@@ -355,7 +356,7 @@ export function renderSettings(containerEl) {
 
       <section class="set-card" aria-labelledby="set-h-engine">
         <h2 id="set-h-engine">Analysis Engine</h2>
-        <p class="set-card-sub">Cloud Stockfish 19 runs natively on a 2-vCPU server for deeper reviews. When no server URL is set — or it cannot be reached — Cavalier silently uses self-hosted <strong>Stockfish 19.0.2 WASM</strong> in your browser. No shallow fallback either way.</p>
+        <p class="set-card-sub">Cloud Stockfish 19 runs natively on a small cloud server for deeper reviews; after idle it can take about a minute to wake. When it cannot be reached, Cavalier silently uses self-hosted <strong>Stockfish 19.0.2 WASM</strong> in your browser. No shallow fallback either way.</p>
         <span class="set-group-label">Engine mode</span>
         ${segmented(
           'engineMode',
@@ -386,9 +387,9 @@ export function renderSettings(containerEl) {
         <input type="url" class="set-input set-engine-url" id="set-cloud-url" autocomplete="off"
           autocapitalize="off" spellcheck="false" inputmode="url"
           aria-labelledby="set-lbl-cloud-url" data-focus-key="cloud-url"
-          placeholder="https://your-space.hf.space"
+          placeholder="${DEFAULT_CLOUD_ENGINE_URL}"
           value="${escapeHtml(s.cloudEngineUrl || '')}" />
-        <p class="set-hint">Leave empty to run on WASM only. The URL is stored on this device.</p>
+        <p class="set-hint">Stored on this device. Clearing it restores the default server; choose WASM Only above to opt out of cloud entirely.</p>
         <div class="set-engine-test-row">
           <button type="button" class="set-btn set-engine-test" id="set-test-cloud" data-focus-key="test-cloud">Test Cloud Engine</button>
           <span class="set-engine-badge" id="set-cloud-badge" role="status" aria-live="polite" hidden></span>
@@ -517,23 +518,23 @@ export function renderSettings(containerEl) {
       badge.hidden = false;
       if (!clean) {
         badge.className = 'set-engine-badge err';
-        badge.textContent = 'No URL set — add your cloud Stockfish server URL first. WASM is used until then.';
+        badge.textContent = 'No URL set — the default cloud server will be restored. Use WASM Only to opt out.';
         return;
       }
       if (!normalizeCloudUrl(clean)) {
         badge.className = 'set-engine-badge err';
-        badge.textContent = 'That URL does not look valid — use https://your-space.hf.space';
+        badge.textContent = `That URL does not look valid — e.g. ${DEFAULT_CLOUD_ENGINE_URL}`;
         return;
       }
       btn.disabled = true;
       badge.className = 'set-engine-badge';
-      badge.textContent = 'Testing… waking the server can take a few seconds.';
-      const health = await checkCloudHealth(clean);
+      badge.textContent = 'Testing… waking the server can take up to a minute after idle.';
+      const health = await checkCloudHealth(clean, 90000);
       if (destroyed) return;
       btn.disabled = false;
       if (health.ok) {
         badge.className = 'set-engine-badge ok';
-        badge.textContent = `Connected · Stockfish 19 Native · ${health.threads || 2} vCPU · ${health.latencyMs}ms`;
+        badge.textContent = `Connected · Stockfish 19 Native · ${health.threads || 1} thread${health.threads === 1 ? '' : 's'} · ${health.latencyMs}ms`;
       } else {
         badge.className = 'set-engine-badge err';
         badge.textContent = `Could not connect — ${health.error}. WASM fallback stays on.`;
@@ -551,7 +552,7 @@ export function renderSettings(containerEl) {
         engineBackend: 'auto',
         engineStrength: 'balanced',
         engineMode: 'cloud-auto',
-        cloudEngineUrl: '',
+        cloudEngineUrl: DEFAULT_CLOUD_ENGINE_URL,
         sound: true,
         soundVolume: 70,
         coordinates: true,

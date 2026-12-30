@@ -1998,7 +1998,7 @@ export function renderAnalysis(containerEl, route) {
       kickerText: cloud.enabled
         ? 'LOADING CLOUD STOCKFISH 19'
         : (needsWarmup ? 'LOADING STOCKFISH 19 WASM' : 'STOCKFISH 19 WASM · LIVE SCAN'),
-      footText: cloud.enabled ? 'Waking Stockfish 19 Cloud (2 vCPU)…' : '',
+      footText: cloud.enabled ? 'Waking Stockfish 19 Cloud…' : '',
     });
 
     const handleCancel = () => {
@@ -2035,7 +2035,7 @@ export function renderAnalysis(containerEl, route) {
         .catch((err) => { sfReadyError = err; sfReadyDone = true; });
       const warmKicker = cloud.enabled ? 'LOADING CLOUD STOCKFISH 19' : 'LOADING STOCKFISH 19 WASM';
       const warmStatus = cloud.enabled
-        ? 'Waking Stockfish 19 Cloud (2 vCPU)… playing match in slow motion'
+        ? 'Waking Stockfish 19 Cloud… playing match in slow motion'
         : 'Loading Stockfish 19 WASM… playing match in slow motion';
 
       let previewIdx = 0;
@@ -2046,7 +2046,7 @@ export function renderAnalysis(containerEl, route) {
         orientation,
         kickerText: warmKicker,
         moveText: cloud.enabled ? 'Waking cloud engine…' : 'Warming up Stockfish 19…',
-        counterText: cloud.enabled ? 'Waking 2-vCPU server…' : 'Loading neural engine…',
+        counterText: cloud.enabled ? 'Waking cloud server…' : 'Loading neural engine…',
         progressPct: 6,
         statusText: warmStatus,
       });
@@ -2072,7 +2072,7 @@ export function renderAnalysis(containerEl, route) {
             orientation,
             kickerText: warmKicker,
             moveText: `Preview · ${mn}${dot} ${mvNode.san}`,
-            counterText: cloud.enabled ? 'Waking 2-vCPU server…' : 'Warming up engine…',
+            counterText: cloud.enabled ? 'Waking cloud server…' : 'Warming up engine…',
             progressPct: Math.min(16, 6 + warmupTick * 2),
             statusText: warmStatus,
           });
@@ -2125,7 +2125,7 @@ export function renderAnalysis(containerEl, route) {
         counterText: `0 / ${mainline.length} plies`,
         progressPct: 10,
         statusText: cloud.enabled
-          ? 'Waking Stockfish 19 Cloud (2 vCPU)…'
+          ? 'Waking Stockfish 19 Cloud…'
           : 'Stockfish 19 WASM ready — evaluating every ply…',
       });
     }

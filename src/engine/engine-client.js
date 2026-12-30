@@ -1,11 +1,11 @@
 /**
  * Stockfish 19 Engine Client — cloud native + same-origin WASM.
  *
- * When the user has set a cloud Stockfish URL (Settings → Analysis
- * Engine, mode 'cloud-auto'), live analysis and game-review batches
- * run on the native 2-vCPU server first and silently fall back to
- * same-origin Stockfish 19.0.2 WASM when it is unreachable or slow.
- * With no URL set, or in 'wasm-only' mode, everything runs on WASM
+ * In 'cloud-auto' mode (Settings → Analysis Engine) live analysis and
+ * game-review batches run on the native cloud server (Render free
+ * tier by default) first and silently fall back to same-origin
+ * Stockfish 19.0.2 WASM when it is unreachable or slow (e.g. waking).
+ * In 'wasm-only' mode everything runs on WASM
  * exactly as before (zero PeSTO fallback for reviews!).
  * Local worker is retained solely for Elo-calibrated Bot move selection
  * (`chooseBotMove`).
@@ -78,9 +78,8 @@ function callLocalWorker(type, payload) {
 export { warmStockfish, ensureStockfishReady, isStockfishReady, checkCloudHealth };
 
 /**
- * Current cloud configuration from settings. `url` is '' unless the
- * user set one AND mode is 'cloud-auto' — cloud is fully inert
- * (pure WASM, as before) until a server URL exists.
+ * Current cloud configuration from settings. `url` is '' in
+ * 'wasm-only' mode (the opt-out) or if no URL is stored.
  */
 export function getCloudEngineConfig() {
   try {
@@ -280,7 +279,7 @@ export async function analyzeBatchFens(fens, options = {}) {
 
   const { url, enabled } = getCloudEngineConfig();
   if (enabled && pendingIdx.length) {
-    onStatus?.('Waking Stockfish 19 Cloud (2 vCPU)…');
+    onStatus?.('Waking Stockfish 19 Cloud…');
     try {
       await streamCloudReviewBatch({
         serverUrl: url,

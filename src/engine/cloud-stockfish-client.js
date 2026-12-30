@@ -1,5 +1,5 @@
 /**
- * Cloud Stockfish 19 (native, 2 vCPU) HTTP client.
+ * Cloud Stockfish 19 (native, Render free tier) HTTP client.
  *
  * Talks to the self-hosted analysis server in `cloud-stockfish/`
  * (GET /health, POST /analyze, POST /review-batch NDJSON stream).
@@ -235,7 +235,7 @@ export async function analyzeWithCloudStockfish(fen, options = {}) {
 
 /**
  * POST /review-batch with stream:true; reads NDJSON lines as they land
- * and calls onResult(index, normalizedResult) per position. A ~35s
+ * and calls onResult(index, normalizedResult) per position. A ~100s
  * wake/first-byte budget covers a sleeping host cold-starting; after
  * that a generous idle budget guards a stalled stream. Partial lines
  * split across chunks are buffered. Throws on failure — results
@@ -259,8 +259,9 @@ export async function streamCloudReviewBatch(options = {}) {
   const movetimeMs = Math.max(50, Math.min(4000, Number(timeLimitMs) || 750));
 
   const linked = linkedSignal(signal, 0);
-  // Wake budget: abort if no response headers within ~35s.
-  let wakeTimer = setTimeout(() => linked.abort(new Error('Cloud Stockfish wake timeout')), 35000);
+  // Wake budget: Render free tier cold-starts in ~1min after idle;
+  // abort only if no response headers within 100s.
+  let wakeTimer = setTimeout(() => linked.abort(new Error('Cloud Stockfish wake timeout')), 100000);
   let delivered = 0;
 
   const deliverLine = (text) => {
