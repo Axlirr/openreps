@@ -9,7 +9,7 @@
  */
 
 import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
-import { analyzeFen } from '../engine/engine-client.js';
+import { analyzeFen, ensureStockfishReady, isStockfishReady } from '../engine/engine-client.js';
 import { analyzeOptions } from '../core/engine-presets.js';
 import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
@@ -1296,7 +1296,7 @@ export function renderAnalysis(containerEl, route) {
     }
   }
 
-  function mountPlaybackScanStage({ isHighlightReplay }) {
+  function mountPlaybackScanStage({ isHighlightReplay, animationSpeed = 'normal', kickerText = '' }) {
     destroyScanBoard();
     const mainline = getMainlineNodes();
     stageMode = 'scanning';
@@ -1306,6 +1306,7 @@ export function renderAnalysis(containerEl, route) {
       subtitle: matchHeaderSub(),
       isHighlightReplay,
       totalPlies: mainline.length,
+      kickerText,
     });
     const mount = scanStageEl.querySelector('#cv-scan-board-mount');
     if (mount) {
@@ -1317,7 +1318,7 @@ export function renderAnalysis(containerEl, route) {
         theme: s.boardTheme || 'default',
         pieceSet: s.pieceSet || 'lichess',
         animations: true,
-        animationSpeed: 'fast',
+        animationSpeed,
       });
       scanBoard.setState({ orientation, fen: baseFen, lastMove: null, checkSq: null, arrows: [], badges: {} });
     }
@@ -1585,6 +1586,7 @@ export function renderAnalysis(containerEl, route) {
   }
 
   async function runLiveQueries() {
+    if (stageMode === 'scanning' || reviewRunning) return;
     const seq = ++analysisSeq;
     const fen = currentNode.fenAfter;
 
@@ -1672,7 +1674,7 @@ export function renderAnalysis(containerEl, route) {
     const fen = currentNode.fenAfter;
     if (!lastEngineResult || lastEngineResult.fen !== fen) {
       if (meta) meta.textContent = 'Analyzing...';
-      mount.innerHTML = `<div style="font-size:12.5px;color:var(--fg-muted);padding:6px 0;">Calculating PeSTO Multi-PV lines…</div>`;
+      mount.innerHTML = `<div style="font-size:12.5px;color:var(--fg-muted);padding:6px 0;">Calculating Stockfish 19 Multi-PV lines…</div>`;
       return;
     }
     if (meta) {
@@ -1965,7 +1967,7 @@ export function renderAnalysis(containerEl, route) {
     });
   }
 
-  // --- Full Game Review Runner (with Live Match Playback Scan) ---
+  // --- Full Game Review Runner (Stockfish 19 WASM ONLY + Slow Warmup Playback) ---
   async function runFullGameReview() {
     const mainline = getMainlineNodes();
     if (!mainline.length) {
@@ -1979,8 +1981,14 @@ export function renderAnalysis(containerEl, route) {
     reviewTotal = mainline.length + 1;
     reviewData = null;
 
-    const cancelBtn = mountPlaybackScanStage({ isHighlightReplay: false });
-    cancelBtn?.addEventListener('click', () => {
+    const needsWarmup = !isStockfishReady();
+    const cancelBtn = mountPlaybackScanStage({
+      isHighlightReplay: false,
+      animationSpeed: needsWarmup ? 'slow' : 'normal',
+      kickerText: needsWarmup ? 'LOADING STOCKFISH 19 WASM' : 'STOCKFISH 19 WASM · LIVE SCAN',
+    });
+
+    const handleCancel = () => {
       if (destroyed || mySeq !== reviewSeq) return;
       reviewSeq++;
       scanSeq++;
@@ -1995,58 +2003,179 @@ export function renderAnalysis(containerEl, route) {
       if (reviewData) renderReportStage();
       syncStageUi();
       renderActiveTab();
-    });
+    };
+    cancelBtn?.addEventListener('click', handleCancel);
+
+    // Phase 1: If Stockfish 19 WASM is still loading, glide slowly through the match moves
+    // so the user watches a smooth slow-motion replay while the neural engine boots!
+    if (needsWarmup) {
+      let sfReadyDone = false;
+      let sfReadyError = null;
+      const bootPromise = ensureStockfishReady({ retry: true })
+        .then(() => { sfReadyDone = true; })
+        .catch((err) => { sfReadyError = err; sfReadyDone = true; });
+
+      let previewIdx = 0;
+      let warmupTick = 0;
+      updatePlaybackScanUi(scanStageEl, {
+        ply: 0,
+        totalPlies: mainline.length,
+        orientation,
+        kickerText: 'LOADING STOCKFISH 19 WASM',
+        moveText: 'Warming up Stockfish 19…',
+        counterText: 'Loading neural engine…',
+        progressPct: 6,
+        statusText: 'Loading Stockfish 19 WASM… previewing match in slow motion',
+      });
+
+      while (!sfReadyDone) {
+        if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+        const mvNode = mainline[previewIdx];
+        if (mvNode && scanBoard) {
+          const previewChess = new Chess(mvNode.fenAfter);
+          scanBoard.setState({
+            orientation,
+            fen: mvNode.fenAfter,
+            lastMove: mvNode.from && mvNode.to ? { from: mvNode.from, to: mvNode.to } : null,
+            checkSq: getCheckSquare(previewChess),
+            arrows: [],
+            badges: {},
+          });
+          const mn = Math.floor((mvNode.ply - 1) / 2) + 1;
+          const dot = mvNode.color === 'w' ? '.' : '...';
+          updatePlaybackScanUi(scanStageEl, {
+            ply: mvNode.ply,
+            totalPlies: mainline.length,
+            orientation,
+            kickerText: 'LOADING STOCKFISH 19 WASM',
+            moveText: `Preview · ${mn}${dot} ${mvNode.san}`,
+            counterText: 'Warming up engine…',
+            progressPct: Math.min(16, 6 + warmupTick * 2),
+            statusText: 'Loading Stockfish 19 WASM… playing match in slow motion',
+          });
+        }
+        previewIdx = (previewIdx + 1) % mainline.length;
+        warmupTick++;
+
+        // Race a relaxed ~580ms slow-motion glide beat against Stockfish finishing boot
+        await Promise.race([
+          bootPromise,
+          new Promise((r) => setTimeout(r, 580)),
+        ]);
+      }
+
+      if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+
+      if (sfReadyError) {
+        reviewRunning = false;
+        destroyScanBoard();
+        scanStageEl.innerHTML = `
+          <div class="cv-scan-shell">
+            <div class="cv-scan-card" style="text-align:center;padding:24px 18px;">
+              <div class="cv-scan-kicker" style="justify-content:center;color:#f87171;">STOCKFISH 19 WASM UNAVAILABLE</div>
+              <h2 class="cv-scan-title" style="margin-top:6px;">Couldn’t initialize Stockfish 19</h2>
+              <p style="font-size:13px;color:var(--fg-muted);margin:6px auto 14px;max-width:360px;line-height:1.5;">
+                Cavalier runs Game Reviews strictly on Stockfish 19 WASM so your accuracy matches real engine depth (no shallow fallback). Check your connection or tap Retry.
+              </p>
+              <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="an-btn primary" id="cv-sf-retry">Retry Stockfish 19</button>
+                <button type="button" class="an-btn" id="cv-sf-open-board">Open Board</button>
+              </div>
+            </div>
+          </div>
+        `;
+        scanStageEl.querySelector('#cv-sf-retry')?.addEventListener('click', () => runFullGameReview());
+        scanStageEl.querySelector('#cv-sf-open-board')?.addEventListener('click', () => openBoardAtPly(1));
+        return;
+      }
+
+      // Reset board cleanly back to starting position for the real Stockfish 19 ply-by-ply scan
+      scanBoard?.setState({ orientation, fen: baseFen, lastMove: null, checkSq: null, arrows: [], badges: {} });
+      updatePlaybackScanUi(scanStageEl, {
+        ply: 0,
+        totalPlies: mainline.length,
+        evalCp: 0,
+        evals: [0],
+        orientation,
+        kickerText: 'STOCKFISH 19 WASM · LIVE SCAN',
+        moveText: 'Stockfish 19 Ready',
+        counterText: `0 / ${mainline.length} plies`,
+        progressPct: 10,
+        statusText: 'Stockfish 19 WASM ready — evaluating every ply…',
+      });
+    }
 
     const evals = [];
     const bestMoves = [];
     const g = new Chess(baseFen);
+    const scanOpts = analyzeOptions('scan');
 
-    // Evaluate starting position + every mainline ply after (serial batch, live playback on scanBoard)
-    for (let ply = 0; ply <= mainline.length; ply++) {
-      if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
-      const fen = g.fen();
-      const mvNode = ply > 0 ? mainline[ply - 1] : null;
-      if (scanBoard) {
-        scanBoard.setState({
+    // Phase 2: Evaluate starting position + every mainline ply strictly with Stockfish 19 WASM
+    try {
+      for (let ply = 0; ply <= mainline.length; ply++) {
+        if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+        const fen = g.fen();
+        const mvNode = ply > 0 ? mainline[ply - 1] : null;
+        if (scanBoard) {
+          scanBoard.setState({
+            orientation,
+            fen,
+            lastMove: mvNode?.from && mvNode?.to ? { from: mvNode.from, to: mvNode.to } : null,
+            checkSq: getCheckSquare(g),
+            arrows: [],
+            badges: {},
+          });
+        }
+
+        const t0 = performance.now();
+        const res = await analyzeFen(fen, { ...scanOpts, latestOnly: false });
+        if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+
+        // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
+        let cp = res.evalCp || 0;
+        if (res.mateIn !== null && res.mateIn !== undefined) {
+          const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
+          cp = whiteWinning ? 1500 : -1500;
+        }
+        evals.push(cp);
+        bestMoves.push(res.lines[0] || null);
+
+        reviewProgress = ply + 1;
+        const depthTag = res.depth ? ` · Depth ${res.depth}` : '';
+        updatePlaybackScanUi(scanStageEl, {
+          ply,
+          totalPlies: mainline.length,
+          san: mvNode?.san || '',
+          color: mvNode?.color || 'w',
+          evalCp: cp,
+          evals,
           orientation,
-          fen,
-          lastMove: mvNode?.from && mvNode?.to ? { from: mvNode.from, to: mvNode.to } : null,
-          checkSq: getCheckSquare(g),
-          arrows: [],
-          badges: {},
+          kickerText: 'STOCKFISH 19 WASM · LIVE SCAN',
+          statusText: `Stockfish 19 evaluating ply ${ply} of ${mainline.length}${depthTag}`,
         });
-      }
 
-      const res = await analyzeFen(fen, { ...analyzeOptions('scan'), latestOnly: false });
+        // Subtle minimum beat on ultra-fast mate/forced plies so piece glides look rhythmic
+        const elapsed = performance.now() - t0;
+        if (elapsed < 60) {
+          await new Promise((r) => setTimeout(r, 60 - elapsed));
+        }
+
+        if (ply < mainline.length) {
+          g.move(mainline[ply].san);
+        }
+      }
+    } catch (err) {
       if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
-
-      // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
-      let cp = res.evalCp || 0;
-      if (res.mateIn !== null && res.mateIn !== undefined) {
-        const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
-        cp = whiteWinning ? 1500 : -1500;
-      }
-      evals.push(cp);
-      bestMoves.push(res.lines[0] || null);
-
-      reviewProgress = ply + 1;
-      updatePlaybackScanUi(scanStageEl, {
-        ply,
-        totalPlies: mainline.length,
-        san: mvNode?.san || '',
-        color: mvNode?.color || 'w',
-        evalCp: cp,
-        evals,
-        orientation,
-        statusText: `Scanning ply ${ply} of ${mainline.length} with in-browser engine…`,
-      });
-
-      if (ply < mainline.length) {
-        g.move(mainline[ply].san);
-      }
+      reviewRunning = false;
+      destroyScanBoard();
+      showToast(err?.message || 'Stockfish 19 scan interrupted. Tap Re-scan to retry.', 'error');
+      stageMode = 'board';
+      syncStageUi();
+      renderActiveTab();
+      return;
     }
 
-    // Classify every mainline move (with opening book detection & Win% accuracy)
+    // Classify every mainline move (with opening book detection & Lichess Win% Volatility+Harmonic accuracy)
     const counts = {
       w: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
       b: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
@@ -2096,6 +2225,7 @@ export function renderAnalysis(containerEl, route) {
       whiteAcc: computeWinPctAccuracy(reviewedMoves, 'w'),
       blackAcc: computeWinPctAccuracy(reviewedMoves, 'b'),
       counts,
+      engine: 'stockfish19',
     };
 
     Sound.complete();
@@ -2122,12 +2252,12 @@ export function renderAnalysis(containerEl, route) {
       }
       showToast(
         savedOk
-          ? 'Match Report ready — saved to My Games.'
+          ? 'Stockfish 19 Match Report ready — saved to My Games.'
           : `Match Report ready, but saving failed: ${saveError}`,
         savedOk ? 'success' : 'error'
       );
     } else {
-      showToast('Match Report ready!', 'success');
+      showToast('Stockfish 19 Match Report ready!', 'success');
     }
 
     // Brief beat on the completed final position before gliding into the Match Report
@@ -2770,11 +2900,12 @@ export function renderAnalysis(containerEl, route) {
     }
   });
 
-  // Initial render: when opening a saved game to analyze/review, run Live Playback Scan -> Match Report!
+  // Initial render: when opening a saved game to analyze/review, run Stockfish 19 Playback Scan -> Match Report!
+  // Legacy pre-Stockfish-19 (PeSTO) cached reviews automatically upgrade to real Stockfish 19 WASM.
   const initialMainline = getMainlineNodes();
   if (savedGame && activeTab === 'review' && initialMainline.length > 0) {
     syncBoardDisplay();
-    if (reviewData) {
+    if (reviewData && savedReviewMeta?.engine === 'stockfish19') {
       playHighlightSweep();
     } else {
       runFullGameReview();

@@ -836,6 +836,14 @@ export function renderPlayer(containerEl) {
     });
   }
 
+  const onSynced = () => {
+    if (!destroyed) render();
+  };
+  window.addEventListener('cavalier:games-synced', onSynced);
+
   render();
-  return () => { destroyed = true; };
+  return () => {
+    destroyed = true;
+    window.removeEventListener('cavalier:games-synced', onSynced);
+  };
 }

@@ -335,7 +335,9 @@ export function renderPlaybackScanHtml({
   subtitle,
   isHighlightReplay,
   totalPlies,
+  kickerText = '',
 }) {
+  const kicker = kickerText || (isHighlightReplay ? 'CAVALIER MATCH REPLAY' : 'STOCKFISH 19 WASM · LIVE SCAN');
   return `
     <div class="cv-scan-shell">
       <div class="cv-scan-card">
@@ -343,7 +345,7 @@ export function renderPlaybackScanHtml({
           <div class="cv-scan-head-copy">
             <div class="cv-scan-kicker">
               <span class="cv-scan-pulse-dot" aria-hidden="true"></span>
-              <span>${isHighlightReplay ? 'CAVALIER MATCH REPLAY' : 'CAVALIER ENGINE SCAN'}</span>
+              <span id="cv-scan-kicker-text">${escapeHtml(kicker)}</span>
             </div>
             <h2 class="cv-scan-title">${escapeHtml(title)}</h2>
             ${subtitle ? `<div class="cv-scan-sub">${escapeHtml(subtitle)}</div>` : ''}
@@ -376,7 +378,7 @@ export function renderPlaybackScanHtml({
             <div class="cv-scan-bar-fill" id="cv-scan-bar-fill" style="width:4%;"></div>
           </div>
           <div class="cv-scan-foot" id="cv-scan-foot">
-            ${isHighlightReplay ? 'Replaying match highlights & loading your Match Report…' : 'Walking every ply with the in-browser engine…'}
+            ${isHighlightReplay ? 'Replaying match highlights & loading your Match Report…' : 'Initializing Stockfish 19 WASM…'}
           </div>
         </div>
       </div>
@@ -385,7 +387,7 @@ export function renderPlaybackScanHtml({
 }
 
 /**
- * Update the live playback scan widgets during replay or engine sweep.
+ * Update the live playback scan widgets during warmup playback, replay, or engine sweep.
  */
 export function updatePlaybackScanUi(rootEl, {
   ply,
@@ -396,18 +398,34 @@ export function updatePlaybackScanUi(rootEl, {
   evals,
   orientation = 'w',
   statusText = '',
+  kickerText = '',
+  progressPct = null,
+  counterText = '',
+  moveText = '',
 }) {
   if (!rootEl) return;
-  const pct = totalPlies > 0 ? Math.min(100, Math.max(4, Math.round((ply / totalPlies) * 100))) : 100;
+  const pct = Number.isFinite(progressPct)
+    ? Math.min(100, Math.max(3, Math.round(progressPct)))
+    : (totalPlies > 0 ? Math.min(100, Math.max(4, Math.round((ply / totalPlies) * 100))) : 100);
+
+  if (kickerText) {
+    const kickerEl = rootEl.querySelector('#cv-scan-kicker-text');
+    if (kickerEl) kickerEl.textContent = kickerText;
+  }
+
   const bar = rootEl.querySelector('#cv-scan-bar-fill');
   if (bar) bar.style.width = `${pct}%`;
 
   const counter = rootEl.querySelector('#cv-scan-counter');
-  if (counter) counter.textContent = `${ply} / ${totalPlies} plies · ${pct}%`;
+  if (counter) {
+    counter.textContent = counterText || `${ply} / ${totalPlies} plies · ${pct}%`;
+  }
 
   const movePill = rootEl.querySelector('#cv-scan-move-pill');
   if (movePill) {
-    if (ply > 0 && san) {
+    if (moveText) {
+      movePill.textContent = moveText;
+    } else if (ply > 0 && san) {
       const mn = Math.floor((ply - 1) / 2) + 1;
       const dot = color === 'w' ? '.' : '...';
       const evalTxt = formatEval(evalCp || 0, null);
@@ -417,13 +435,15 @@ export function updatePlaybackScanUi(rootEl, {
     }
   }
 
-  const whitePct = evalToWhitePercent(evalCp || 0, null);
-  const evalFill = rootEl.querySelector('#cv-scan-eval-fill');
-  if (evalFill) {
-    evalFill.style.height = `${orientation === 'b' ? 100 - whitePct : whitePct}%`;
+  if (evalCp !== null && evalCp !== undefined) {
+    const whitePct = evalToWhitePercent(evalCp || 0, null);
+    const evalFill = rootEl.querySelector('#cv-scan-eval-fill');
+    if (evalFill) {
+      evalFill.style.height = `${orientation === 'b' ? 100 - whitePct : whitePct}%`;
+    }
+    const evalTag = rootEl.querySelector('#cv-scan-eval-tag');
+    if (evalTag) evalTag.textContent = formatEval(evalCp || 0, null);
   }
-  const evalTag = rootEl.querySelector('#cv-scan-eval-tag');
-  if (evalTag) evalTag.textContent = formatEval(evalCp || 0, null);
 
   if (statusText) {
     const foot = rootEl.querySelector('#cv-scan-foot');
@@ -481,6 +501,9 @@ export function renderMatchReportHtml({
   ];
 
   const openingTitle = [savedGame?.openingEco, savedGame?.openingName].filter(Boolean).join(' · ');
+  const engineLabel = (reviewData?.engine === 'stockfish19' || savedReviewMeta?.engine === 'stockfish19')
+    ? 'Stockfish 19'
+    : (savedReviewMeta?.preset ? `${savedReviewMeta.preset} engine` : 'Stockfish 19');
 
   return `
     <div class="cv-report-shell">
@@ -562,7 +585,7 @@ export function renderMatchReportHtml({
       <section class="cv-report-card cv-ledger-card">
         <div class="cv-card-top">
           <span class="cv-card-kicker">MOVE BREAKDOWN</span>
-          <span class="cv-card-hint">${mainlineNodes.length} plies${savedReviewMeta?.preset ? ` · ${escapeHtml(savedReviewMeta.preset)} engine` : ''}</span>
+          <span class="cv-card-hint">${mainlineNodes.length} plies · ${escapeHtml(engineLabel)}</span>
         </div>
         <div class="cv-ledger-rows">
           ${qualDefs.map((q) => {

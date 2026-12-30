@@ -1,0 +1,5 @@
+Stockfish 19.0.2 Lite Single-Threaded WASM (stockfish-19-lite-single.js & stockfish-19-lite-single.wasm)
+
+Source: https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2
+Upstream Engine: Stockfish (https://stockfishchess.org / https://github.com/official-stockfish/Stockfish)
+License: GNU General Public License v3.0 (GPL-3.0)

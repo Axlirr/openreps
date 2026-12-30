@@ -1333,6 +1333,11 @@ export function renderGames(containerEl) {
     renderList();
   });
 
+  const onSynced = () => {
+    if (!destroyed) renderList();
+  };
+  window.addEventListener('cavalier:games-synced', onSynced);
+
   renderList();
 
   return function cleanup() {
@@ -1340,5 +1345,6 @@ export function renderGames(containerEl) {
     batchCancelRequested = true;
     importController?.abort();
     clearTimeout(confirmDeleteTimer);
+    window.removeEventListener('cavalier:games-synced', onSynced);
   };
 }

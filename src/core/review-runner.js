@@ -10,7 +10,7 @@
  */
 
 import { Chess, START_FEN, parsePgnGames } from './chess.js';
-import { analyzeFen } from '../engine/engine-client.js';
+import { analyzeFen, ensureStockfishReady } from '../engine/engine-client.js';
 import { classifyMove, evalToWinPercent, moveWinAccuracy } from '../engine/chess-engine.js';
 import { analyzeOptions, ENGINE_PRESETS } from './engine-presets.js';
 import { getSettings } from './storage.js';
@@ -46,28 +46,82 @@ export function computeAccuracy(cpls) {
   return Math.max(5, Math.min(100, Math.round(acc * 10) / 10));
 }
 
+function stdDev(values) {
+  if (!values || values.length < 2) return 0;
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  let sq = 0;
+  for (const v of values) sq += (v - mean) * (v - mean);
+  return Math.sqrt(sq / values.length);
+}
+
 /**
- * Lichess expected-points (Win%) game accuracy for a side ('w' or 'b').
- * Book moves score 100%; winning-position drift (+10 -> +8) stays high (~95%+).
+ * Official Lichess expected-points (Win%) game accuracy for a side ('w' or 'b').
+ * Matches Lichess's Accuracy.scala:
+ *   GameAccuracy = (VolatilityWeightedMean + HarmonicMean) / 2
+ * - Volatility weights: sliding-window standard deviation of White Win% clamped
+ *   to [0.5, 12], weighting tactical swings higher than quiet forced moves.
+ * - Harmonic mean: penalizes game-deciding blunders realistically instead of
+ *   diluting them across 25 quiet moves.
  */
 export function computeWinPctAccuracy(reviewedMoves, color) {
   if (!Array.isArray(reviewedMoves) || !reviewedMoves.length) return null;
-  const sideMoves = reviewedMoves.filter((m) => m && m.color === color);
-  if (!sideMoves.length) return null;
-  let sum = 0;
-  for (const m of sideMoves) {
-    if (m.classification?.key === 'book') {
-      sum += 100;
-      continue;
-    }
-    const wbW = evalToWinPercent(m.beforeCp);
-    const waW = evalToWinPercent(m.afterCp);
-    const wb = color === 'w' ? wbW : 100 - wbW;
-    const wa = color === 'w' ? waW : 100 - waW;
-    sum += moveWinAccuracy(wb, wa);
+
+  // Build White Win% series across all plies for sliding-window volatility weights
+  const winSeries = [];
+  for (let i = 0; i < reviewedMoves.length; i++) {
+    const m = reviewedMoves[i];
+    if (i === 0) winSeries.push(evalToWinPercent(m?.beforeCp));
+    winSeries.push(evalToWinPercent(m?.afterCp));
   }
-  const avg = sum / sideMoves.length;
-  return Math.max(5, Math.min(100, Math.round(avg * 10) / 10));
+
+  const windowSize = Math.max(2, Math.min(8, Math.round(reviewedMoves.length / 10)));
+  const weightedPairs = [];
+  const rawAccs = [];
+
+  for (let i = 0; i < reviewedMoves.length; i++) {
+    const m = reviewedMoves[i];
+    if (!m || m.color !== color) continue;
+
+    let acc;
+    if (m.classification?.key === 'book') {
+      acc = 100;
+    } else {
+      const wbW = evalToWinPercent(m.beforeCp);
+      const waW = evalToWinPercent(m.afterCp);
+      const wb = color === 'w' ? wbW : 100 - wbW;
+      const wa = color === 'w' ? waW : 100 - waW;
+      acc = moveWinAccuracy(wb, wa);
+    }
+
+    const start = Math.max(0, i - Math.floor(windowSize / 2));
+    const end = Math.min(winSeries.length, start + windowSize);
+    const slice = winSeries.slice(start, end);
+    const volatility = Math.max(0.5, Math.min(12, stdDev(slice)));
+
+    weightedPairs.push([acc, volatility]);
+    rawAccs.push(acc);
+  }
+
+  if (!rawAccs.length) return null;
+
+  // Volatility-weighted mean
+  let wSum = 0;
+  let wTotal = 0;
+  for (const [acc, w] of weightedPairs) {
+    wSum += acc * w;
+    wTotal += w;
+  }
+  const weightedMean = wTotal > 0 ? wSum / wTotal : 50;
+
+  // Harmonic mean (floor at 1.0 to avoid divide-by-zero on 0% mate blunders)
+  let invSum = 0;
+  for (const acc of rawAccs) {
+    invSum += 1 / Math.max(1, acc);
+  }
+  const harmonicMean = invSum > 0 ? rawAccs.length / invSum : weightedMean;
+
+  const blended = (weightedMean + harmonicMean) / 2;
+  return Math.max(5, Math.min(100, Math.round(blended * 10) / 10));
 }
 
 /** The user's engineStrength setting, validated ('balanced' fallback). */
@@ -99,6 +153,7 @@ export function storedReviewFromData(reviewData, preset) {
     counts,
     reviewedAt: Date.now(),
     preset: PRESETS.has(preset) ? preset : currentEnginePreset(),
+    engine: reviewData.engine || 'stockfish19',
     evals: reviewData.evals.map((e) => Math.round(Number.isFinite(e) ? e : 0)),
     moves: reviewData.moves.map((mv) => ({
       san: mv.san || '',
@@ -218,6 +273,9 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
     ? { ...ENGINE_PRESETS[preset].scan }
     : analyzeOptions('scan');
 
+  await ensureStockfishReady({ retry: true });
+  if (shouldCancel?.()) return null;
+
   const total = mainline.length + 1;
   const evals = [];
   const bestMoves = [];
@@ -278,6 +336,7 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
     whiteAcc: computeWinPctAccuracy(reviewedMoves, 'w'),
     blackAcc: computeWinPctAccuracy(reviewedMoves, 'b'),
     counts,
+    engine: 'stockfish19',
   };
   return { reviewData, storedReview: storedReviewFromData(reviewData, effectivePreset) };
 }

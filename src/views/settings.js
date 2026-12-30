@@ -342,24 +342,14 @@ export function renderSettings(containerEl) {
 
       <section class="set-card" aria-labelledby="set-h-engine">
         <h2 id="set-h-engine">Analysis Engine</h2>
-        <p class="set-card-sub">Runs 100% locally in your browser via Web Worker — zero server limits.</p>
-        <span class="set-group-label">Engine backend</span>
-        ${segmented(
-          'engineBackend',
-          [
-            { id: 'auto', label: 'Stockfish 19 WASM (Auto)' },
-            { id: 'local', label: 'PeSTO Local (Instant)' },
-          ],
-          s.engineBackend || 'auto'
-        )}
-        <p class="set-hint"><strong>Stockfish 19 WASM</strong> loads the open-source single-threaded Stockfish engine in the background and falls back seamlessly to PeSTO offline.</p>
+        <p class="set-card-sub">Powered exclusively by self-hosted <strong>Stockfish 19.0.2 WASM</strong> in a browser Web Worker — zero server limits, zero shallow fallback.</p>
         <span class="set-group-label">Search strength</span>
         ${segmented(
           'engineStrength',
           [
-            { id: 'fast', label: 'Fast' },
-            { id: 'balanced', label: 'Balanced' },
-            { id: 'deep', label: 'Deep' },
+            { id: 'fast', label: 'Fast (D12)' },
+            { id: 'balanced', label: 'Balanced (D14)' },
+            { id: 'deep', label: 'Deep (D16)' },
           ],
           s.engineStrength || 'balanced'
         )}

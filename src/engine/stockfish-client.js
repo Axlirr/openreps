@@ -1,19 +1,26 @@
 /**
- * Open-Source Stockfish 19 Lite WASM Client (Single-Threaded)
- * Runs nmrugg/stockfish.js (GPL-3.0) from jsDelivr CDN in a Web Worker —
- * zero COOP/COEP headers required so it works natively on GitHub Pages.
- * Gracefully degrades to the built-in local PeSTO engine if offline or blocked.
+ * Same-Origin Stockfish 19.0.2 Lite Single-Threaded WASM Client (GPL-3.0)
+ *
+ * Loads vendored `vendor/stockfish/stockfish-19-lite-single.js` (+ `.wasm`)
+ * directly from the same origin — zero CORS / Blob URL issues, zero COOP/COEP
+ * headers required, works natively on GitHub Pages, iOS Safari, Android Chrome,
+ * and Desktop.
+ *
+ * Strictly serializes UCI commands and waits for `bestmove` after any `stop`
+ * before issuing the next `position fen` / `go` (preventing WASM out-of-bounds
+ * races documented in nmrugg/stockfish.js#101).
  */
 
 import { Chess } from '../core/chess.js';
 
-const SF_CDN_BASE = 'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/';
-const SF_JS_URL = `${SF_CDN_BASE}stockfish-19-lite-single.js`;
+const SF_WORKER_URL = new URL('../../vendor/stockfish/stockfish-19-lite-single.js', import.meta.url);
 
 let sfWorker = null;
 let sfState = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
 let readyPromise = null;
 let activeJob = null;
+let stopWaiter = null;
+let jobChain = Promise.resolve();
 
 function uciToSanLine(fen, uciMoves) {
   const g = new Chess(fen);
@@ -38,11 +45,33 @@ export function getStockfishStatus() {
   return sfState;
 }
 
-export function warmStockfish() {
-  if (sfState === 'ready') return Promise.resolve(true);
-  if (sfState === 'failed') return Promise.resolve(false);
+function resetWorker() {
+  if (sfWorker) {
+    try { sfWorker.terminate(); } catch { /* ignore */ }
+    sfWorker = null;
+  }
+  if (activeJob) {
+    clearTimeout(activeJob.stopTimer);
+    clearTimeout(activeJob.hardTimer);
+    activeJob = null;
+  }
+  if (stopWaiter) {
+    clearTimeout(stopWaiter.timer);
+    stopWaiter.resolve();
+    stopWaiter = null;
+  }
+  readyPromise = null;
+}
+
+export function warmStockfish({ retry = false } = {}) {
+  if (sfState === 'ready' && sfWorker) return Promise.resolve(true);
+  if (sfState === 'failed' && !retry) return Promise.resolve(false);
+  if (sfState === 'failed' && retry) {
+    resetWorker();
+    sfState = 'idle';
+  }
   if (readyPromise) return readyPromise;
-  if (typeof Worker === 'undefined' || typeof Blob === 'undefined') {
+  if (typeof Worker === 'undefined') {
     sfState = 'failed';
     return Promise.resolve(false);
   }
@@ -55,51 +84,47 @@ export function warmStockfish() {
       settled = true;
       clearTimeout(bootTimer);
       sfState = ok ? 'ready' : 'failed';
-      if (!ok && sfWorker) {
-        try { sfWorker.terminate(); } catch { /* ignore */ }
-        sfWorker = null;
+      if (!ok) {
+        resetWorker();
       }
       resolve(ok);
     };
 
-    const bootTimer = setTimeout(() => finish(false), 4500);
+    // Generous 20s boot budget so 1.8MB WASM always finishes loading on mobile 4G/5G
+    const bootTimer = setTimeout(() => finish(false), 20000);
 
     try {
-      // Wrapper script sets Module.locateFile so WASM resolves cleanly from jsDelivr
-      const bootstrap = `
-        self.Module = {
-          locateFile: function(path) {
-            return path.endsWith('.wasm') ? ${JSON.stringify(SF_CDN_BASE)} + path : path;
-          }
-        };
-        try {
-          importScripts(${JSON.stringify(SF_JS_URL)});
-        } catch (err) {
-          self.postMessage('__SF_BOOT_ERROR__:' + String(err));
-        }
-      `;
-      const blob = new Blob([bootstrap], { type: 'application/javascript' });
-      const blobUrl = URL.createObjectURL(blob);
-      sfWorker = new Worker(blobUrl);
-      URL.revokeObjectURL(blobUrl);
+      sfWorker = new Worker(SF_WORKER_URL);
 
       sfWorker.onerror = () => finish(false);
       sfWorker.onmessage = (e) => {
-        const line = String(e.data || '').trim();
-        if (!line) return;
-        if (line.startsWith('__SF_BOOT_ERROR__')) {
-          finish(false);
-          return;
+        const raw = typeof e.data === 'string' ? e.data : String(e.data || '');
+        const lines = raw.split(/\r?\n/);
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          if (line === 'uciok') {
+            try {
+              sfWorker?.postMessage('setoption name Hash value 32');
+              sfWorker?.postMessage('isready');
+            } catch {
+              finish(false);
+            }
+            continue;
+          }
+          if (line === 'readyok' && sfState === 'loading') {
+            finish(true);
+            continue;
+          }
+          if (stopWaiter && line.startsWith('bestmove ')) {
+            const w = stopWaiter;
+            stopWaiter = null;
+            clearTimeout(w.timer);
+            w.resolve();
+            continue;
+          }
+          if (activeJob) handleUciLine(line);
         }
-        if (line === 'uciok') {
-          sfWorker.postMessage('isready');
-          return;
-        }
-        if (line === 'readyok' && sfState === 'loading') {
-          finish(true);
-          return;
-        }
-        if (activeJob) handleUciLine(line);
       };
 
       sfWorker.postMessage('uci');
@@ -109,6 +134,14 @@ export function warmStockfish() {
   });
 
   return readyPromise;
+}
+
+export async function ensureStockfishReady({ retry = true } = {}) {
+  const ok = await warmStockfish({ retry });
+  if (!ok || !isStockfishReady()) {
+    throw new Error('Stockfish 19 WASM could not be initialized. Check your connection and try again.');
+  }
+  return true;
 }
 
 function handleUciLine(line) {
@@ -152,7 +185,7 @@ function handleUciLine(line) {
     const bestUci = line.split(/\s+/)[1] || '';
     const doneJob = activeJob;
     activeJob = null;
-    clearTimeout(doneJob.timer);
+    clearTimeout(doneJob.stopTimer);
     clearTimeout(doneJob.hardTimer);
 
     const sorted = [...doneJob.pvs.values()].sort((a, b) => a.idx - b.idx);
@@ -171,7 +204,8 @@ function handleUciLine(line) {
 
     const top = lines[0] || { san: '', uci: bestUci, evalCp: 0, mateIn: null, pv: [], pvSan: [], pvUci: [] };
     doneJob.resolve({
-      depth: doneJob.depth || 10,
+      fen: doneJob.fen,
+      depth: doneJob.depth || 12,
       nodes: doneJob.nodes || 0,
       evalCp: top.evalCp,
       mateIn: top.mateIn,
@@ -183,14 +217,43 @@ function handleUciLine(line) {
   }
 }
 
-export function analyzeWithStockfish(fen, options = {}) {
-  if (!isStockfishReady()) return Promise.reject(new Error('Stockfish not ready'));
+function stopActiveSearchCleanly() {
+  if (!activeJob) return Promise.resolve();
+  const prev = activeJob;
+  activeJob = null;
+  clearTimeout(prev.stopTimer);
+  clearTimeout(prev.hardTimer);
+  prev.reject(new DOMException('Superseded analysis request', 'AbortError'));
 
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (stopWaiter?.timer === timer) {
+        stopWaiter = null;
+        resolve();
+      }
+    }, 600);
+    stopWaiter = { resolve, timer };
+    try {
+      sfWorker?.postMessage('stop');
+    } catch {
+      clearTimeout(timer);
+      stopWaiter = null;
+      resolve();
+    }
+  });
+}
+
+/**
+ * Evaluate a single FEN using Stockfish 19.0.2 WASM.
+ * Always waits for any previous search to emit `bestmove` before starting.
+ */
+export function analyzeWithStockfish(fen, options = {}) {
   const g = new Chess(fen);
   if (g.isGameOver()) {
     const isMate = g.isCheckmate();
     const evalCp = isMate ? (g.turn === 'w' ? -30000 : 30000) : 0;
     return Promise.resolve({
+      fen,
       depth: 0,
       nodes: 0,
       evalCp,
@@ -202,60 +265,78 @@ export function analyzeWithStockfish(fen, options = {}) {
     });
   }
 
-  const multiPv = Math.max(1, Math.min(5, Number(options.multiPv) || 3));
-  const timeLimitMs = Math.max(90, Math.min(2400, Number(options.timeLimitMs) || 650));
+  const multiPv = Math.max(1, Math.min(5, Number(options.multiPv) || 1));
+  const sfDepth = Number(options.sfDepth) || 0;
+  const timeLimitMs = Math.max(120, Math.min(3500, Number(options.timeLimitMs) || 750));
+  const interruptActive = options.interruptActive === true;
 
-  return new Promise((resolve, reject) => {
+  const execute = async () => {
+    await ensureStockfishReady({ retry: true });
+
     if (activeJob) {
-      try { sfWorker.postMessage('stop'); } catch { /* ignore */ }
-      clearTimeout(activeJob.timer);
-      clearTimeout(activeJob.hardTimer);
-      activeJob.reject(new DOMException('Superseded analysis request', 'AbortError'));
-      activeJob = null;
+      await stopActiveSearchCleanly();
+    }
+    if (!isStockfishReady()) {
+      throw new Error('Stockfish 19 WASM worker unavailable');
     }
 
-    const timer = setTimeout(() => {
-      if (activeJob?.timer === timer) {
-        try { sfWorker.postMessage('stop'); } catch { /* ignore */ }
-      }
-    }, timeLimitMs + 140);
-
-    // Hard watchdog: if Stockfish WASM stalls or drops bestmove, cleanly fall back to PeSTO
-    const hardTimer = setTimeout(() => {
-      if (activeJob?.hardTimer === hardTimer) {
-        const wedged = activeJob;
-        activeJob = null;
-        clearTimeout(wedged.timer);
-        sfState = 'failed';
-        if (sfWorker) {
-          try { sfWorker.terminate(); } catch { /* ignore */ }
-          sfWorker = null;
+    return new Promise((resolve, reject) => {
+      const stopTimer = setTimeout(() => {
+        if (activeJob?.stopTimer === stopTimer) {
+          try { sfWorker?.postMessage('stop'); } catch { /* ignore */ }
         }
-        wedged.reject(new Error('Stockfish search timeout'));
+      }, timeLimitMs + 100);
+
+      // Hard watchdog: if WASM ever freezes, terminate cleanly so next call can reboot
+      const hardTimer = setTimeout(() => {
+        if (activeJob?.hardTimer === hardTimer) {
+          const wedged = activeJob;
+          activeJob = null;
+          clearTimeout(wedged.stopTimer);
+          sfState = 'failed';
+          resetWorker();
+          wedged.reject(new Error('Stockfish 19 search timed out'));
+        }
+      }, timeLimitMs + 3500);
+
+      activeJob = {
+        fen,
+        turn: g.turn,
+        depth: 0,
+        nodes: 0,
+        pvs: new Map(),
+        resolve,
+        reject,
+        stopTimer,
+        hardTimer,
+      };
+
+      try {
+        sfWorker.postMessage(`setoption name MultiPV value ${multiPv}`);
+        sfWorker.postMessage(`position fen ${fen}`);
+        // Use clean `go depth N` with stopTimer capping max wall time so Stockfish 19 hits consistent depth
+        if (sfDepth > 0) {
+          sfWorker.postMessage(`go depth ${sfDepth}`);
+        } else {
+          sfWorker.postMessage(`go movetime ${timeLimitMs}`);
+        }
+      } catch (err) {
+        clearTimeout(stopTimer);
+        clearTimeout(hardTimer);
+        activeJob = null;
+        reject(err);
       }
-    }, timeLimitMs + 1100);
+    });
+  };
 
-    activeJob = {
-      fen,
-      turn: g.turn,
-      depth: 0,
-      nodes: 0,
-      pvs: new Map(),
-      resolve,
-      reject,
-      timer,
-      hardTimer,
-    };
+  if (interruptActive && activeJob) {
+    // Live scrub mode: interrupt active search cleanly, wait for its bestmove, then run
+    const next = jobChain.then(execute, execute);
+    jobChain = next.catch(() => {});
+    return next;
+  }
 
-    try {
-      sfWorker.postMessage(`setoption name MultiPV value ${multiPv}`);
-      sfWorker.postMessage(`position fen ${fen}`);
-      sfWorker.postMessage(`go movetime ${timeLimitMs}`);
-    } catch (err) {
-      clearTimeout(timer);
-      clearTimeout(hardTimer);
-      activeJob = null;
-      reject(err);
-    }
-  });
+  const next = jobChain.then(execute, execute);
+  jobChain = next.catch(() => {});
+  return next;
 }

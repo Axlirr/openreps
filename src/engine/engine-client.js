@@ -1,14 +1,19 @@
 /**
- * Hybrid Engine Client:
- * Uses open-source Stockfish 19 Lite WASM (when backend === 'auto' and ready)
- * with zero-latency automatic fallback to the local PeSTO Web Worker.
- * Fast scrub jobs drop superseded queued requests (`latestOnly: true`);
- * batch jobs like Full Game Review run serially (`latestOnly: false`).
+ * Stockfish 19.0.2 WASM Engine Client
+ *
+ * All Game Reviews, Batch Scans, and Live Analysis run on same-origin
+ * Stockfish 19.0.2 WASM (zero PeSTO fallback for reviews!).
+ * Local worker is retained solely for Elo-calibrated Bot move selection
+ * (`chooseBotMove`).
  */
 
 import { Engine } from './chess-engine.js';
-import { warmStockfish, isStockfishReady, analyzeWithStockfish } from './stockfish-client.js';
-import { getSettings } from '../core/storage.js';
+import {
+  warmStockfish,
+  ensureStockfishReady,
+  isStockfishReady,
+  analyzeWithStockfish,
+} from './stockfish-client.js';
 
 let worker = null;
 let fallbackEngine = null;
@@ -57,57 +62,34 @@ function callLocalWorker(type, payload) {
   });
 }
 
-function shouldUseStockfish() {
-  try {
-    const backend = getSettings().engineBackend || 'auto';
-    if (backend === 'local') return false;
-  } catch { /* ignore */ }
-  // Kick off background warmup on first analysis call so subsequent positions use Stockfish 19
-  warmStockfish();
-  return isStockfishReady();
-}
+export { warmStockfish, ensureStockfishReady, isStockfishReady };
 
 export function getActiveEngineLabel() {
-  try {
-    if (getSettings().engineBackend === 'local') return 'PeSTO Local';
-  } catch { /* ignore */ }
-  return isStockfishReady() ? 'Stockfish 19 WASM' : 'PeSTO Local';
+  return 'Stockfish 19 WASM';
 }
 
 let liveAnalyzeSeq = 0;
 let liveAnalyzeBusy = false;
 let queuedLiveAnalyze = null;
 
-function runSingleAnalysis(fen, engineOpts) {
-  if (shouldUseStockfish()) {
-    return analyzeWithStockfish(fen, engineOpts).catch((err) => {
-      if (err?.name === 'AbortError') throw err;
-      return callLocalWorker('analyze', { fen, options: engineOpts });
-    });
-  }
-  return callLocalWorker('analyze', { fen, options: engineOpts });
-}
-
-let batchTail = Promise.resolve();
-
+/**
+ * Analyze a FEN strictly with Stockfish 19.0.2 WASM.
+ * - `latestOnly: false`: serial batch mode (used by Full Game Review & Batch Review),
+ *   strictly Stockfish 19 WASM with ZERO PeSTO fallback.
+ * - `latestOnly: true`: interactive live board scrub mode (supersedes queued stale scrubs).
+ */
 export function analyzeFen(fen, options = {}) {
   const { latestOnly = true, ...engineOpts } = options || {};
+
   if (!latestOnly) {
-    // Batch game review uses Stockfish 19 WASM when ready (serialized), else local PeSTO worker
-    if (shouldUseStockfish()) {
-      const batchOpts = {
-        ...engineOpts,
-        multiPv: Math.min(2, Number(engineOpts.multiPv) || 1),
-        timeLimitMs: Math.max(110, Math.min(260, Number(engineOpts.timeLimitMs) || 160)),
-      };
-      const run = () => analyzeWithStockfish(fen, batchOpts).catch(() =>
-        callLocalWorker('analyze', { fen, options: engineOpts }),
-      );
-      const next = batchTail.then(run, run);
-      batchTail = next.catch(() => {});
-      return next;
-    }
-    return callLocalWorker('analyze', { fen, options: engineOpts });
+    const batchOpts = {
+      ...engineOpts,
+      multiPv: Math.max(1, Math.min(2, Number(engineOpts.multiPv) || 1)),
+      sfDepth: Number(engineOpts.sfDepth) || 14,
+      timeLimitMs: Math.max(300, Math.min(2200, Number(engineOpts.timeLimitMs) || 850)),
+      interruptActive: false,
+    };
+    return analyzeWithStockfish(fen, batchOpts);
   }
 
   const token = ++liveAnalyzeSeq;
@@ -118,7 +100,13 @@ export function analyzeFen(fen, options = {}) {
         return;
       }
       liveAnalyzeBusy = true;
-      runSingleAnalysis(fen, engineOpts)
+      analyzeWithStockfish(fen, {
+        ...engineOpts,
+        multiPv: Math.max(1, Math.min(3, Number(engineOpts.multiPv) || 3)),
+        sfDepth: Number(engineOpts.sfDepth) || 15,
+        timeLimitMs: Math.max(250, Math.min(1800, Number(engineOpts.timeLimitMs) || 750)),
+        interruptActive: true,
+      })
         .then(resolve, reject)
         .finally(() => {
           liveAnalyzeBusy = false;

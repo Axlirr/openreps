@@ -5,6 +5,8 @@
 
 import { parseRoute, onRouteChange, navigate } from './core/router.js';
 import { subscribe, getState, getSettings } from './core/storage.js';
+import { autoSyncSavedAccounts } from './core/auto-sync.js';
+import { warmStockfish } from './engine/engine-client.js';
 import { Sound } from './core/sound.js';
 import { renderNavbar } from './components/navbar.js';
 import { renderSidebar, renderMobileTabBar } from './components/sidebar.js';
@@ -204,3 +206,9 @@ if (!window.location.hash) {
   window.history.replaceState(null, '', '#/');
 }
 dispatchRoute(parseRoute());
+
+// Automatically resync latest games on every page refresh and pre-warm Stockfish 19 WASM
+setTimeout(() => {
+  autoSyncSavedAccounts({ limit: 40 });
+  warmStockfish();
+}, 180);
