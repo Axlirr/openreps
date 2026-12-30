@@ -201,13 +201,7 @@ function ensureStyles() {
     }
     .an-mobile-nav .an-mnav-btn:active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
     @media (max-width: 900px) {
-      .an-page { padding: 12px 10px 64px; }
-      .an-board-stage { gap: 6px; }
-      .an-eval-wrap { width: 24px; min-width: 24px; }
-      .an-eval-label { font-size: 8.5px; padding: 2px 0; }
       .an-mobile-nav { display: grid; }
-      .an-board-controls { justify-content: center; }
-      .an-board-controls span { display: none; }
       .an-board-controls #an-nav-start,
       .an-board-controls #an-nav-prev,
       .an-board-controls #an-nav-next,

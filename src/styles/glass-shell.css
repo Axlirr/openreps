@@ -1312,18 +1312,12 @@ body.sidebar-open .or-sidebar-mount {
   color: #ffffff !important;
 }
 
-/* Ensure chessboard frame holds the single crisp border & radius — never double-border inner grid */
-.chessboard-frame {
+/* Ensure chessboard always sits cleanly in a crisp rounded frame */
+.chessboard {
   border-radius: 12px !important;
   overflow: hidden;
   border: 1px solid var(--glass-hairline-strong) !important;
   box-shadow: var(--shadow-board) !important;
-}
-.chessboard {
-  border-radius: 0 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  overflow: hidden;
 }
 
 /* Clean scrollbars */
@@ -1368,28 +1362,26 @@ body.sidebar-open .or-sidebar-mount {
   box-shadow: var(--shadow-md);
 }
 
-/* Open-source Lichess CDN piece <img> exact 100% centered parity with inline <svg> */
+/* Open-source Lichess CDN piece <img> parity with inline <svg> */
 .cb-square img.chess-piece-svg,
-.cb-promo-option img.chess-piece-svg,
+.cb-promo-choice img.chess-piece-svg,
 .cb-drag-ghost img.chess-piece-svg {
-  width: 100%;
-  height: 100%;
+  width: 86%;
+  height: 86%;
   display: block;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
-  -webkit-user-drag: none;
 }
 .mini-board .mini-sq img.chess-piece-svg,
 .mini-board .mini-sq img.mini-piece-icon {
-  width: 90%;
-  height: 90%;
-  margin: auto;
+  width: 88%;
+  height: 88%;
   display: block;
   object-fit: contain;
 }
 
-/* Prevent iOS Safari accidental double-tap zoom on buttons/controls (NOT chessboard, which needs touch-action: none!) */
+/* Prevent iOS Safari accidental double-tap zoom on buttons/controls and input auto-zoom */
 html,
 body,
 button,
@@ -1399,15 +1391,11 @@ select,
 textarea,
 label,
 [role="button"],
-[role="switch"] {
+[role="switch"],
+.cb-square,
+.chessboard {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-}
-.chessboard,
-.cb-square {
-  touch-action: none !important;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
 }
 
 @media (max-width: 900px) {
@@ -1418,20 +1406,20 @@ label,
   }
 }
 
-/* Sleek minimalist corner move-quality badge (RuruChess / Chessground proportioned) */
+/* Sleek minimalist corner move-quality badge (replaces bulky star overlay) */
 .cb-badge {
-  top: 3% !important;
-  right: 3% !important;
+  top: 2px !important;
+  right: 2px !important;
   min-width: 18px !important;
   height: 18px !important;
   padding: 0 4px !important;
-  border-radius: 6px !important;
+  border-radius: 999px !important;
   font-family: var(--font-sans) !important;
   font-size: 0.62rem !important;
   font-weight: 800 !important;
   line-height: 1 !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38) !important;
 }
 
 /* Custom SVG brand logo alignment */

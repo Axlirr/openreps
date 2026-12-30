@@ -15,7 +15,6 @@
  */
 
 const LICHESS_CDN_SETS = new Set([
-  'cburnett',
   'merida',
   'maestro',
   'alpha',
@@ -26,15 +25,13 @@ const LICHESS_CDN_SETS = new Set([
   'spatial',
   'california',
   'fresca',
-  'staunty',
 ]);
 
 const LICHESS_PIECE_CDN = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece';
 
 export const PIECE_SETS = [
-  { id: 'lichess', label: 'CBurnett' },
+  { id: 'lichess', label: 'Classic' },
   { id: 'merida', label: 'Merida' },
-  { id: 'staunty', label: 'Staunty' },
   { id: 'maestro', label: 'Maestro' },
   { id: 'alpha', label: 'Alpha' },
   { id: 'kosal', label: 'Kosal' },
@@ -48,6 +45,7 @@ export const PIECE_SETS = [
   { id: 'bauhaus', label: 'Bauhaus' },
   { id: 'origami', label: 'Origami' },
   { id: 'pixel', label: 'Pixel' },
+  { id: 'staunty', label: 'Walnut' },
   { id: 'ivory', label: 'Ivory' },
   { id: 'slate', label: 'Slate' },
 ];
@@ -70,6 +68,10 @@ const SETS = {
 };
 
 const PALETTES = {
+  staunty: {
+    wFill: '#fef9ef', wStroke: '#2c1f16', wWidth: '1.9',
+    bFill: '#3b2b20', bStroke: '#140e0a', bAccent: '#d6bfa9', bAccent2: '#e7d5c3',
+  },
   ivory: {
     wFill: '#f5f0e1', wStroke: '#3f3b36', wWidth: '1.35',
     bFill: '#1e293b', bStroke: '#020617', bAccent: '#94a3b8', bAccent2: '#cbd5e1',
@@ -111,27 +113,27 @@ function styleVariant(baseKey, setName) {
 }
 
 function lichessCdnImgMarkup(color, type, setName, cls) {
-  const cdnSet = setName === 'lichess' ? 'cburnett' : setName;
   const code = `${color}${String(type || '').toUpperCase()}`;
-  const url = `${LICHESS_PIECE_CDN}/${cdnSet}/${code}.svg`;
+  const url = `${LICHESS_PIECE_CDN}/${setName}/${code}.svg`;
   const fallbackInner = SETS.lichess[`${color}${type}`] || '';
   const fallbackUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">${fallbackInner}</svg>`)}`;
-  return `<img src="${url}" alt="" class="${cls}" draggable="false" decoding="async" style="width:100%;height:100%;display:block;object-fit:contain;pointer-events:none;user-select:none;" onerror="this.onerror=null;this.src='${fallbackUri}'" />`;
+  return `<img src="${url}" alt="" class="${cls}" draggable="false" decoding="async" style="object-fit:contain;pointer-events:none;user-select:none;" onerror="this.onerror=null;this.src='${fallbackUri}'" />`;
 }
 
 export function getPieceSvgMarkup(color, type, setName = 'lichess') {
-  if (setName === 'lichess' || LICHESS_CDN_SETS.has(setName)) {
+  if (LICHESS_CDN_SETS.has(setName)) {
     return lichessCdnImgMarkup(color, type, setName, 'chess-piece-svg');
   }
   const key = `${color}${type}`;
   let inner;
   if (STYLE_BUILDERS[setName]) inner = STYLE_BUILDERS[setName](color, type);
+  else if (setName === 'lichess') inner = SETS.lichess[key];
   else inner = styleVariant(key, setName);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="chess-piece-svg" draggable="false">${inner || ''}</svg>`;
 }
 
 export function getMiniPieceIcon(color, type, setName = 'lichess') {
-  if (setName === 'lichess' || LICHESS_CDN_SETS.has(setName)) {
+  if (LICHESS_CDN_SETS.has(setName)) {
     return lichessCdnImgMarkup(color, type, setName, 'mini-piece-icon');
   }
   const key = `${color}${type}`;

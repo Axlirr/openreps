@@ -141,11 +141,9 @@ export function renderMiniBoardHtml(fen, orientation = 'w', theme = 'default', p
 }
 
 /**
- * Build SVG markup for a mathematically symmetrical chess arrow
- * modeled on RuruChess & Lichess Chessground (supports straight, diagonal & knight L-bends).
- * Opacity is applied once on the outer <g> so shaft + arrowhead composite seamlessly with zero seam.
+ * Build SVG markup for a sharp vector chess arrow (supports straight & knight L-shape).
  */
-function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.84) {
+function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
   const p1 = sqToDisplayRC(fromSq, orientation);
   const p2 = sqToDisplayRC(toSq, orientation);
   if (!p1 || !p2 || (p1.row === p2.row && p1.col === p2.col)) return '';
@@ -160,20 +158,20 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.84) {
   const dr = Math.abs(p2.row - p1.row);
   const isKnight = (dc === 1 && dr === 2) || (dc === 2 && dr === 1);
 
-  const shaftWidth = 13.5;
-  const headLen = 30;
-  const headHalfW = 19;
+  const shaftHalfW = 5.4;
+  const headHalfW = 14.5;
+  const headLen = 24;
 
   if (isKnight) {
-    // Crisp L-shaped knight arrow with symmetrical elbow & centered tip
+    // Sleek L-shaped knight arrow with soft rounded elbow and single-opacity group
     const elbowX = dc === 2 ? x2 : x1;
     const elbowY = dc === 2 ? y1 : y2;
 
     const d1x = elbowX - x1;
     const d1y = elbowY - y1;
     const l1 = Math.hypot(d1x, d1y) || 1;
-    const sx = x1 + (d1x / l1) * 18;
-    const sy = y1 + (d1y / l1) * 18;
+    const sx = x1 + (d1x / l1) * 26;
+    const sy = y1 + (d1y / l1) * 26;
 
     const d2x = x2 - elbowX;
     const d2y = y2 - elbowY;
@@ -183,13 +181,10 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.84) {
     const px = -uy;
     const py = ux;
 
-    const tipX = x2 - ux * 6;
-    const tipY = y2 - uy * 6;
+    const tipX = x2 - ux * 16;
+    const tipY = y2 - uy * 16;
     const baseX = tipX - ux * headLen;
     const baseY = tipY - uy * headLen;
-    // End line cleanly slightly inside arrowhead base so round cap never protrudes
-    const lineEndX = baseX + ux * 4;
-    const lineEndY = baseY + uy * 4;
 
     const leftX = baseX + px * headHalfW;
     const leftY = baseY + py * headHalfW;
@@ -197,15 +192,15 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.84) {
     const rightY = baseY - py * headHalfW;
 
     return `
-      <g opacity="${opacity}">
-        <path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${elbowX.toFixed(1)} ${elbowY.toFixed(1)} L ${lineEndX.toFixed(1)} ${lineEndY.toFixed(1)}"
-              fill="none" stroke="${fill}" stroke-width="${shaftWidth}" stroke-linecap="round" stroke-linejoin="round" />
-        <polygon points="${tipX.toFixed(1)},${tipY.toFixed(1)} ${leftX.toFixed(1)},${leftY.toFixed(1)} ${rightX.toFixed(1)},${rightY.toFixed(1)}" fill="${fill}" />
+      <g opacity="${opacity}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28))">
+        <path d="M ${sx} ${sy} L ${elbowX} ${elbowY} L ${baseX} ${baseY}"
+              fill="none" stroke="${fill}" stroke-width="${shaftHalfW * 2}" stroke-linecap="round" stroke-linejoin="round" />
+        <polygon points="${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}" fill="${fill}" />
       </g>
     `;
   }
 
-  // Straight & diagonal arrows: exact RuruChess / Chessground symmetry
+  // Straight / diagonal arrow: single unified closed <path> so there is ZERO overlap seam
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy) || 1;
@@ -214,31 +209,46 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.84) {
   const px = -uy;
   const py = ux;
 
-  const startOffset = Math.min(20, len * 0.2);
-  const tipOffset = Math.min(6, len * 0.06);
+  const startOffset = Math.min(28, len * 0.27);
+  const tipOffset = Math.min(18, len * 0.18);
   const sx = x1 + ux * startOffset;
   const sy = y1 + uy * startOffset;
   const tipX = x2 - ux * tipOffset;
   const tipY = y2 - uy * tipOffset;
   const effLen = Math.hypot(tipX - sx, tipY - sy) || 1;
-  const effHeadLen = Math.min(headLen, effLen * 0.56);
-  const effHeadHalfW = headHalfW * (effHeadLen / headLen);
+  const effHeadLen = Math.min(headLen, effLen * 0.52);
   const baseX = tipX - ux * effHeadLen;
   const baseY = tipY - uy * effHeadLen;
-  const lineEndX = baseX + ux * 3.5;
-  const lineEndY = baseY + uy * 3.5;
 
-  const leftX = baseX + px * effHeadHalfW;
-  const leftY = baseY + py * effHeadHalfW;
-  const rightX = baseX - px * effHeadHalfW;
-  const rightY = baseY - py * effHeadHalfW;
+  const sL_x = sx + px * shaftHalfW;
+  const sL_y = sy + py * shaftHalfW;
+  const sR_x = sx - px * shaftHalfW;
+  const sR_y = sy - py * shaftHalfW;
+
+  const bSL_x = baseX + px * shaftHalfW;
+  const bSL_y = baseY + py * shaftHalfW;
+  const bSR_x = baseX - px * shaftHalfW;
+  const bSR_y = baseY - py * shaftHalfW;
+
+  const hL_x = baseX + px * headHalfW;
+  const hL_y = baseY + py * headHalfW;
+  const hR_x = baseX - px * headHalfW;
+  const hR_y = baseY - py * headHalfW;
+
+  const d = [
+    `M ${sL_x.toFixed(1)} ${sL_y.toFixed(1)}`,
+    `L ${bSL_x.toFixed(1)} ${bSL_y.toFixed(1)}`,
+    `L ${hL_x.toFixed(1)} ${hL_y.toFixed(1)}`,
+    `L ${tipX.toFixed(1)} ${tipY.toFixed(1)}`,
+    `L ${hR_x.toFixed(1)} ${hR_y.toFixed(1)}`,
+    `L ${bSR_x.toFixed(1)} ${bSR_y.toFixed(1)}`,
+    `L ${sR_x.toFixed(1)} ${sR_y.toFixed(1)}`,
+    `A ${shaftHalfW} ${shaftHalfW} 0 0 1 ${sL_x.toFixed(1)} ${sL_y.toFixed(1)}`,
+    'Z',
+  ].join(' ');
 
   return `
-    <g opacity="${opacity}">
-      <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${lineEndX.toFixed(1)}" y2="${lineEndY.toFixed(1)}"
-            stroke="${fill}" stroke-width="${shaftWidth}" stroke-linecap="round" />
-      <polygon points="${tipX.toFixed(1)},${tipY.toFixed(1)} ${leftX.toFixed(1)},${leftY.toFixed(1)} ${rightX.toFixed(1)},${rightY.toFixed(1)}" fill="${fill}" />
-    </g>
+    <path d="${d}" fill="${fill}" opacity="${opacity}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28))" />
   `;
 }
 
