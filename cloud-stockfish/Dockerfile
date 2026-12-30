@@ -15,6 +15,6 @@ RUN curl -fsSL -o /tmp/stockfish.tar.gz \
 WORKDIR /app
 COPY server.mjs ./
 
-ENV PORT=7860
+# PORT comes from the host (Render injects it); server defaults to 7860 locally.
 EXPOSE 7860
 CMD ["node", "server.mjs"]

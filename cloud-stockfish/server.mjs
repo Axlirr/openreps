@@ -3,11 +3,20 @@
 import http from "node:http";
 import { spawn } from "node:child_process";
 
-const PORT = Number(process.env.PORT || 7860);
+const envInt = (name, def, lo, hi) => {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return def;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return def;
+  return Math.min(hi, Math.max(lo, Math.trunc(n)));
+};
+// Render injects PORT; do not set it manually there. Default suits local/HF use.
+const PORT = envInt("PORT", 7860, 1, 65535);
+const HOST = process.env.HOST || "0.0.0.0";
 const ENGINE_PATH = process.env.STOCKFISH_PATH || "/usr/local/bin/stockfish";
 const ENGINE_NAME = "stockfish19-cloud";
-const THREADS = 2;
-const HASH_MB = 256;
+const THREADS = envInt("STOCKFISH_THREADS", 2, 1, 16);
+const HASH_MB = envInt("STOCKFISH_HASH_MB", 256, 16, 2048);
 const MAX_BODY = 1024 * 1024;
 const MAX_QUEUE = 32;
 
@@ -292,7 +301,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) {
       ensureEngine().catch(() => {});
-      return json(res, 200, { ok: true, engine: ENGINE_NAME, version: "19", threads: THREADS, hashMb: HASH_MB });
+      return json(res, 200, { ok: true, engine: ENGINE_NAME, version: "19", threads: THREADS, hashMb: HASH_MB, host: HOST, port: PORT });
     }
     if (req.method === "POST" && url.pathname === "/analyze") {
       const body = await readJson(req);
@@ -355,7 +364,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`cavalier-stockfish listening on ${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`cavalier-stockfish listening on ${HOST}:${PORT} threads=${THREADS} hashMb=${HASH_MB}`);
   ensureEngine().then(() => console.log("engine ready")).catch((e) => console.error("engine init failed", e.message));
 });
