@@ -9,7 +9,14 @@
  */
 
 import { Chess, START_FEN, idxToSq, parsePgnGames } from '../core/chess.js';
-import { analyzeFen, ensureStockfishReady, isStockfishReady } from '../engine/engine-client.js';
+import {
+  analyzeFen,
+  analyzeBatchFens,
+  ensureStockfishReady,
+  isStockfishReady,
+  getCloudEngineConfig,
+  checkCloudHealth,
+} from '../engine/engine-client.js';
 import { analyzeOptions } from '../core/engine-presets.js';
 import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
@@ -1296,7 +1303,7 @@ export function renderAnalysis(containerEl, route) {
     }
   }
 
-  function mountPlaybackScanStage({ isHighlightReplay, animationSpeed = 'normal', kickerText = '' }) {
+  function mountPlaybackScanStage({ isHighlightReplay, animationSpeed = 'normal', kickerText = '', footText = '' }) {
     destroyScanBoard();
     const mainline = getMainlineNodes();
     stageMode = 'scanning';
@@ -1307,6 +1314,7 @@ export function renderAnalysis(containerEl, route) {
       isHighlightReplay,
       totalPlies: mainline.length,
       kickerText,
+      footText,
     });
     const mount = scanStageEl.querySelector('#cv-scan-board-mount');
     if (mount) {
@@ -1967,7 +1975,7 @@ export function renderAnalysis(containerEl, route) {
     });
   }
 
-  // --- Full Game Review Runner (Stockfish 19 WASM ONLY + Slow Warmup Playback) ---
+  // --- Full Game Review Runner (Cloud Stockfish 19 stream, WASM fallback + Slow Warmup Playback) ---
   async function runFullGameReview() {
     const mainline = getMainlineNodes();
     if (!mainline.length) {
@@ -1981,15 +1989,21 @@ export function renderAnalysis(containerEl, route) {
     reviewTotal = mainline.length + 1;
     reviewData = null;
 
-    const needsWarmup = !isStockfishReady();
+    const cloud = getCloudEngineConfig();
+    const needsWarmup = cloud.enabled || !isStockfishReady();
+    const scanAbort = new AbortController();
     const cancelBtn = mountPlaybackScanStage({
       isHighlightReplay: false,
       animationSpeed: needsWarmup ? 'slow' : 'normal',
-      kickerText: needsWarmup ? 'LOADING STOCKFISH 19 WASM' : 'STOCKFISH 19 WASM · LIVE SCAN',
+      kickerText: cloud.enabled
+        ? 'LOADING CLOUD STOCKFISH 19'
+        : (needsWarmup ? 'LOADING STOCKFISH 19 WASM' : 'STOCKFISH 19 WASM · LIVE SCAN'),
+      footText: cloud.enabled ? 'Waking Stockfish 19 Cloud (2 vCPU)…' : '',
     });
 
     const handleCancel = () => {
       if (destroyed || mySeq !== reviewSeq) return;
+      scanAbort.abort();
       reviewSeq++;
       scanSeq++;
       reviewRunning = false;
@@ -2006,14 +2020,23 @@ export function renderAnalysis(containerEl, route) {
     };
     cancelBtn?.addEventListener('click', handleCancel);
 
-    // Phase 1: If Stockfish 19 WASM is still loading, glide slowly through the match moves
-    // so the user watches a smooth slow-motion replay while the neural engine boots!
+    // Phase 1: While the cloud server wakes (or WASM boots), glide slowly
+    // through the match moves so the user watches a smooth slow-motion
+    // replay instead of a spinner. A failed cloud health check is not
+    // fatal: the batch stream gets its full wake budget, then WASM
+    // finishes the sweep if the server never answers.
     if (needsWarmup) {
       let sfReadyDone = false;
       let sfReadyError = null;
-      const bootPromise = ensureStockfishReady({ retry: true })
+      const bootPromise = (cloud.enabled
+        ? checkCloudHealth(cloud.url).then(() => {})
+        : ensureStockfishReady({ retry: true }))
         .then(() => { sfReadyDone = true; })
         .catch((err) => { sfReadyError = err; sfReadyDone = true; });
+      const warmKicker = cloud.enabled ? 'LOADING CLOUD STOCKFISH 19' : 'LOADING STOCKFISH 19 WASM';
+      const warmStatus = cloud.enabled
+        ? 'Waking Stockfish 19 Cloud (2 vCPU)… playing match in slow motion'
+        : 'Loading Stockfish 19 WASM… playing match in slow motion';
 
       let previewIdx = 0;
       let warmupTick = 0;
@@ -2021,11 +2044,11 @@ export function renderAnalysis(containerEl, route) {
         ply: 0,
         totalPlies: mainline.length,
         orientation,
-        kickerText: 'LOADING STOCKFISH 19 WASM',
-        moveText: 'Warming up Stockfish 19…',
-        counterText: 'Loading neural engine…',
+        kickerText: warmKicker,
+        moveText: cloud.enabled ? 'Waking cloud engine…' : 'Warming up Stockfish 19…',
+        counterText: cloud.enabled ? 'Waking 2-vCPU server…' : 'Loading neural engine…',
         progressPct: 6,
-        statusText: 'Loading Stockfish 19 WASM… previewing match in slow motion',
+        statusText: warmStatus,
       });
 
       while (!sfReadyDone) {
@@ -2047,11 +2070,11 @@ export function renderAnalysis(containerEl, route) {
             ply: mvNode.ply,
             totalPlies: mainline.length,
             orientation,
-            kickerText: 'LOADING STOCKFISH 19 WASM',
+            kickerText: warmKicker,
             moveText: `Preview · ${mn}${dot} ${mvNode.san}`,
-            counterText: 'Warming up engine…',
+            counterText: cloud.enabled ? 'Waking 2-vCPU server…' : 'Warming up engine…',
             progressPct: Math.min(16, 6 + warmupTick * 2),
-            statusText: 'Loading Stockfish 19 WASM… playing match in slow motion',
+            statusText: warmStatus,
           });
         }
         previewIdx = (previewIdx + 1) % mainline.length;
@@ -2066,7 +2089,7 @@ export function renderAnalysis(containerEl, route) {
 
       if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
 
-      if (sfReadyError) {
+      if (sfReadyError && !cloud.enabled) {
         reviewRunning = false;
         destroyScanBoard();
         scanStageEl.innerHTML = `
@@ -2097,73 +2120,85 @@ export function renderAnalysis(containerEl, route) {
         evalCp: 0,
         evals: [0],
         orientation,
-        kickerText: 'STOCKFISH 19 WASM · LIVE SCAN',
+        kickerText: cloud.enabled ? 'CLOUD STOCKFISH 19 · LIVE SCAN' : 'STOCKFISH 19 WASM · LIVE SCAN',
         moveText: 'Stockfish 19 Ready',
         counterText: `0 / ${mainline.length} plies`,
         progressPct: 10,
-        statusText: 'Stockfish 19 WASM ready — evaluating every ply…',
+        statusText: cloud.enabled
+          ? 'Waking Stockfish 19 Cloud (2 vCPU)…'
+          : 'Stockfish 19 WASM ready — evaluating every ply…',
       });
     }
 
-    const evals = [];
-    const bestMoves = [];
-    const g = new Chess(baseFen);
+    const evals = new Array(mainline.length + 1).fill(null);
+    const bestMoves = new Array(mainline.length + 1).fill(null);
     const scanOpts = analyzeOptions('scan');
+    const fens = [baseFen, ...mainline.map((mv) => mv.fenAfter)];
+    let engineUsed = 'stockfish19';
+    let scanKicker = cloud.enabled ? 'CLOUD STOCKFISH 19 · LIVE SCAN' : 'STOCKFISH 19 WASM · LIVE SCAN';
 
-    // Phase 2: Evaluate starting position + every mainline ply strictly with Stockfish 19 WASM
+    // Phase 2: Stream starting position + every mainline ply from Cloud
+    // Stockfish when configured (board, eval bar and Momentum Wave update
+    // ply-by-ply as results land); WASM finishes anything the cloud misses.
     try {
-      for (let ply = 0; ply <= mainline.length; ply++) {
-        if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
-        const fen = g.fen();
-        const mvNode = ply > 0 ? mainline[ply - 1] : null;
-        if (scanBoard) {
-          scanBoard.setState({
+      const results = await analyzeBatchFens(fens, {
+        ...scanOpts,
+        signal: scanAbort.signal,
+        onStatus: (statusText) => {
+          if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+          if (statusText.includes('WASM')) scanKicker = 'STOCKFISH 19 WASM · LIVE SCAN';
+          updatePlaybackScanUi(scanStageEl, {
+            ply: reviewProgress,
+            totalPlies: mainline.length,
             orientation,
-            fen,
-            lastMove: mvNode?.from && mvNode?.to ? { from: mvNode.from, to: mvNode.to } : null,
-            checkSq: getCheckSquare(g),
-            arrows: [],
-            badges: {},
+            kickerText: scanKicker,
+            statusText,
           });
-        }
+        },
+        onItem: (ply, res) => {
+          if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+          // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
+          let cp = res?.evalCp || 0;
+          if (res && res.mateIn !== null && res.mateIn !== undefined) {
+            const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
+            cp = whiteWinning ? 1500 : -1500;
+          }
+          evals[ply] = cp;
+          bestMoves[ply] = res?.lines?.[0] || null;
+          reviewProgress = Math.max(reviewProgress, ply + 1);
 
-        const t0 = performance.now();
-        const res = await analyzeFen(fen, { ...scanOpts, latestOnly: false });
-        if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
-
-        // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
-        let cp = res.evalCp || 0;
-        if (res.mateIn !== null && res.mateIn !== undefined) {
-          const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
-          cp = whiteWinning ? 1500 : -1500;
-        }
-        evals.push(cp);
-        bestMoves.push(res.lines[0] || null);
-
-        reviewProgress = ply + 1;
-        const depthTag = res.depth ? ` · Depth ${res.depth}` : '';
-        updatePlaybackScanUi(scanStageEl, {
-          ply,
-          totalPlies: mainline.length,
-          san: mvNode?.san || '',
-          color: mvNode?.color || 'w',
-          evalCp: cp,
-          evals,
-          orientation,
-          kickerText: 'STOCKFISH 19 WASM · LIVE SCAN',
-          statusText: `Stockfish 19 evaluating ply ${ply} of ${mainline.length}${depthTag}`,
-        });
-
-        // Subtle minimum beat on ultra-fast mate/forced plies so piece glides look rhythmic
-        const elapsed = performance.now() - t0;
-        if (elapsed < 60) {
-          await new Promise((r) => setTimeout(r, 60 - elapsed));
-        }
-
-        if (ply < mainline.length) {
-          g.move(mainline[ply].san);
-        }
-      }
+          const mvNode = ply > 0 ? mainline[ply - 1] : null;
+          if (scanBoard) {
+            scanBoard.setState({
+              orientation,
+              fen: fens[ply],
+              lastMove: mvNode?.from && mvNode?.to ? { from: mvNode.from, to: mvNode.to } : null,
+              checkSq: getCheckSquare(new Chess(fens[ply])),
+              arrows: [],
+              badges: {},
+            });
+          }
+          // Momentum Wave draws the contiguous evaluated prefix.
+          let prefix = 0;
+          while (prefix < evals.length && evals[prefix] !== null) prefix++;
+          const depthTag = res?.depth ? ` · Depth ${res.depth}` : '';
+          const engineTag = res?.engine === 'stockfish19-cloud' ? 'Cloud Stockfish 19' : 'Stockfish 19 WASM';
+          updatePlaybackScanUi(scanStageEl, {
+            ply,
+            totalPlies: mainline.length,
+            san: mvNode?.san || '',
+            color: mvNode?.color || 'w',
+            evalCp: cp,
+            evals: evals.slice(0, Math.max(prefix, 1)),
+            orientation,
+            kickerText: scanKicker,
+            statusText: `${engineTag} evaluating ply ${ply} of ${mainline.length}${depthTag}`,
+          });
+        },
+      });
+      engineUsed = results?.engine === 'stockfish19-cloud' ? 'stockfish19-cloud' : 'stockfish19';
+      if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+      for (let i = 0; i < evals.length; i++) if (evals[i] === null) evals[i] = 0;
     } catch (err) {
       if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
       reviewRunning = false;
@@ -2225,7 +2260,7 @@ export function renderAnalysis(containerEl, route) {
       whiteAcc: computeWinPctAccuracy(reviewedMoves, 'w'),
       blackAcc: computeWinPctAccuracy(reviewedMoves, 'b'),
       counts,
-      engine: 'stockfish19',
+      engine: engineUsed,
     };
 
     Sound.complete();
@@ -2252,12 +2287,12 @@ export function renderAnalysis(containerEl, route) {
       }
       showToast(
         savedOk
-          ? 'Stockfish 19 Match Report ready — saved to My Games.'
+          ? `${engineUsed === 'stockfish19-cloud' ? 'Stockfish 19 Cloud' : 'Stockfish 19 WASM'} Match Report ready — saved to My Games.`
           : `Match Report ready, but saving failed: ${saveError}`,
         savedOk ? 'success' : 'error'
       );
     } else {
-      showToast('Stockfish 19 Match Report ready!', 'success');
+      showToast(`${engineUsed === 'stockfish19-cloud' ? 'Stockfish 19 Cloud' : 'Stockfish 19 WASM'} Match Report ready!`, 'success');
     }
 
     // Brief beat on the completed final position before gliding into the Match Report
@@ -2905,7 +2940,7 @@ export function renderAnalysis(containerEl, route) {
   const initialMainline = getMainlineNodes();
   if (savedGame && activeTab === 'review' && initialMainline.length > 0) {
     syncBoardDisplay();
-    if (reviewData && savedReviewMeta?.engine === 'stockfish19') {
+    if (reviewData && ['stockfish19', 'stockfish19-cloud'].includes(savedReviewMeta?.engine)) {
       playHighlightSweep();
     } else {
       runFullGameReview();

@@ -1,0 +1,24 @@
+Third-party notice — cloud-stockfish/
+
+This folder contains a small HTTP wrapper (server.mjs, Dockerfile,
+README.md) written for Cavalier, plus deployment instructions for
+running the Stockfish chess engine as a native analysis server.
+
+Stockfish is free software licensed under the GNU General Public
+License version 3 (GPL-3.0). It is NOT covered by this repository's
+MIT licence. The Docker image downloads the official Stockfish 19
+release binary at build time; no Stockfish source or binary is
+committed in this folder.
+
+  Upstream:  https://github.com/official-stockfish/Stockfish
+  Release:   https://github.com/official-stockfish/Stockfish/releases/tag/sf_19
+  Licence:   https://www.gnu.org/licenses/gpl-3.0.html
+
+If you redistribute the built Docker image or a modified Stockfish
+binary, the GPL-3.0 requires you to provide the corresponding source
+code under the same licence. Running the unmodified engine as a
+network service and returning its analysis output does not by itself
+place the Cavalier web app (MIT) under the GPL.
+
+The same applies to the vendored WebAssembly build under
+vendor/stockfish/ (see vendor/stockfish/NOTICE.txt).

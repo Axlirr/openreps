@@ -336,6 +336,7 @@ export function renderPlaybackScanHtml({
   isHighlightReplay,
   totalPlies,
   kickerText = '',
+  footText = '',
 }) {
   const kicker = kickerText || (isHighlightReplay ? 'CAVALIER MATCH REPLAY' : 'STOCKFISH 19 WASM · LIVE SCAN');
   return `
@@ -378,7 +379,7 @@ export function renderPlaybackScanHtml({
             <div class="cv-scan-bar-fill" id="cv-scan-bar-fill" style="width:4%;"></div>
           </div>
           <div class="cv-scan-foot" id="cv-scan-foot">
-            ${isHighlightReplay ? 'Replaying match highlights & loading your Match Report…' : 'Initializing Stockfish 19 WASM…'}
+            ${escapeHtml(footText || (isHighlightReplay ? 'Replaying match highlights & loading your Match Report…' : 'Initializing Stockfish 19 WASM…'))}
           </div>
         </div>
       </div>
@@ -501,9 +502,12 @@ export function renderMatchReportHtml({
   ];
 
   const openingTitle = [savedGame?.openingEco, savedGame?.openingName].filter(Boolean).join(' · ');
-  const engineLabel = (reviewData?.engine === 'stockfish19' || savedReviewMeta?.engine === 'stockfish19')
-    ? 'Stockfish 19'
-    : (savedReviewMeta?.preset ? `${savedReviewMeta.preset} engine` : 'Stockfish 19');
+  const engineId = reviewData?.engine || savedReviewMeta?.engine;
+  const engineLabel = engineId === 'stockfish19-cloud'
+    ? 'Stockfish 19 Cloud'
+    : (engineId === 'stockfish19' || !savedReviewMeta?.preset
+      ? 'Stockfish 19 WASM'
+      : `${savedReviewMeta.preset} engine`);
 
   return `
     <div class="cv-report-shell">

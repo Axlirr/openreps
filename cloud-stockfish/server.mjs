@@ -1,0 +1,361 @@
+// Cavalier Stockfish 19 cloud analysis backend. Zero dependencies, Node >= 18.
+// UCI over a single native Stockfish process, strictly serialized.
+import http from "node:http";
+import { spawn } from "node:child_process";
+
+const PORT = Number(process.env.PORT || 7860);
+const ENGINE_PATH = process.env.STOCKFISH_PATH || "/usr/local/bin/stockfish";
+const ENGINE_NAME = "stockfish19-cloud";
+const THREADS = 2;
+const HASH_MB = 256;
+const MAX_BODY = 1024 * 1024;
+const MAX_QUEUE = 32;
+
+const clampInt = (v, def, lo, hi) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return def;
+  return Math.min(hi, Math.max(lo, Math.trunc(n)));
+};
+
+function validFen(fen) {
+  if (typeof fen !== "string" || fen.length > 200) return false;
+  const f = fen.trim().split(/\s+/);
+  if (f.length < 4 || f.length > 6) return false;
+  const ranks = f[0].split("/");
+  if (ranks.length !== 8) return false;
+  let wk = 0, bk = 0;
+  for (const rank of ranks) {
+    let sum = 0;
+    for (const ch of rank) {
+      if (ch >= "1" && ch <= "8") sum += Number(ch);
+      else if ("pnbrqkPNBRQK".includes(ch)) {
+        sum += 1;
+        if (ch === "K") wk++;
+        if (ch === "k") bk++;
+      } else return false;
+    }
+    if (sum !== 8) return false;
+  }
+  if (wk !== 1 || bk !== 1) return false;
+  if (f[1] !== "w" && f[1] !== "b") return false;
+  if (!/^(-|[KQkq]{1,4})$/.test(f[2])) return false;
+  if (!/^(-|[a-h][36])$/.test(f[3])) return false;
+  if (f[4] !== undefined && !/^\d+$/.test(f[4])) return false;
+  if (f[5] !== undefined && !/^\d+$/.test(f[5])) return false;
+  return true;
+}
+
+// ---------- Engine ----------
+let proc = null;
+let procReady = null; // promise resolving when initialized
+let lineWaiters = []; // {token, resolve, reject}
+let currentSearch = null; // {onInfo, onBestmove, reject}
+
+function send(cmd) {
+  if (proc && proc.stdin.writable) proc.stdin.write(cmd + "\n");
+}
+
+function waitFor(token, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const w = { token, resolve, reject };
+    lineWaiters.push(w);
+    setTimeout(() => {
+      const i = lineWaiters.indexOf(w);
+      if (i >= 0) { lineWaiters.splice(i, 1); reject(new Error(`timeout waiting ${token}`)); }
+    }, timeoutMs).unref?.();
+  });
+}
+
+function onLine(line) {
+  for (let i = lineWaiters.length - 1; i >= 0; i--) {
+    if (line === lineWaiters[i].token || line.startsWith(lineWaiters[i].token + " ")) {
+      lineWaiters.splice(i, 1)[0].resolve(line);
+    }
+  }
+  if (currentSearch) {
+    if (line.startsWith("info ")) currentSearch.onInfo(line);
+    else if (line.startsWith("bestmove")) currentSearch.onBestmove(line);
+  }
+}
+
+function ensureEngine() {
+  if (proc && procReady) return procReady;
+  proc = spawn(ENGINE_PATH, [], { stdio: ["pipe", "pipe", "pipe"] });
+  const thisProc = proc;
+  let buf = "";
+  proc.stdout.setEncoding("utf8");
+  proc.stdout.on("data", (chunk) => {
+    buf += chunk;
+    let idx;
+    while ((idx = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (line) onLine(line);
+    }
+  });
+  proc.stderr.on("data", (d) => process.stderr.write(`[stockfish] ${d}`));
+  proc.on("error", (err) => {
+    console.error("engine spawn error", err.message);
+    if (proc === thisProc) { proc = null; procReady = null; }
+    if (currentSearch) { const s = currentSearch; currentSearch = null; s.reject(new Error("engine error")); }
+  });
+  proc.on("exit", (code) => {
+    console.error(`engine exited code=${code}`);
+    if (proc === thisProc) { proc = null; procReady = null; }
+    const waiters = lineWaiters; lineWaiters = [];
+    for (const w of waiters) w.reject(new Error("engine exited"));
+    if (currentSearch) { const s = currentSearch; currentSearch = null; s.reject(new Error("engine exited")); }
+  });
+  procReady = (async () => {
+    send("uci");
+    await waitFor("uciok");
+    send(`setoption name Threads value ${THREADS}`);
+    send(`setoption name Hash value ${HASH_MB}`);
+    send("isready");
+    await waitFor("readyok");
+  })();
+  procReady.catch(() => { if (proc === thisProc) { try { thisProc.kill(); } catch {} proc = null; procReady = null; } });
+  return procReady;
+}
+
+function parseInfo(line) {
+  const t = line.split(/\s+/);
+  const info = { depth: 0, nodes: 0, multipv: 1, scoreType: null, score: null, pv: [] };
+  for (let i = 1; i < t.length; i++) {
+    if (t[i] === "depth") info.depth = Number(t[++i]) || 0;
+    else if (t[i] === "nodes") info.nodes = Number(t[++i]) || 0;
+    else if (t[i] === "multipv") info.multipv = Number(t[++i]) || 1;
+    else if (t[i] === "score") { info.scoreType = t[i + 1]; info.score = Number(t[i + 2]); i += 2; }
+    else if (t[i] === "pv") { info.pv = t.slice(i + 1); break; }
+  }
+  return info;
+}
+
+// One search. Caller must hold the queue (serialization).
+async function search(fen, { depth, movetimeMs, multiPv }, signal, newGame = false) {
+  await ensureEngine();
+  if (signal.aborted) throw abortError();
+  if (newGame) {
+    send("ucinewgame");
+    send("isready");
+    await waitFor("readyok");
+  }
+  send(`setoption name MultiPV value ${multiPv}`);
+  const sign = fen.trim().split(/\s+/)[1] === "b" ? -1 : 1;
+  const byMultiPv = new Map(); // multipv -> deepest info with pv
+  let terminalInfo = null; // scored info without pv (mate 0 / stalemate)
+  let maxDepth = 0, maxNodes = 0;
+
+  const result = await new Promise((resolve, reject) => {
+    let settled = false;
+    let stopSent = false;
+    const finish = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(killTimer);
+      if (currentSearch === searchState) currentSearch = null;
+      if (signal.onAbort === onAbort) signal.onAbort = null;
+      fn(val);
+    };
+    const sendStop = () => { if (!stopSent) { stopSent = true; send("stop"); } };
+    const onAbort = () => sendStop();
+    const timer = setTimeout(() => { sendStop(); }, movetimeMs + 15000);
+    const killTimer = setTimeout(() => {
+      // Engine ignored stop: kill it; next request respawns.
+      try { proc?.kill("SIGKILL"); } catch {}
+      finish(reject, new Error("engine timeout"));
+    }, movetimeMs + 25000);
+    const searchState = {
+      reject: (e) => finish(reject, e),
+      onInfo: (line) => {
+        const info = parseInfo(line);
+        if (info.depth > maxDepth) maxDepth = info.depth;
+        if (info.nodes > maxNodes) maxNodes = info.nodes;
+        if (info.scoreType === null || !Number.isFinite(info.score)) return;
+        if (info.pv.length === 0) { terminalInfo = info; return; }
+        const prev = byMultiPv.get(info.multipv);
+        if (!prev || info.depth >= prev.depth) byMultiPv.set(info.multipv, info);
+      },
+      onBestmove: (line) => {
+        const mv = line.split(/\s+/)[1];
+        if (signal.aborted) return finish(reject, abortError());
+        finish(resolve, mv && mv !== "(none)" ? mv : null);
+      },
+    };
+    currentSearch = searchState;
+    signal.onAbort = onAbort;
+    if (signal.aborted) sendStop();
+    send(`position fen ${fen.trim()}`);
+    send(`go depth ${depth} movetime ${movetimeMs}`);
+  });
+
+  const toEval = (info) => {
+    if (!info) return { evalCp: 0, mateIn: null };
+    if (info.scoreType === "mate") {
+      if (info.score === 0) return { evalCp: -sign * 30000, mateIn: 0 };
+      const mateIn = info.score * sign;
+      return { evalCp: mateIn > 0 ? 30000 : -30000, mateIn };
+    }
+    return { evalCp: info.score * sign, mateIn: null };
+  };
+
+  const lines = [...byMultiPv.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, info]) => ({ uci: info.pv[0], ...toEval(info), pvUci: info.pv }));
+  const top = byMultiPv.get(1) || null;
+  const topEval = toEval(top || terminalInfo);
+  return {
+    fen,
+    depth: top ? top.depth : maxDepth,
+    nodes: maxNodes,
+    evalCp: topEval.evalCp,
+    mateIn: topEval.mateIn,
+    bestMove: result,
+    pvUci: top ? top.pv : [],
+    lines,
+    engine: ENGINE_NAME,
+  };
+}
+
+function abortError() {
+  const e = new Error("client disconnected");
+  e.name = "AbortError";
+  return e;
+}
+
+// ---------- Queue (strict serialization) ----------
+let queueTail = Promise.resolve();
+let pending = 0;
+function enqueue(task) {
+  if (pending >= MAX_QUEUE) return null;
+  pending++;
+  const run = queueTail.then(task, task);
+  queueTail = run.then(() => { pending--; }, () => { pending--; });
+  return run;
+}
+
+// ---------- HTTP ----------
+function cors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+function json(res, status, obj) {
+  if (res.writableEnded) return;
+  cors(res);
+  const body = JSON.stringify(obj);
+  res.writeHead(status, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(Object.assign(new Error("body too large"), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+async function readJson(req) {
+  const raw = await readBody(req);
+  try { return JSON.parse(raw || "{}"); }
+  catch { throw Object.assign(new Error("invalid JSON"), { status: 400 }); }
+}
+
+function makeSignal(req, res) {
+  const signal = { aborted: false, onAbort: null };
+  let finished = false;
+  res.on("finish", () => { finished = true; });
+  res.on("close", () => {
+    if (!finished && !signal.aborted) {
+      signal.aborted = true;
+      try { signal.onAbort?.(); } catch {}
+    }
+  });
+  return signal;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", "http://localhost");
+  try {
+    if (req.method === "OPTIONS") {
+      cors(res);
+      res.writeHead(204);
+      return res.end();
+    }
+    if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) {
+      ensureEngine().catch(() => {});
+      return json(res, 200, { ok: true, engine: ENGINE_NAME, version: "19", threads: THREADS, hashMb: HASH_MB });
+    }
+    if (req.method === "POST" && url.pathname === "/analyze") {
+      const body = await readJson(req);
+      if (!validFen(body.fen)) return json(res, 400, { ok: false, error: "invalid fen" });
+      const opts = {
+        depth: clampInt(body.depth, 16, 1, 22),
+        movetimeMs: clampInt(body.movetimeMs, 900, 50, 4000),
+        multiPv: clampInt(body.multiPv, 3, 1, 4),
+      };
+      const signal = makeSignal(req, res);
+      const run = enqueue(() => search(body.fen, opts, signal));
+      if (!run) return json(res, 429, { ok: false, error: "queue full" });
+      const r = await run;
+      return json(res, 200, { ok: true, ...r });
+    }
+    if (req.method === "POST" && url.pathname === "/review-batch") {
+      const body = await readJson(req);
+      if (!Array.isArray(body.fens) || body.fens.length === 0 || body.fens.length > 300)
+        return json(res, 400, { ok: false, error: "fens must be an array of 1..300" });
+      for (const fen of body.fens)
+        if (!validFen(fen)) return json(res, 400, { ok: false, error: `invalid fen: ${String(fen).slice(0, 80)}` });
+      const opts = {
+        depth: clampInt(body.depth, 16, 1, 22),
+        movetimeMs: clampInt(body.movetimeMs, 750, 50, 4000),
+        multiPv: clampInt(body.multiPv, 1, 1, 4),
+      };
+      const stream = body.stream !== false;
+      const signal = makeSignal(req, res);
+      const results = [];
+      let headersSent = false;
+      const run = enqueue(async () => {
+        for (let i = 0; i < body.fens.length; i++) {
+          if (signal.aborted) throw abortError();
+          const r = await search(body.fens[i], opts, signal, i === 0);
+          const entry = { index: i, ...r };
+          if (stream) {
+            if (!headersSent) {
+              cors(res);
+              res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" });
+              headersSent = true;
+            }
+            res.write(JSON.stringify(entry) + "\n");
+          } else results.push(entry);
+        }
+      });
+      if (!run) return json(res, 429, { ok: false, error: "queue full" });
+      await run;
+      if (stream) { if (!res.writableEnded) res.end(); }
+      else return json(res, 200, { ok: true, results });
+      return;
+    }
+    if (url.pathname === "/health" || url.pathname === "/analyze" || url.pathname === "/review-batch")
+      return json(res, 405, { ok: false, error: "method not allowed" });
+    return json(res, 404, { ok: false, error: "not found" });
+  } catch (err) {
+    if (err.name === "AbortError") { if (!res.writableEnded) res.destroy(); return; }
+    console.error(err);
+    if (!res.headersSent) return json(res, err.status || 500, { ok: false, error: err.message || "internal error" });
+    if (!res.writableEnded) res.end();
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`cavalier-stockfish listening on ${PORT}`);
+  ensureEngine().then(() => console.log("engine ready")).catch((e) => console.error("engine init failed", e.message));
+});

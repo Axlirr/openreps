@@ -20,6 +20,8 @@ const DEFAULT_SETTINGS = {
   reduceMotion: false,
   engineStrength: 'balanced', // 'fast' | 'balanced' | 'deep'
   engineBackend: 'auto', // 'auto' (Stockfish 19 WASM + PeSTO fallback) | 'local' (PeSTO instant)
+  engineMode: 'cloud-auto', // 'cloud-auto' (cloud Stockfish when a URL is set, WASM fallback) | 'wasm-only' (offline)
+  cloudEngineUrl: '', // cloud Stockfish server base URL; empty = WASM only until the user sets one
   mobileTabBar: 'full', // 'full' | 'slim' | 'hidden'
   autoQueen: 'never', // 'never' | 'always'
   boardBadges: true, // show move-quality corner badges on board

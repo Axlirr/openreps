@@ -10,7 +10,7 @@
  */
 
 import { Chess, START_FEN, parsePgnGames } from './chess.js';
-import { analyzeFen, ensureStockfishReady } from '../engine/engine-client.js';
+import { analyzeBatchFens } from '../engine/engine-client.js';
 import { classifyMove, evalToWinPercent, moveWinAccuracy } from '../engine/chess-engine.js';
 import { analyzeOptions, ENGINE_PRESETS } from './engine-presets.js';
 import { getSettings } from './storage.js';
@@ -218,6 +218,7 @@ export function reviewDataFromStored(stored, mainlineMoves) {
   return {
     evals: [...stored.evals],
     moves,
+    engine: stored.engine === 'stockfish19-cloud' ? 'stockfish19-cloud' : 'stockfish19',
     whiteAcc: Number.isFinite(stored.whiteAcc) ? stored.whiteAcc : computeWinPctAccuracy(moves, 'w'),
     blackAcc: Number.isFinite(stored.blackAcc) ? stored.blackAcc : computeWinPctAccuracy(moves, 'b'),
     counts,
@@ -235,7 +236,7 @@ export function reviewDataFromStored(stored, mainlineMoves) {
  * Returns {reviewData, storedReview}, or null when cancelled via
  * shouldCancel() or the PGN has no valid moves.
  */
-export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = {}) {
+export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset, onStatus } = {}) {
   if (!pgn || typeof pgn !== 'string' || !pgn.trim()) return null;
   const parsed = parsePgnGames(pgn)[0];
   const sans = parsed?.lines?.[0]?.moves || [];
@@ -273,37 +274,48 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
     ? { ...ENGINE_PRESETS[preset].scan }
     : analyzeOptions('scan');
 
-  await ensureStockfishReady({ retry: true });
   if (shouldCancel?.()) return null;
 
   const total = mainline.length + 1;
-  const evals = [];
-  const bestMoves = [];
+  const evals = new Array(total).fill(0);
+  const bestMoves = new Array(total).fill(null);
   const game = new Chess(startFen);
-
-  for (let ply = 0; ply <= mainline.length; ply++) {
-    if (shouldCancel?.()) return null;
-    const res = await analyzeFen(game.fen(), { ...scanOptions, latestOnly: false });
-    if (shouldCancel?.()) return null;
-
-    // Clamp mate scores cleanly for the eval graph (same as analysis.js;
-    // mateIn === 0 means the side to move is already mated, sign from cp).
-    let cp = res?.evalCp || 0;
-    if (res && res.mateIn !== null && res.mateIn !== undefined) {
-      const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
-      cp = whiteWinning ? 1500 : -1500;
-    }
-    evals.push(cp);
-    bestMoves.push(res?.lines?.[0] || null);
-    onProgress?.({ ply: ply + 1, total });
-
-    if (ply < mainline.length) game.move(mainline[ply].san);
-    // Phone-safe: let the UI breathe periodically during long sweeps.
-    if (ply > 0 && ply % 8 === 0) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      if (shouldCancel?.()) return null;
-    }
+  const fens = [game.fen()];
+  for (const mv of mainline) {
+    game.move(mv.san);
+    fens.push(game.fen());
   }
+
+  // Cloud Stockfish streams ply-by-ply when configured; WASM finishes
+  // (or runs) the sweep otherwise. Cancellation aborts the stream.
+  const abort = new AbortController();
+  let completed = 0;
+  let results;
+  try {
+    results = await analyzeBatchFens(fens, {
+      ...scanOptions,
+      signal: abort.signal,
+      onStatus,
+      onItem: (ply, res) => {
+        if (shouldCancel?.()) { abort.abort(); return; }
+        // Clamp mate scores cleanly for the eval graph (same as analysis.js;
+        // mateIn === 0 means the side to move is already mated, sign from cp).
+        let cp = res?.evalCp || 0;
+        if (res && res.mateIn !== null && res.mateIn !== undefined) {
+          const whiteWinning = res.mateIn === 0 ? res.evalCp > 0 : res.mateIn > 0;
+          cp = whiteWinning ? 1500 : -1500;
+        }
+        evals[ply] = cp;
+        bestMoves[ply] = res?.lines?.[0] || null;
+        completed++;
+        onProgress?.({ ply: completed, total });
+      },
+    });
+  } catch (err) {
+    if (shouldCancel?.() || err?.name === 'AbortError') return null;
+    throw err;
+  }
+  if (shouldCancel?.()) return null;
 
   const counts = emptyCounts();
   const reviewedMoves = mainline.map((mv, i) => {
@@ -336,7 +348,7 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset } = 
     whiteAcc: computeWinPctAccuracy(reviewedMoves, 'w'),
     blackAcc: computeWinPctAccuracy(reviewedMoves, 'b'),
     counts,
-    engine: 'stockfish19',
+    engine: results?.engine === 'stockfish19-cloud' ? 'stockfish19-cloud' : 'stockfish19',
   };
   return { reviewData, storedReview: storedReviewFromData(reviewData, effectivePreset) };
 }

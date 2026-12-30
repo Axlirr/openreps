@@ -20,6 +20,7 @@ import { renderMiniBoardHtml } from '../components/chessboard.js';
 import { getPieceSvgMarkup, PIECE_SETS } from '../data/pieces.js';
 import { BOARD_THEMES } from '../data/board-themes.js';
 import { showToast } from '../components/modals.js';
+import { checkCloudHealth, normalizeCloudUrl } from '../engine/cloud-stockfish-client.js';
 
 const STYLE_ID = 'or-view-settings-css';
 
@@ -135,6 +136,18 @@ function ensureStyles() {
     .set-btn:hover { background: var(--glass-pill-hover); }
     .set-btn.danger { color: var(--bad); border-color: var(--bad-border); }
     .set-btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+    .set-engine-url { min-height: 52px; font-size: 1rem; }
+    .set-engine-test-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+    .set-engine-test { min-height: 52px; padding: 10px 20px; font-size: 0.95rem; font-weight: 700; }
+    .set-engine-test[disabled] { background: var(--surface-2); color: var(--fg-muted); cursor: wait; }
+    .set-engine-badge[hidden] { display: none; }
+    .set-engine-badge { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box;
+      padding: 8px 14px; border-radius: var(--radius-md); font-weight: 700; line-height: 1.35;
+      background: var(--surface-2); color: var(--fg); border: 2px solid var(--border-strong);
+      overflow-wrap: anywhere; }
+    .set-engine-badge.ok { background: var(--good-bg); color: var(--good); border-color: var(--good-border); }
+    .set-engine-badge.err { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-border); }
 
     .set-page :focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
     :root[data-reduce-motion="true"] .set-page *,
@@ -342,17 +355,44 @@ export function renderSettings(containerEl) {
 
       <section class="set-card" aria-labelledby="set-h-engine">
         <h2 id="set-h-engine">Analysis Engine</h2>
-        <p class="set-card-sub">Powered exclusively by self-hosted <strong>Stockfish 19.0.2 WASM</strong> in a browser Web Worker — zero server limits, zero shallow fallback.</p>
+        <p class="set-card-sub">Cloud Stockfish 19 runs natively on a 2-vCPU server for deeper reviews. When no server URL is set — or it cannot be reached — Cavalier silently uses self-hosted <strong>Stockfish 19.0.2 WASM</strong> in your browser. No shallow fallback either way.</p>
+        <span class="set-group-label">Engine mode</span>
+        ${segmented(
+          'engineMode',
+          [
+            { id: 'cloud-auto', label: 'Cloud + WASM (Auto)' },
+            { id: 'wasm-only', label: 'WASM Only (Offline)' },
+          ],
+          s.engineMode === 'wasm-only' ? 'wasm-only' : 'cloud-auto'
+        )}
         <span class="set-group-label">Search strength</span>
         ${segmented(
           'engineStrength',
-          [
-            { id: 'fast', label: 'Fast (D12)' },
-            { id: 'balanced', label: 'Balanced (D14)' },
-            { id: 'deep', label: 'Deep (D16)' },
-          ],
+          s.engineMode === 'wasm-only'
+            ? [
+                { id: 'fast', label: 'Fast (WASM D12)' },
+                { id: 'balanced', label: 'Balanced (WASM D14)' },
+                { id: 'deep', label: 'Deep (WASM D16)' },
+              ]
+            : [
+                { id: 'fast', label: 'Fast (Cloud D14)' },
+                { id: 'balanced', label: 'Balanced (Cloud D18)' },
+                { id: 'deep', label: 'Deep (Cloud D20)' },
+              ],
           s.engineStrength || 'balanced'
         )}
+        <p class="set-hint">Cloud depths D14/D18/D20; WASM fallback depths D12/D14/D16.</p>
+        <span class="set-group-label" id="set-lbl-cloud-url">Cloud Stockfish URL</span>
+        <input type="url" class="set-input set-engine-url" id="set-cloud-url" autocomplete="off"
+          autocapitalize="off" spellcheck="false" inputmode="url"
+          aria-labelledby="set-lbl-cloud-url" data-focus-key="cloud-url"
+          placeholder="https://your-space.hf.space"
+          value="${escapeHtml(s.cloudEngineUrl || '')}" />
+        <p class="set-hint">Leave empty to run on WASM only. The URL is stored on this device.</p>
+        <div class="set-engine-test-row">
+          <button type="button" class="set-btn set-engine-test" id="set-test-cloud" data-focus-key="test-cloud">Test Cloud Engine</button>
+          <span class="set-engine-badge" id="set-cloud-badge" role="status" aria-live="polite" hidden></span>
+        </div>
       </section>
 
       <section class="set-card" aria-labelledby="set-h-profile">
@@ -458,6 +498,48 @@ export function renderSettings(containerEl) {
       render({ keepScroll: true, focusKey: 'rating-band' });
     });
 
+    // Cloud URL saves on change (trimmed, no trailing slash) without
+    // re-rendering under the caret.
+    const cloudUrlEl = containerEl.querySelector('#set-cloud-url');
+    cloudUrlEl?.addEventListener('change', () => {
+      const clean = cloudUrlEl.value.trim().replace(/\/+$/, '');
+      cloudUrlEl.value = clean;
+      updateSettings({ cloudEngineUrl: clean });
+    });
+
+    containerEl.querySelector('#set-test-cloud')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const badge = containerEl.querySelector('#set-cloud-badge');
+      const clean = (cloudUrlEl?.value || '').trim().replace(/\/+$/, '');
+      if (cloudUrlEl) cloudUrlEl.value = clean;
+      updateSettings({ cloudEngineUrl: clean });
+      if (!badge) return;
+      badge.hidden = false;
+      if (!clean) {
+        badge.className = 'set-engine-badge err';
+        badge.textContent = 'No URL set — add your cloud Stockfish server URL first. WASM is used until then.';
+        return;
+      }
+      if (!normalizeCloudUrl(clean)) {
+        badge.className = 'set-engine-badge err';
+        badge.textContent = 'That URL does not look valid — use https://your-space.hf.space';
+        return;
+      }
+      btn.disabled = true;
+      badge.className = 'set-engine-badge';
+      badge.textContent = 'Testing… waking the server can take a few seconds.';
+      const health = await checkCloudHealth(clean);
+      if (destroyed) return;
+      btn.disabled = false;
+      if (health.ok) {
+        badge.className = 'set-engine-badge ok';
+        badge.textContent = `Connected · Stockfish 19 Native · ${health.threads || 2} vCPU · ${health.latencyMs}ms`;
+      } else {
+        badge.className = 'set-engine-badge err';
+        badge.textContent = `Could not connect — ${health.error}. WASM fallback stays on.`;
+      }
+    });
+
     containerEl.querySelector('#set-reset-defaults')?.addEventListener('click', () => {
       updateSettings({
         theme: 'dark',
@@ -468,6 +550,8 @@ export function renderSettings(containerEl) {
         mobileTabBar: 'full',
         engineBackend: 'auto',
         engineStrength: 'balanced',
+        engineMode: 'cloud-auto',
+        cloudEngineUrl: '',
         sound: true,
         soundVolume: 70,
         coordinates: true,
