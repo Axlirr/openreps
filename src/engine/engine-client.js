@@ -85,7 +85,12 @@ export function getCloudEngineConfig() {
   try {
     const s = getSettings() || {};
     const mode = s.engineMode === 'wasm-only' ? 'wasm-only' : 'cloud-auto';
-    const url = mode === 'cloud-auto' ? normalizeCloudUrl(s.cloudEngineUrl) : '';
+    // On the Render mirror the engine is same-origin; prefer that over
+    // the stored absolute URL (which Pages uses cross-origin).
+    const sameOrigin = typeof location !== 'undefined'
+      && location.hostname.endsWith('.onrender.com') ? location.origin : '';
+    const url = mode === 'cloud-auto'
+      ? (sameOrigin || normalizeCloudUrl(s.cloudEngineUrl)) : '';
     return { mode, url, enabled: !!url };
   } catch {
     return { mode: 'cloud-auto', url: '', enabled: false };

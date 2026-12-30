@@ -11,13 +11,16 @@ const STORAGE_KEY = 'openreps_state_v1';
 
 // Default cloud Stockfish server (Render free tier, Singapore). Shared by
 // defaults, migration and Settings reset so the URL lives in one place.
-export const DEFAULT_CLOUD_ENGINE_URL = 'https://cavalier-stockfish.onrender.com';
+export const DEFAULT_CLOUD_ENGINE_URL = 'https://cavalier-61cn.onrender.com';
 
 // Empty cloudEngineUrl means "not configured yet" (older saves/backups):
 // fill in the default unless the user opted out with WASM-only mode.
 function migrateSettings(settings) {
   const s = { ...settings };
-  if (!String(s.cloudEngineUrl || '').trim() && s.engineMode !== 'wasm-only') {
+  const stored = String(s.cloudEngineUrl || '').trim();
+  // Empty = not configured yet; the retired API-only default also upgrades.
+  if ((!stored || stored === 'https://cavalier-stockfish.onrender.com')
+      && s.engineMode !== 'wasm-only') {
     s.cloudEngineUrl = DEFAULT_CLOUD_ENGINE_URL;
   }
   return s;
