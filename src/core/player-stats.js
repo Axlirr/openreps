@@ -173,12 +173,157 @@ export function lastSevenDays(games, username, platform, now = Date.now()) {
 }
 
 /** Recent games for the player, newest first, optionally one platform. */
-export function recentPlayerGames(games, username, platformFilter = 'all', limit = 6) {
+export function recentPlayerGames(games, username, platformOrOpts = 'all', limit = 6) {
+  let platformFilter = 'all';
+  let maxItems = limit;
+  if (platformOrOpts && typeof platformOrOpts === 'object') {
+    platformFilter = platformOrOpts.platform || 'all';
+    if (Number.isFinite(Number(platformOrOpts.limit))) {
+      maxItems = Number(platformOrOpts.limit);
+    }
+  } else if (typeof platformOrOpts === 'string' && platformOrOpts) {
+    platformFilter = platformOrOpts;
+  }
   return (games || [])
     .filter((g) => gameBelongsToPlayer(g, username))
     .filter((g) => platformFilter === 'all' || g.source === platformFilter)
     .sort(byRecencyDesc)
-    .slice(0, limit);
+    .slice(0, maxItems);
+}
+
+/**
+ * GitHub-style activity heatmap across the past `weeks` Sunday-to-Saturday weeks
+ * (default 26 weeks = ~6 months). Combines real imported/saved games played by
+ * `username` with optional local OpenReps training `streakHistory` (`{ 'YYYY-MM-DD': count }`).
+ */
+export function activityHeatmap(
+  games,
+  username,
+  { weeks = 26, streakHistory = null, now = Date.now() } = {},
+) {
+  const numWeeks = Math.max(4, Math.min(52, Math.floor(Number(weeks) || 26)));
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+
+  // Align the final column's Saturday to the end of today's week,
+  // so every column is Sun (row 0) .. Sat (row 6), matching GitHub's grid.
+  const endOfWeek = new Date(today);
+  endOfWeek.setDate(today.getDate() + (6 - today.getDay()));
+
+  const start = new Date(endOfWeek);
+  start.setDate(endOfWeek.getDate() - (numWeeks * 7 - 1));
+  const startTs = start.getTime();
+  const todayTs = today.getTime();
+
+  const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const countsByKey = new Map();
+
+  for (const game of (games || [])) {
+    if (username && !gameBelongsToPlayer(game, username)) continue;
+    const ts = gameTs(game);
+    if (!ts || ts < startTs) continue;
+    const d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    if (d.getTime() > todayTs) continue;
+    const k = dayKey(d);
+    const cur = countsByKey.get(k) || { games: 0, reps: 0, wins: 0, losses: 0, draws: 0 };
+    cur.games += 1;
+    const outcome = username ? playerOutcome(game, username) : null;
+    if (outcome === 'win') cur.wins += 1;
+    else if (outcome === 'loss') cur.losses += 1;
+    else if (outcome === 'draw') cur.draws += 1;
+    countsByKey.set(k, cur);
+  }
+
+  if (streakHistory && typeof streakHistory === 'object') {
+    for (const [k, rawVal] of Object.entries(streakHistory)) {
+      const n = Number(rawVal);
+      if (!Number.isFinite(n) || n <= 0) continue;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+      if (!m) continue;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const ts = d.getTime();
+      if (ts < startTs || ts > todayTs) continue;
+      const cur = countsByKey.get(k) || { games: 0, reps: 0, wins: 0, losses: 0, draws: 0 };
+      cur.reps += Math.round(n);
+      countsByKey.set(k, cur);
+    }
+  }
+
+  const columns = [];
+  const monthLabels = [];
+  let lastMonth = -1;
+  let totalCount = 0;
+  let totalGames = 0;
+  let activeDays = 0;
+  let maxCount = 0;
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  for (let w = 0; w < numWeeks; w++) {
+    const col = [];
+    for (let dow = 0; dow < 7; dow++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + w * 7 + dow);
+      const ts = d.getTime();
+      const future = ts > todayTs;
+      const k = dayKey(d);
+      const rec = !future ? (countsByKey.get(k) || { games: 0, reps: 0, wins: 0, losses: 0, draws: 0 }) : { games: 0, reps: 0, wins: 0, losses: 0, draws: 0 };
+      const count = rec.games + rec.reps;
+      if (!future && count > 0) {
+        totalCount += count;
+        totalGames += rec.games;
+        activeDays += 1;
+        if (count > maxCount) maxCount = count;
+      }
+      col.push({
+        key: k,
+        ts,
+        future,
+        count,
+        games: rec.games,
+        reps: rec.reps,
+        wins: rec.wins,
+        losses: rec.losses,
+        draws: rec.draws,
+        level: 0,
+      });
+    }
+    // Label month on the first week where a new month begins (using Sunday or first non-future day)
+    const refDate = new Date(col[0].ts);
+    const mo = refDate.getMonth();
+    if (mo !== lastMonth) {
+      // Avoid crowding two labels in consecutive weeks at the left edge
+      if (!monthLabels.length || w - monthLabels[monthLabels.length - 1].week >= 3) {
+        monthLabels.push({ week: w, label: MONTHS[mo] });
+        lastMonth = mo;
+      }
+    }
+    columns.push(col);
+  }
+
+  // Assign 0..4 intensity levels cleanly (matches GitHub contribution quartiles)
+  for (const col of columns) {
+    for (const cell of col) {
+      if (cell.future || cell.count <= 0) {
+        cell.level = 0;
+      } else if (maxCount <= 4) {
+        cell.level = Math.min(4, cell.count);
+      } else {
+        const ratio = cell.count / maxCount;
+        cell.level = ratio <= 0.25 ? 1 : ratio <= 0.5 ? 2 : ratio <= 0.75 ? 3 : 4;
+      }
+    }
+  }
+
+  return {
+    weeks: columns,
+    monthLabels,
+    totalCount,
+    totalGames,
+    activeDays,
+    maxCount,
+  };
 }
 
 /** Platforms present among the player's saved games, stable order. */

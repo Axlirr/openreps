@@ -58,7 +58,7 @@ function escapeHtml(str) {
 export function renderNavbar(containerEl, activeRoute, { onToggleSidebar } = {}) {
   if (!containerEl) return;
   const seg = getFirstSeg(activeRoute);
-  const pageTitle = PAGE_TITLES[seg] || 'OpenReps';
+  const pageTitle = PAGE_TITLES[seg] || 'Cavalier';
   const settings = getSettings();
   const profile = getState().profile || {};
   const activeUser = profile.lastPlayerUser || '';
@@ -77,9 +77,9 @@ export function renderNavbar(containerEl, activeRoute, { onToggleSidebar } = {})
         <button type="button" class="or-icon-btn" id="or-sidebar-toggle" aria-label="Toggle navigation sidebar" title="Toggle sidebar">
           ${sidebarIcon}
         </button>
-        <a class="or-brand-link" href="#/" aria-label="OpenReps Home">
+        <a class="or-brand-link" href="#/" aria-label="Cavalier Home">
           ${getBrandLogoSvg(28)}
-          <span class="or-brand-name">Open<span>Reps</span></span>
+          <span class="or-brand-name">Caval<span>ier</span></span>
         </a>
         <span class="or-page-sep" aria-hidden="true"></span>
         <button type="button" class="or-page-switcher" id="or-page-switcher" aria-label="Current page: ${escapeHtml(pageTitle)}. Open navigation">

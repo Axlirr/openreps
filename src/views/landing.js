@@ -508,7 +508,7 @@ export function renderLandingView(containerEl) {
   containerEl.innerHTML = `
     <div class="fl-root">
       <!-- FULL-BLEED 3D SCULPTURAL HERO -->
-      <section class="fl-hero" id="fl-hero" aria-label="Welcome to OpenReps">
+      <section class="fl-hero" id="fl-hero" aria-label="Welcome to Cavalier">
         <div class="fl-art-stage" aria-hidden="true">
           <div class="fl-art-glow"></div>
           <div class="fl-art-tilt" id="fl-art-tilt">
@@ -520,7 +520,7 @@ export function renderLandingView(containerEl) {
         <div class="fl-hero-content">
           <div class="fl-brand-pill">
             ${getBrandLogoSvg(22)}
-            <span>OpenReps · Stockfish 19 WASM &amp; FSRS-5</span>
+            <span>Cavalier · Stockfish 19 WASM &amp; FSRS-5</span>
           </div>
 
           <h1 class="fl-headline">Chess, <em>refined.</em></h1>
@@ -600,7 +600,7 @@ export function renderLandingView(containerEl) {
             <span class="fl-pillar-num">INSTANT PLAY · ZERO LOGIN</span>
             <h2 class="fl-sandbox-title">Play a move right now.</h2>
             <p class="fl-sub" id="ol-sandbox-status" style="text-align:left;">
-              Drag or tap any piece on the board to match OpenReps courses live or launch Stockfish analysis.
+              Drag or tap any piece on the board to match Cavalier courses live or launch Stockfish analysis.
             </p>
             <div class="fl-sandbox-moves" id="ol-sandbox-moves">Play 1. e4, 1. d4, or 1. c4 directly on the board</div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
@@ -614,7 +614,7 @@ export function renderLandingView(containerEl) {
         <footer class="fl-footer">
           <div class="fl-footer-brand">
             ${getBrandLogoSvg(24)}
-            <span>OpenReps</span>
+            <span>Cavalier</span>
             <span style="color:var(--ink-faint);font-weight:400;">· MIT Open Source</span>
           </div>
           <div class="fl-footer-links">
@@ -811,7 +811,7 @@ export function renderLandingView(containerEl) {
     });
     if (sandboxMovesEl) sandboxMovesEl.textContent = formatMoves(sandboxSans);
     if (!sandboxSans.length) {
-      if (sandboxStatusEl) sandboxStatusEl.textContent = 'Drag or tap any piece on the board to match OpenReps courses live or launch Stockfish analysis.';
+      if (sandboxStatusEl) sandboxStatusEl.textContent = 'Drag or tap any piece on the board to match Cavalier courses live or launch Stockfish analysis.';
       if (sandboxCtaEl) {
         sandboxCtaEl.href = '#/opening/italian-game';
         sandboxCtaEl.innerHTML = 'Train Italian Game &rarr;';
@@ -821,7 +821,7 @@ export function renderLandingView(containerEl) {
     const { matchingCourses } = searchCoursesByPosition(sandboxSans);
     if (matchingCourses.length) {
       const top = matchingCourses[0];
-      if (sandboxStatusEl) sandboxStatusEl.textContent = `${matchingCourses.length} matching ${matchingCourses.length === 1 ? 'course' : 'courses'} found in OpenReps.`;
+      if (sandboxStatusEl) sandboxStatusEl.textContent = `${matchingCourses.length} matching ${matchingCourses.length === 1 ? 'course' : 'courses'} found in Cavalier.`;
       if (sandboxCtaEl) {
         sandboxCtaEl.href = `#/opening/${encodeURIComponent(top.slug)}`;
         sandboxCtaEl.innerHTML = `Train ${escapeHtml(top.title)} &rarr;`;

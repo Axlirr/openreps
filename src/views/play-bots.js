@@ -293,8 +293,8 @@ export function renderPlayBots(containerEl) {
     const today = new Date();
     const dateStr = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
     const headers = [
-      `[Event "OpenReps Bot Match"]`,
-      `[Site "OpenReps"]`,
+      `[Event "Cavalier Bot Match"]`,
+      `[Site "Cavalier"]`,
       `[Date "${dateStr}"]`,
       `[White "${whiteName}"]`,
       `[Black "${blackName}"]`,

@@ -1293,12 +1293,12 @@ function searchCoursesByExactFen(fen, movesSan) {
 
 const FAQ_ITEMS = [
   {
-    q: 'What is OpenReps and is it really 100% free?',
-    a: 'OpenReps is a free, open-source chess opening mastery platform combining interactive move-by-move coaching, FSRS-5 spaced repetition, a visual repertoire tree with live coverage gap detection, an engine analysis board, endgame drills, and game mistake review. There are zero paywalls, zero daily rep caps, and zero locked courses.',
+    q: 'What is Cavalier and is it really 100% free?',
+    a: 'Cavalier is a free, open-source chess opening mastery platform combining interactive move-by-move coaching, FSRS-5 spaced repetition, a visual repertoire tree with live coverage gap detection, an engine analysis board, endgame drills, and game mistake review. There are zero paywalls, zero daily rep caps, and zero locked courses.',
   },
   {
     q: 'How does FSRS-5 spaced repetition beat ordinary flashcards?',
-    a: 'Instead of repeating every opening line blindly, OpenReps runs the scientific 19-parameter FSRS-5 memory scheduler. It models both memory stability and difficulty for each line based on your mistakes, hints, and recall speed — surfacing lines right before you would forget them.',
+    a: 'Instead of repeating every opening line blindly, Cavalier runs the scientific 19-parameter FSRS-5 memory scheduler. It models both memory stability and difficulty for each line based on your mistakes, hints, and recall speed — surfacing lines right before you would forget them.',
   },
   {
     q: 'How does the Visual Repertoire Tree & Coverage Gap Finder work?',
@@ -1313,16 +1313,16 @@ const FAQ_ITEMS = [
     a: 'Yes! Use Opening Review to fetch your recent public Chess.com or Lichess games automatically and see exactly where you left theory or blundered in the opening. You can also import public Lichess Studies or multi-variation PGN files directly into Course Studio.',
   },
   {
-    q: 'Does OpenReps work offline and how does the chess engine run?',
-    a: 'OpenReps runs a built-in PeSTO tapered alpha-beta chess engine inside a local Web Worker directly in your browser — giving instant Multi-PV evaluations, move classification, and rating-scaled Arena & Endgame bots without any server dependency. Even the Opening Explorer falls back cleanly to a local book if you go offline.',
+    q: 'Does Cavalier work offline and how does the chess engine run?',
+    a: 'Cavalier runs a built-in PeSTO tapered alpha-beta chess engine inside a local Web Worker directly in your browser — giving instant Multi-PV evaluations, move classification, and rating-scaled Arena & Endgame bots without any server dependency. Even the Opening Explorer falls back cleanly to a local book if you go offline.',
   },
   {
     q: 'Can I build or customize my own opening courses?',
     a: 'Absolutely. You can build custom repertoires from scratch, import PGN/Lichess Studies in Course Studio, or fork any built-in course automatically when you plug a coverage gap inside the Repertoire Tree.',
   },
   {
-    q: 'What open-source license does OpenReps use?',
-    a: 'OpenReps is released under the permissive MIT License with 100% original instructional lines, coach notes, and code — free to study, self-host, fork, and contribute to forever.',
+    q: 'What open-source license does Cavalier use?',
+    a: 'Cavalier is released under the permissive MIT License with 100% original instructional lines, coach notes, and code — free to study, self-host, fork, and contribute to forever.',
   },
 ];
 
@@ -1491,11 +1491,11 @@ export function renderHome(containerEl, route) {
               <a id="or-pos-open-analysis" href="#/analysis" style="color:var(--accent);font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Open in Analysis &rarr;</a>
             </div>
 
-            <!-- Section 1: Matching OpenReps Courses & Next Moves -->
+            <!-- Section 1: Matching Cavalier Courses & Next Moves -->
             <div class="or-pos-section">
               <div class="or-pos-section-head">
                 <div class="or-pos-section-title">
-                  <span>Matching OpenReps Courses &amp; Next Moves</span>
+                  <span>Matching Cavalier Courses &amp; Next Moves</span>
                 </div>
                 <span id="or-pos-course-count" class="or-count-pill"></span>
               </div>
@@ -1545,9 +1545,9 @@ export function renderHome(containerEl, route) {
       <details class="or-find or-about" style="margin-top:24px;">
         <summary>Platform FAQ &amp; Training Guide</summary>
       <!-- WHY OPENREPS HIGHLIGHTS -->
-      <section aria-label="Why OpenReps">
+      <section aria-label="Why Cavalier">
         <div class="or-section-head">
-          <h2 class="or-section-title">About OpenReps</h2>
+          <h2 class="or-section-title">About Cavalier</h2>
           
         </div>
         <div class="or-why-grid">
@@ -1603,7 +1603,7 @@ export function renderHome(containerEl, route) {
           <div class="or-footer-brand">
             <div class="or-footer-logo">♞</div>
             <div>
-              <div style="font-weight:900;font-size:1rem;color:var(--ink);">OpenReps</div>
+              <div style="font-weight:900;font-size:1rem;color:var(--ink);">Cavalier</div>
               <div style="font-size:12px;color:var(--ink-muted);">Learn chess openings by playing them. Free &amp; open source.</div>
             </div>
           </div>
@@ -1855,7 +1855,7 @@ export function renderHome(containerEl, route) {
       : `Custom FEN: ${fen.split(' ').slice(0, 2).join(' ')}`;
     posOpenAnalysisEl.href = `#/analysis?fen=${encodeURIComponent(fen)}`;
 
-    // 1. OpenReps Matching Courses & Candidate Next Moves
+    // 1. Cavalier Matching Courses & Candidate Next Moves
     const { matchingCourses, nextMoves } = searchCoursesByExactFen(fen, posMovesSan);
     posMatchingCourseIds = new Set(matchingCourses.map((c) => c.id));
     posCourseCountEl.textContent = `${matchingCourses.length} matching ${matchingCourses.length === 1 ? 'course' : 'courses'}`;
@@ -1868,7 +1868,7 @@ export function renderHome(containerEl, route) {
         </button>
       `).join('');
     } else {
-      posNextMovesEl.innerHTML = `<span style="font-size:12.5px;color:var(--ink-faint);">No further OpenReps course continuations from this exact position. Explore Lichess stats below!</span>`;
+      posNextMovesEl.innerHTML = `<span style="font-size:12.5px;color:var(--ink-faint);">No further Cavalier course continuations from this exact position. Explore Lichess stats below!</span>`;
     }
 
     if (matchingCourses.length) {
@@ -2116,7 +2116,7 @@ export function renderHome(containerEl, route) {
     if (matchingCourses.length) {
       const top = matchingCourses[0];
       if (heroBoardStatusEl) {
-        heroBoardStatusEl.textContent = `${matchingCourses.length} matching ${matchingCourses.length === 1 ? 'course' : 'courses'} in OpenReps`;
+        heroBoardStatusEl.textContent = `${matchingCourses.length} matching ${matchingCourses.length === 1 ? 'course' : 'courses'} in Cavalier`;
       }
       if (heroBoardCtaEl) {
         heroBoardCtaEl.href = `#/opening/${encodeURIComponent(top.slug)}`;

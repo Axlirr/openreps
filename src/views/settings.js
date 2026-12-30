@@ -502,7 +502,7 @@ export function renderSettings(containerEl) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `openreps-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `cavalier-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -522,7 +522,7 @@ export function renderSettings(containerEl) {
         showToast('Backup imported. Everything is restored.', 'success');
         render({ keepScroll: true });
       } catch (err) {
-        showToast(err?.message || 'That file is not an OpenReps backup.', 'error');
+        showToast(err?.message || 'That file is not a Cavalier backup.', 'error');
       } finally {
         importEl.value = '';
       }

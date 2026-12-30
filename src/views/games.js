@@ -729,9 +729,7 @@ export function renderGames(containerEl, route) {
           style="margin-top:0;" ${importing ? 'disabled' : ''}>
           Review all new games (${unreviewed})
         </button>
-        <p class="gm-batch-note">Accuracy is an estimate from the built-in engine
-          (${escapeHtml(currentPresetLabel())} preset), not Stockfish. Each game is
-          saved as soon as its review finishes, so you can stop any time.</p>
+        <p class="gm-batch-note">Scored locally with Win% accuracy (${escapeHtml(currentPresetLabel())} preset via Stockfish 19 WASM / PeSTO). Each game saves as soon as its review finishes, so you can stop any time.</p>
         <p class="gm-status" id="gm-batch-message" role="status" aria-live="polite"></p>
       </div>`;
     batchEl.querySelector('#gm-batch-btn')?.addEventListener('click', runBatchReview);
@@ -751,8 +749,7 @@ export function renderGames(containerEl, route) {
     batchEl.innerHTML = `
       <div class="gm-card">
         <h2>Reviewing your games</h2>
-        <p class="gm-batch-note">Accuracy is an estimate from the built-in engine
-          (${escapeHtml(presetName)} preset), not Stockfish.</p>
+        <p class="gm-batch-note">Scored locally with Win% accuracy (${escapeHtml(presetName)} preset).</p>
         <div class="gm-progress-wrap">
           <div class="gm-progress" role="progressbar" aria-label="Batch review progress"
             aria-valuemin="0" aria-valuemax="100" id="gm-batch-bar-wrap">

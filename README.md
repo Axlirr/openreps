@@ -1,54 +1,106 @@
-# ♔ OpenReps — The Free, Open-Source Chess Learning Platform
+<div align="center">
 
-> **Master chess openings, middlegame plans, tactics, and endgames — 100% free, local-first, zero paywalls, zero build tools required.**
+<img src="./docs/banner.jpg" alt="Cavalier — Open-Source Chess Analysis, Game Review & Opening Mastery" width="100%" />
 
-- **Live Web App (GitHub Pages):** https://axlirr.github.io/openreps/
-- **Repository:** https://github.com/Axlirr/openreps
-- **License:** MIT
+<br />
 
-OpenReps synthesizes the best ideas from across the modern chess learning ecosystem into one cohesive, open-source web platform:
+# Cavalier
 
-| Feature | Inspired By | How OpenReps Delivers It (Free & Open Source) |
-|---|---|---|
-| **7 Gamified Training Modes** | ChessReps + ChessTempo | Learn, FSRS-5 Practice, Endless Drill, 60s Time Trial, Opening Puzzles, Live Database Arena, and **Blindfold Visualization** |
-| **Interactive Visual Repertoire Tree & Live Gap Finder** | Chessbook + OpeningTree | Transposition-aware branching tree (`⇄`) + live **Lichess Explorer** rating-bracket coverage analysis that flags unprepared opponent lines and plugs gaps in 1 click |
-| **FSRS-5 Spaced Repetition** | Anki + Chessable + Chessbook | Official 19-parameter FSRS-5 algorithm with live Retrievability %, Stability, manual `Again / Hard / Good / Easy` overrides, Pause/Priority line controls, and Global Due Queue |
-| **Model Games ("Guess-the-Master's-Move")** | Chessable + Chessbook | Interactive classic GM games (Morphy, Capablanca, Karpov, Fischer, Kasparov) + Middlegame Plan callouts so you learn *ideas*, not rote memorization |
-| **Analysis Board + Live Explorer + Game Review** | Lichess + Chess.com | Web Worker PeSTO engine (3 Multi-PV lines + Eval Bar), side-by-side Live Lichess/Masters Explorer W/D/L bars, and full **Game Accuracy Review** with SVG Evaluation Graph |
-| **Chess.com & Lichess Opening Review** | Chessbook + OpeningTree | Connects directly to public Chess.com & Lichess APIs to scan recent games, chart opening W/D/L performance, detect early deviations, and **auto-generate custom drill courses** |
-| **Course Studio & Lichess Study Importer** | Lichess Studies + Listudy | Visual tree builder, course forking, multi-variation PGN upload, and live Public Lichess Study URL import |
-| **Rated Endgame Lab** | ChessReps Endgames | 12 fundamental & practical endgames played live against our in-browser PeSTO engine with engine hints and Elo tracking |
+**Open-source chess analysis, Win% game review, Chess Coach, Play vs Bots, and FSRS-5 opening mastery — 100% free, local-first, zero build step.**
+
+<p>
+  <a href="https://axlirr.github.io/openreps/"><img src="https://img.shields.io/badge/Live_Demo-Launch_Cavalier-0a84ff?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Demo" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-30d158?style=for-the-badge" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/Engine-Stockfish_19_WASM_%2B_PeSTO-5e5ce6?style=for-the-badge" alt="Stockfish 19 WASM" />
+  <img src="https://img.shields.io/badge/Build-Zero--Build_ES2022-1c1c1e?style=for-the-badge" alt="Zero-Build ES2022" />
+  <a href="./tests/verify.html"><img src="https://img.shields.io/badge/Tests-78%2F78_Passing-26a641?style=for-the-badge" alt="78/78 Tests Passing" /></a>
+</p>
+
+<p>
+  <em>Formerly OpenReps · Built in <a href="https://github.com/Axlirr/openreps">Axlirr/openreps</a></em>
+</p>
+
+</div>
 
 ---
 
-## Quick Start (Zero Build Step!)
+## Visual Showcase
 
-OpenReps is built with **native ES2022 modules**, custom vector SVG piece sets, Web Audio sound synthesis, and a Web Worker chess engine — **no Node.js, bundlers, or API keys required!**
+### Sculptural 3D Landing & One-Step Import
+Enter your **Chess.com** or **Lichess** username once — Cavalier fetches your recent games automatically and takes you straight into your dashboard with zero login walls.
 
-### Run Locally
+<p align="center">
+  <img src="./docs/screenshots/landing-desktop.png" alt="Cavalier 3D Landing Page" width="100%" />
+</p>
 
-**Windows (PowerShell):**
-```powershell
-.\scripts\serve.ps1
-# Opens at http://127.0.0.1:4173/
-```
+### Player Home Dashboard — Ratings, Activity Heatmap & Game History
+Custom vector emblems for **Daily, Rapid, Blitz, Bullet, and Classical**, a GitHub-style emerald **Activity Heatmap** combining games and FSRS reps, and a crisp **Game History** feed with 1-tap Game Review.
 
-**macOS / Linux:**
+<p align="center">
+  <img src="./docs/screenshots/home-dashboard.png" alt="Cavalier Home Dashboard with Ratings, Heatmap and Game History" width="100%" />
+</p>
+
+### Board Analysis, Win% Game Review & Chess Coach
+Hybrid **Stockfish 19 Lite WASM** + local **PeSTO** Web Worker engine, Lichess expected **Win% accuracy**, **Opening Book (`B`)** recognition, interactive Evaluation Advantage Graph, and a deterministic **Chess Coach** explaining forks, hanging pieces, missed mates, and best continuations.
+
+<p align="center">
+  <img src="./docs/screenshots/analysis-coach.png" alt="Cavalier Analysis Board with Chess Coach and Game Review" width="100%" />
+</p>
+
+### Play vs Bots Arena & Mobile-First Experience
+Challenge **8 calibrated local bots (400–2200 Elo)** with live clocks, premoves, hints, takebacks, and instant 1-click Game Review — designed with responsive Apple Liquid-Glass ergonomics on desktop and mobile.
+
+<table>
+  <tr>
+    <td width="72%" valign="top">
+      <img src="./docs/screenshots/play-bots.png" alt="Cavalier Play vs Bots Arena" width="100%" />
+      <p align="center"><sub><strong>Play vs Bots</strong> — 8 local opponents from Pip (400) to Kronos (2200)</sub></p>
+    </td>
+    <td width="28%" valign="top">
+      <img src="./docs/screenshots/mobile-home.png" alt="Cavalier Mobile Home Dashboard" width="100%" />
+      <p align="center"><sub><strong>Mobile Home</strong> — Swipeable Ratings, Heatmap &amp; zero-zoom touch UX</sub></p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Key Capabilities
+
+| Area | What Cavalier Includes (100% Free & Local-First) |
+|---|---|
+| **Player Dashboard (`#/`)** | Bespoke **Rapid, Blitz, Bullet, Daily & Classical** SVG logos, 6-month GitHub-style emerald **Activity Heatmap**, and **Game History** with opponent avatars, `+`/`−`/`=` badges, Accuracy %, and 1-tap Review |
+| **Hybrid Engine & Game Review (`#/analysis`)** | **Stockfish 19 Lite WASM** (zero COOP/COEP headers) with instant local **PeSTO** Web Worker fallback, Lichess expected **Win% accuracy**, **Book** move detection, **Chess Coach** tactical explanations, Eval Graph, and mobile thumb stepper |
+| **Play vs Bots (`#/play`)** | 8 calibrated offline bots (400–2200 Elo) with countdown clocks, premoves, hints, takebacks, local W/D/L records, and 1-click **Review This Game →** |
+| **Blunder Puzzles (`#/blunder-puzzles`)** | Automatically extracts mistakes & blunders from your reviewed games and schedules them with **FSRS-5** spaced repetition |
+| **Opening Repertoire Trainer (`#/learn`, `#/review`)** | 14 curated White & Black courses (155+ annotated lines, 2,277+ verified moves), 19-parameter **FSRS-5** scheduling, 7 training modes including **Blindfold**, and **Course Studio** (`#/course-creator`) |
+| **Visual Repertoire Tree (`#/tree`)** | Transposition-aware move graph paired with live **Lichess / Masters Explorer** gap analysis |
+| **Performance Report & Endgame Arena (`#/report`, `#/endgames`)** | Phase-by-phase error trends, opening W/D/L breakdown, and 12 interactive endgame labs |
+| **Deep Customization (`#/settings`)** | Dark / Light / System themes, 6 accents, 20 board themes, 18 open-source Lichess SVG piece sets, Auto-Queen, Move Badges toggle, and full JSON Backup / Restore |
+
+---
+
+## Quick Start (Zero Build Step)
+
+Cavalier ships as **native ES2022 modules** with zero bundlers, zero Node dependencies, and zero backend keys required.
+
 ```bash
+git clone https://github.com/Axlirr/openreps.git
+cd openreps
+
+# macOS / Linux
 ./scripts/serve.sh
-# Opens at http://127.0.0.1:4173/
+# or: python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-### Deploy to GitHub Pages
-A GitHub Actions workflow is pre-configured at `.github/workflows/deploy-pages.yml`. Simply enable **Settings → Pages → Source: GitHub Actions** on your fork or repository and every push to `main` deploys automatically!
+Open **http://127.0.0.1:4173/** in any modern browser.
 
----
-
-## Curated Library Included (14 Courses · 155+ Annotated Lines)
-
-- **White Repertoires:** The Italian Game, Ruy Lopez, London System, Queen's Gambit, Vienna Gambit, Fried Liver Attack, Scotch Game
-- **Black Repertoires:** Caro-Kann Defense, Sicilian Defense (Najdorf, Dragon & Anti-Sicilians), French Defense, King's Indian Defense, Petroff Defense, Scandinavian Defense, Traps & Refutations
-- **Plus:** 20+ Opening-Specific Tactical Puzzles, 12 Rated Endgame Scenarios, and 7 Interactive Master Model Games.
+### Automated Verification Suite
+Open **http://127.0.0.1:4173/tests/verify.html** to run all **78 automated browser tests** covering:
+- Perft depths 1–3, en passant, promotion, checkmate & draw rules
+- 100% move legality across all 14 courses, 23 opening puzzles, 12 endgames & 7 GM model games
+- FSRS-5 scheduling, Saved Games store, Blunder Puzzle extraction, and Player Stats
+- Lichess Win% accuracy math, Opening Book recognition, Chess Coach tactical detection, Activity Heatmap & Time-Control SVG logos
 
 ---
 
@@ -56,44 +108,60 @@ A GitHub Actions workflow is pre-configured at `.github/workflows/deploy-pages.y
 
 ```text
 openreps/
-├── index.html                   # SPA shell
+├── index.html                    # SPA shell + pre-paint theme boot
+├── favicon.svg                   # Sculpted glass Knight emblem
+├── assets/
+│   └── hero-sculpture.jpg        # 3D crystal chess sculpture for landing hero
+├── docs/
+│   ├── banner.jpg                # Repository hero banner
+│   └── screenshots/              # Desktop & mobile UI screenshots
 ├── src/
+│   ├── app.js                    # Liquid-glass shell & hash router dispatcher
+│   ├── components/
+│   │   ├── brand.js              # Cavalier sculpted Knight SVG mark
+│   │   ├── chessboard.js         # Drag/click/premove/keyboard board + single-path SVG arrows
+│   │   ├── navbar.js             # Frosted-glass top bar
+│   │   ├── sidebar.js            # Floating glass sidebar & mobile bottom tab bar
+│   │   └── time-icons.js         # Custom Rapid, Blitz, Bullet, Daily & Classical SVG logos
 │   ├── core/
-│   │   ├── chess.js             # Full spec-compliant chess rules, FEN, SAN, UCI & PGN variation parser
-│   │   ├── fsrs.js              # Official 19-parameter FSRS-5 spaced repetition scheduler
-│   │   ├── lichess-api.js       # Public Lichess Explorer, Lichess Study, & Chess.com Games client
-│   │   ├── storage.js           # Local-first persistence + full JSON backup/restore
-│   │   ├── sound.js             # Procedural Web Audio move/capture/check/victory SFX
-│   │   ├── confetti.js          # Golden star confetti engine
-│   │   └── router.js            # GitHub Pages-compatible hash SPA router
+│   │   ├── chess.js              # Spec-compliant rules, FEN, SAN, UCI & PGN variation parser
+│   │   ├── coach-explainer.js    # Deterministic tactical Chess Coach & Opening Book recognizer
+│   │   ├── fsrs.js               # 19-parameter FSRS-5 spaced-repetition scheduler
+│   │   ├── games-store.js        # Local saved games + compact review persistence
+│   │   ├── lichess-api.js        # Public Chess.com & Lichess Games + Opening Explorer client
+│   │   ├── player-stats.js       # Ratings, Activity Heatmap & Game History computations
+│   │   ├── review-runner.js      # Win% accuracy & Book-aware full-game review runner
+│   │   └── storage.js            # Local-first state store + JSON backup/restore
 │   ├── engine/
-│   │   ├── chess-engine.js      # Tapered PeSTO Alpha-Beta + Quiescence + Multi-PV + Elo-scaled AI
-│   │   ├── engine-worker.js     # Non-blocking Web Worker wrapper
-│   │   └── engine-client.js     # Async worker client with main-thread fallback
-│   ├── data/                    # 14 courses, SVG piece sets, puzzles, endgames, model games, guides
-│   ├── components/              # Interactive drag/click/arrow Chessboard, Navbar, Settings/Profile Modals
-│   └── views/                   # Hub, Visual Tree & Gap Finder, 7-Mode Trainer, Analysis, Endgames, Review, Studio, Guides, Analytics
+│   │   ├── stockfish-client.js   # Stockfish 19 Lite WASM single-threaded worker client
+│   │   ├── chess-engine.js       # Tapered PeSTO Alpha-Beta + Win% math + Elo bot AI
+│   │   └── engine-client.js      # Hybrid Stockfish/PeSTO live & serialized batch client
+│   ├── data/                     # 14 courses, 18 piece sets, 20 board themes, puzzles, endgames
+│   └── views/                    # Landing, Home Dashboard, Analysis, Play Bots, Games, Report, Trainer, Settings
 └── tests/
-    └── verify.html              # Automated browser test suite (Perft, FSRS, Engine, & 100% course line legality)
+    └── verify.html               # 78-test browser verification suite
 ```
 
 ---
 
 ## Keyboard Shortcuts
 
-- `←` / `→` — Step backward / forward through moves
-- `F` — Flip board orientation
-- `H` — Show hint (press again to solve)
-- `R` — Restart current line
-- `Z` — Toggle distraction-free Zen Focus mode
-- `Space` — Brief 2-second board peek in Blindfold mode
-- **Right-click / Right-drag on board** — Draw tactical arrows & highlight squares
+| Key | Action |
+|---|---|
+| `←` / `→` | Step backward / forward through moves |
+| `Home` / `End` | Jump to start / end of line |
+| `F` | Flip board orientation |
+| `H` | Show hint in trainer |
+| `R` | Restart current line |
+| `Z` | Toggle distraction-free focus mode |
+| `Right-click / drag` | Highlight squares & draw tactical arrows |
 
 ---
 
-## Privacy & Data Portability
+## Privacy & Contributing
 
-All progress, FSRS-5 memory schedules, custom repertoires, and streaks stay **100% private in your browser's `localStorage`**. Export or restore your entire learning history as JSON anytime from the Profile menu.
+- **100% Local-First:** All games, reviews, FSRS schedules, bot records, and settings stay strictly in your browser's `localStorage`. Export or restore a complete JSON backup anytime in **Settings → Profile & Backup**.
+- **Contributions Welcome:** See [CONTRIBUTING.md](./CONTRIBUTING.md) and [docs/design-credits.md](./docs/design-credits.md). Every push to `main` deploys automatically to GitHub Pages via `.github/workflows/deploy-pages.yml`.
 
 ---
 

@@ -174,7 +174,7 @@ export function renderMore(containerEl) {
     <div class="more-page">
       <div class="cr-card-kicker">Directory</div>
       <h1 class="more-title">All Tools</h1>
-      <p class="more-sub">Every analysis, repertoire, and training tool in OpenReps — also accessible anytime from the left sidebar.</p>
+      <p class="more-sub">Every analysis, repertoire, and training tool in Cavalier — also accessible anytime from the left sidebar.</p>
 
       <nav class="more-list" aria-label="All tools">
         <a class="more-row more-row-settings" href="#/settings">
@@ -220,7 +220,7 @@ export function renderMore(containerEl) {
 
       <section class="more-oss-card" aria-label="Open source and community">
         <div class="more-oss-head">
-          <strong>OpenReps is 100% free &amp; MIT open source</strong>
+          <strong>Cavalier is 100% free &amp; MIT open source</strong>
           <span class="badge badge-emerald">MIT License</span>
         </div>
         <p class="more-oss-desc">Zero paywalls, zero build step, local-first storage. Fork the repo, add an opening course, or report a bug on GitHub.</p>

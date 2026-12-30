@@ -41,9 +41,10 @@
     } from '../src/core/blunder-puzzles.js';
     import { Rating as FsrsRating } from '../src/core/fsrs.js';
     import {
-      timeClassSummaries, lastSevenDays, recentPlayerGames,
+      timeClassSummaries, lastSevenDays, recentPlayerGames, activityHeatmap,
       shortTimeControl, relativeTime, playerOutcome,
     } from '../src/core/player-stats.js';
+    import { getTimeControlLogoSvg, normalizeTimeClass } from '../src/components/time-icons.js';
 
     const logEl = document.getElementById('log');
     const summaryEl = document.getElementById('summary');
@@ -492,6 +493,33 @@
       });
       assert(forkExpl.motifs.includes('Fork') && /fork/i.test(forkExpl.detail),
         `Coach detects Knight fork (${forkExpl.detail})`);
+    }
+
+    // 12. Activity Heatmap, recentPlayerGames options & Time-Control SVG Logos
+    {
+      const now = new Date(2026, 5, 18, 12, 0, 0).getTime(); // Jun 18, 2026
+      const day = 86400000;
+      const sampleGames = [
+        { source: 'chesscom', white: 'Hero', black: 'Opp1', whiteRating: 600, blackRating: 590, result: '1-0', userColor: 'w', username: 'hero', dateTs: now, timeClass: 'rapid', pgn: '1. e4 e5' },
+        { source: 'chesscom', white: 'Hero', black: 'Opp2', whiteRating: 610, blackRating: 605, result: '1-0', userColor: 'w', username: 'hero', dateTs: now - 3600000, timeClass: 'blitz', pgn: '1. d4 d5' },
+        { source: 'lichess', white: 'Opp3', black: 'Hero', whiteRating: 1200, blackRating: 1210, result: '0-1', userColor: 'b', username: 'hero', dateTs: now - 5 * day, timeClass: 'bullet', pgn: '1. e4 c5' },
+      ];
+      const recOpts = recentPlayerGames(sampleGames, 'hero', { platform: 'all', limit: 2 });
+      assert(recOpts.length === 2 && recOpts[0].black === 'Opp1', 'recentPlayerGames supports options object { platform, limit }');
+      const heat = activityHeatmap(sampleGames, 'hero', { weeks: 26, streakHistory: { '2026-06-10': 2 }, now });
+      assert(heat.weeks.length === 26 && heat.weeks.every((c) => c.length === 7), 'activityHeatmap generates 26x7 calendar grid');
+      assert(heat.totalCount === 5 && heat.totalGames === 3 && heat.activeDays === 3,
+        `activityHeatmap combines games and streak reps accurately (total=${heat.totalCount}, games=${heat.totalGames}, days=${heat.activeDays})`);
+      assert(heat.monthLabels.length >= 5, `activityHeatmap includes month header labels (${heat.monthLabels.map((m) => m.label).join(', ')})`);
+
+      const classes = ['rapid', 'blitz', 'bullet', 'daily', 'classical'];
+      const allSvgsOk = classes.every((tc) => {
+        const svg = getTimeControlLogoSvg(tc, 40);
+        return svg.startsWith('<svg') && svg.includes('viewBox="0 0 48 48"');
+      });
+      assert(allSvgsOk, 'Bespoke SVG logos render cleanly for Rapid, Blitz, Bullet, Daily, and Classical');
+      assert(normalizeTimeClass({ timeControl: '180+0' }) === 'blitz' && normalizeTimeClass({ timeControl: '60+0' }) === 'bullet' && normalizeTimeClass({ timeControl: '600+0' }) === 'rapid',
+        'normalizeTimeClass infers bullet/blitz/rapid from raw seconds');
     }
 
     window.__VERIFY_RESULT__ = { passed, failed, failures, totalLinesChecked, totalMovesChecked };
