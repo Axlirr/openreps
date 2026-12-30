@@ -16,7 +16,7 @@ import { Chess, START_FEN, idxToSq } from '../core/chess.js';
 import { getSettings } from '../core/storage.js';
 import { getPieceSvgMarkup } from '../data/pieces.js';
 
-const ANIMATION_MS = { slow: 420, normal: 240, fast: 130 };
+const ANIMATION_MS = { slow: 280, normal: 155, fast: 90 };
 
 function readSettings() {
   try {
@@ -593,9 +593,9 @@ export class Chessboard {
     }
   }
 
-  _pointToSq(clientX, clientY) {
-    const rect = this._boardEl.getBoundingClientRect();
+  _pointToSqWithRect(clientX, clientY, rect) {
     if (
+      !rect ||
       clientX < rect.left ||
       clientX >= rect.right ||
       clientY < rect.top ||
@@ -608,6 +608,10 @@ export class Chessboard {
     return displayRCToSq(row, col, this._options.orientation);
   }
 
+  _pointToSq(clientX, clientY) {
+    return this._pointToSqWithRect(clientX, clientY, this._boardEl.getBoundingClientRect());
+  }
+
   _getRightClickColor(e) {
     if (e.shiftKey) return 'emerald';
     if (e.altKey) return 'rose';
@@ -617,7 +621,8 @@ export class Chessboard {
 
   _handlePointerDown(e) {
     if (this._destroyed) return;
-    const sq = this._pointToSq(e.clientX, e.clientY);
+    const rect = this._boardEl.getBoundingClientRect();
+    const sq = this._pointToSqWithRect(e.clientX, e.clientY, rect);
     if (!sq) return;
 
     // Right-click drawing (Lichess / Chess.com style); also cancels any queued premove
@@ -631,6 +636,7 @@ export class Chessboard {
       this._rightDrag = {
         startSq: sq,
         hoverSq: sq,
+        rect,
         color: this._getRightClickColor(e),
       };
       return;
@@ -659,6 +665,8 @@ export class Chessboard {
       this._options.onSquareClick(sq);
     }
 
+    const isTouch = e.pointerType === 'touch';
+
     if (!this._options.interactive) {
       if (this._canPremove()) {
         const piece = this._boardMap.get(sq);
@@ -670,6 +678,7 @@ export class Chessboard {
         }
         if (piece && piece.color === this._options.premoveColor) {
           e.preventDefault();
+          try { this._boardEl.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
           const wasAlreadySelected = this._premoveSelectedSq === sq;
           this._premoveSelectedSq = sq;
           this._renderBoard();
@@ -677,8 +686,15 @@ export class Chessboard {
             sq,
             piece,
             pointerId: e.pointerId,
+            pointerType: e.pointerType,
+            isTouch,
+            rect,
+            size: rect.width / 8,
             startX: e.clientX,
             startY: e.clientY,
+            lastX: e.clientX,
+            lastY: e.clientY,
+            rafId: 0,
             active: false,
             ghostEl: null,
             hoverSq: sq,
@@ -706,6 +722,7 @@ export class Chessboard {
 
     if (piece && legal.length > 0) {
       e.preventDefault();
+      try { this._boardEl.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
       const wasAlreadySelected = this._selectedSq === sq;
       this._selectedSq = sq;
       this._legalMoves = legal;
@@ -715,8 +732,15 @@ export class Chessboard {
         sq,
         piece,
         pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        isTouch,
+        rect,
+        size: rect.width / 8,
         startX: e.clientX,
         startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        rafId: 0,
         active: false,
         ghostEl: null,
         hoverSq: sq,
@@ -728,12 +752,21 @@ export class Chessboard {
     }
   }
 
+  _positionDragGhost(drag) {
+    if (!drag?.ghostEl) return;
+    const half = drag.size / 2;
+    const touchLift = drag.isTouch ? drag.size * 0.42 : 0;
+    const x = drag.lastX - half;
+    const y = drag.lastY - half - touchLift;
+    drag.ghostEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+
   _handlePointerMove(e) {
     if (this._destroyed) return;
 
-    // Right-drag preview arrow
+    // Right-drag preview arrow (using cached rect — zero layout thrash)
     if (this._rightDrag) {
-      const hoverSq = this._pointToSq(e.clientX, e.clientY);
+      const hoverSq = this._pointToSqWithRect(e.clientX, e.clientY, this._rightDrag.rect);
       if (hoverSq && hoverSq !== this._rightDrag.hoverSq) {
         this._rightDrag.hoverSq = hoverSq;
         this._renderArrows();
@@ -741,27 +774,40 @@ export class Chessboard {
       return;
     }
 
-    if (!this._drag || e.pointerId !== this._drag.pointerId) return;
+    const drag = this._drag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
 
-    const dist = Math.hypot(e.clientX - this._drag.startX, e.clientY - this._drag.startY);
-    if (!this._drag.active && dist >= 5) {
-      this._startDragGhost(e);
+    drag.lastX = e.clientX;
+    drag.lastY = e.clientY;
+
+    if (!drag.active) {
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (dx * dx + dy * dy >= 6) { // ~2.5px instant pickup threshold
+        this._startDragGhost(e);
+      } else {
+        return;
+      }
     }
 
-    if (this._drag.active && this._drag.ghostEl) {
-      const half = this._drag.size / 2;
-      this._drag.ghostEl.style.transform = `translate3d(${e.clientX - half}px, ${e.clientY - half}px, 0)`;
+    // Coalesce DOM transform + square-hover updates into a single VSync frame
+    if (!drag.rafId) {
+      drag.rafId = requestAnimationFrame(() => {
+        drag.rafId = 0;
+        if (this._destroyed || this._drag !== drag || !drag.active) return;
+        this._positionDragGhost(drag);
 
-      const hoverSq = this._pointToSq(e.clientX, e.clientY);
-      if (hoverSq !== this._drag.hoverSq) {
-        if (this._drag.hoverSq) {
-          this._sqToCell.get(this._drag.hoverSq)?.sqEl.classList.remove('drag-over');
+        const hoverSq = this._pointToSqWithRect(drag.lastX, drag.lastY, drag.rect);
+        if (hoverSq !== drag.hoverSq) {
+          if (drag.hoverSq) {
+            this._sqToCell.get(drag.hoverSq)?.sqEl.classList.remove('drag-over');
+          }
+          drag.hoverSq = hoverSq;
+          if (hoverSq) {
+            this._sqToCell.get(hoverSq)?.sqEl.classList.add('drag-over');
+          }
         }
-        this._drag.hoverSq = hoverSq;
-        if (hoverSq) {
-          this._sqToCell.get(hoverSq)?.sqEl.classList.add('drag-over');
-        }
-      }
+      });
     }
   }
 
@@ -770,8 +816,8 @@ export class Chessboard {
 
     // Complete right-click square highlight or arrow
     if (this._rightDrag && (e.button === 2 || e.type === 'pointercancel')) {
-      const { startSq, color } = this._rightDrag;
-      const endSq = this._pointToSq(e.clientX, e.clientY) || this._rightDrag.hoverSq;
+      const { startSq, color, rect } = this._rightDrag;
+      const endSq = this._pointToSqWithRect(e.clientX, e.clientY, rect) || this._rightDrag.hoverSq;
       this._rightDrag = null;
 
       if (endSq && startSq === endSq) {
@@ -799,11 +845,12 @@ export class Chessboard {
     if (!this._drag || e.pointerId !== this._drag.pointerId) return;
 
     const drag = this._drag;
+    try { this._boardEl.releasePointerCapture?.(e.pointerId); } catch { /* ignore */ }
     this._cleanupDragVisuals();
     this._drag = null;
 
     if (drag.isPremove) {
-      const dropSq = this._pointToSq(e.clientX, e.clientY);
+      const dropSq = this._pointToSqWithRect(e.clientX, e.clientY, drag.rect);
       if (drag.active && dropSq && dropSq !== drag.sq) {
         this._premove = { from: drag.sq, to: dropSq };
         this._premoveSelectedSq = null;
@@ -817,7 +864,7 @@ export class Chessboard {
     }
 
     if (drag.active) {
-      const dropSq = this._pointToSq(e.clientX, e.clientY);
+      const dropSq = this._pointToSqWithRect(e.clientX, e.clientY, drag.rect);
       if (dropSq && dropSq !== drag.sq && this._legalMoves.some((m) => m.to === dropSq)) {
         // The dragged piece already followed the pointer: the resulting
         // setPosition must snap, not slide the same move a second time.
@@ -833,13 +880,13 @@ export class Chessboard {
   }
 
   _startDragGhost(e) {
-    if (!this._drag) return;
-    this._drag.active = true;
-    const rect = this._boardEl.getBoundingClientRect();
-    const sqSize = rect.width / 8;
-    this._drag.size = sqSize;
+    const drag = this._drag;
+    if (!drag) return;
+    drag.active = true;
+    const sqSize = drag.size || (this._boardEl.getBoundingClientRect().width / 8);
+    drag.size = sqSize;
 
-    const srcCell = this._sqToCell.get(this._drag.sq);
+    const srcCell = this._sqToCell.get(drag.sq);
     srcCell?.pieceEl.classList.add('dragging');
 
     const ghost = document.createElement('div');
@@ -847,20 +894,31 @@ export class Chessboard {
     ghost.style.width = `${sqSize}px`;
     ghost.style.height = `${sqSize}px`;
     if (!this._options.blindfold || this._boardEl.classList.contains('peeking')) {
-      ghost.innerHTML = getPieceSvgMarkup(
-        this._drag.piece.color,
-        this._drag.piece.type,
-        this._options.pieceSet
-      );
+      // Clone the already-decoded piece node to avoid image/SVG flash on pickup
+      const existingNode = srcCell?.pieceEl?.firstElementChild;
+      if (existingNode) {
+        ghost.appendChild(existingNode.cloneNode(true));
+      } else {
+        ghost.innerHTML = getPieceSvgMarkup(
+          drag.piece.color,
+          drag.piece.type,
+          this._options.pieceSet
+        );
+      }
     }
-    const half = sqSize / 2;
-    ghost.style.transform = `translate3d(${e.clientX - half}px, ${e.clientY - half}px, 0)`;
+    drag.ghostEl = ghost;
+    drag.lastX = e.clientX;
+    drag.lastY = e.clientY;
+    this._positionDragGhost(drag);
     document.body.appendChild(ghost);
-    this._drag.ghostEl = ghost;
   }
 
   _cleanupDragVisuals() {
     if (!this._drag) return;
+    if (this._drag.rafId) {
+      cancelAnimationFrame(this._drag.rafId);
+      this._drag.rafId = 0;
+    }
     if (this._drag.ghostEl) {
       this._drag.ghostEl.remove();
       this._drag.ghostEl = null;
@@ -1102,12 +1160,15 @@ export class Chessboard {
     const sqSize = rect.width / 8;
     const orientation = this._options.orientation;
     const restores = [];
+    const animations = [];
+    const useWaapi = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
 
     for (const { from, to } of plan) {
       const fromRC = sqToDisplayRC(from, orientation);
       const toRC = sqToDisplayRC(to, orientation);
-      const sqEl = this._boardEl.querySelector(`[data-sq="${to}"]`);
-      const pieceEl = sqEl?.querySelector('.cb-piece');
+      const cell = this._sqToCell.get(to);
+      const sqEl = cell?.sqEl || this._boardEl.querySelector(`[data-sq="${to}"]`);
+      const pieceEl = cell?.pieceEl || sqEl?.querySelector('.cb-piece');
       if (!fromRC || !toRC || !sqEl || !pieceEl) continue;
       const dx = (fromRC.col - toRC.col) * sqSize * offsetScale;
       const dy = (fromRC.row - toRC.row) * sqSize * offsetScale;
@@ -1124,22 +1185,45 @@ export class Chessboard {
         pieceWillChange: pieceEl.style.willChange,
       });
       sqEl.style.overflow = 'visible';
-      sqEl.style.zIndex = '5';
-      pieceEl.style.zIndex = '5';
+      sqEl.style.zIndex = '6';
+      pieceEl.style.zIndex = '6';
       pieceEl.style.willChange = 'transform';
-      pieceEl.style.transition = 'none';
-      pieceEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+      if (useWaapi) {
+        const anim = pieceEl.animate(
+          [
+            { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+            { transform: 'translate3d(0, 0, 0)' },
+          ],
+          {
+            duration: durationMs,
+            easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)',
+            fill: 'none',
+          }
+        );
+        animations.push(anim);
+      } else {
+        pieceEl.style.transition = 'none';
+        pieceEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      }
     }
     if (!restores.length) return;
 
-    // Commit the offset start state before transitioning to identity.
-    void this._boardEl.offsetWidth;
-    for (const r of restores) {
-      r.pieceEl.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 0.61, 0.36, 1)`;
-      r.pieceEl.style.transform = '';
+    if (!useWaapi) {
+      void this._boardEl.offsetWidth;
+      for (const r of restores) {
+        r.pieceEl.style.transition = `transform ${durationMs}ms cubic-bezier(0.2, 0.9, 0.25, 1)`;
+        r.pieceEl.style.transform = '';
+      }
     }
 
+    let cleaned = false;
     const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      for (const anim of animations) {
+        try { anim.cancel(); } catch { /* ignore */ }
+      }
       for (const r of restores) {
         r.sqEl.style.overflow = r.sqOverflow;
         r.sqEl.style.zIndex = r.sqZIndex;
@@ -1152,7 +1236,16 @@ export class Chessboard {
     const timer = setTimeout(() => {
       if (this._pieceAnim?.timer === timer) this._pieceAnim = null;
       cleanup();
-    }, durationMs + 60);
+    }, durationMs + 40);
+    if (animations.length) {
+      animations[0].onfinish = () => {
+        if (this._pieceAnim?.timer === timer) {
+          clearTimeout(timer);
+          this._pieceAnim = null;
+          cleanup();
+        }
+      };
+    }
     this._pieceAnim = { timer, cleanup, plan, durationMs, startedAt: Date.now() - (1 - offsetScale) * durationMs };
   }
 

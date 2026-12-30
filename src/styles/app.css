@@ -1196,19 +1196,18 @@ body.zen-mode .zen-exit-btn {
   display: none;
 }
 
-/* Pieces */
+/* Pieces — zero resting CSS transition so drag/WAAPI glides never fight or stutter */
 .cb-piece {
   position: absolute;
-  inset: 5%;
+  inset: 4.5%;
   z-index: 3;
   pointer-events: none;
-  transition: opacity 220ms var(--ease-out), transform 180ms var(--ease-out);
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.32));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .cb-piece.dragging {
-  opacity: 0.22;
-  transform: scale(0.9);
+  opacity: 0.16;
 }
 
 .chessboard.interactive .cb-square.has-piece {
@@ -1225,9 +1224,10 @@ body.zen-mode .zen-exit-btn {
   height: 100%;
   pointer-events: none;
   user-select: none;
+  -webkit-user-drag: none;
 }
 
-/* Floating Drag Ghost */
+/* Floating Drag Ghost — GPU-composited, lightweight shadow, crisp pickup scale */
 .cb-drag-ghost {
   position: fixed;
   top: 0;
@@ -1235,11 +1235,14 @@ body.zen-mode .zen-exit-btn {
   pointer-events: none;
   z-index: var(--z-drag);
   will-change: transform;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
+  contain: layout style;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .cb-drag-ghost .chess-piece-svg {
   transform: scale(1.12);
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.36));
 }
 
 /* Legal Move Hints — must read at a glance on BOTH square colours,
@@ -4293,13 +4296,22 @@ input[type="email"], input[type="url"], select, textarea {
   background: radial-gradient(circle at 35% 30%, #ffffff, rgba(255,255,255,.75) 60%), var(--on-solid);
 }
 
-/* Board frame is glass; the board itself stays solid */
+/* Board frame stays crisp and opaque — skip backdrop-filter over 64 animated squares */
 .chessboard-frame {
-  background: var(--glass-frosted);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: var(--paper-raised);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-board), var(--glass-edge);
+  contain: layout style;
+}
+.chessboard {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.chessboard.blindfold .cb-piece {
+  transition: opacity 180ms ease, transform 180ms ease;
 }
 .mini-board { border: 1px solid var(--glass-border); }
 

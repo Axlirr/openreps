@@ -45,9 +45,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/styles/tokens.css?v=20261230-cavalier1" />
-  <link rel="stylesheet" href="./src/styles/app.css?v=20261230-cavalier1" />
-  <link rel="stylesheet" href="./src/styles/glass-shell.css?v=20261230-cavalier1" />
+  <link rel="stylesheet" href="./src/styles/tokens.css?v=20261230-cavalier2" />
+  <link rel="stylesheet" href="./src/styles/app.css?v=20261230-cavalier2" />
+  <link rel="stylesheet" href="./src/styles/glass-shell.css?v=20261230-cavalier2" />
 </head>
 <body class="bg-base text-fg antialiased">
   <a class="skip-link" href="#page-root">Skip to main content</a>
@@ -66,6 +66,20 @@
   </div>
   <div id="modal-root"></div>
   <div id="toast-root" aria-live="polite"></div>
-  <script type="module" src="./src/app.js?v=20261230-cavalier1"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "./src/views/games.js": "./src/views/games.js?v=20261230-cavalier2",
+        "./src/views/player.js": "./src/views/player.js?v=20261230-cavalier2",
+        "./src/views/analysis.js": "./src/views/analysis.js?v=20261230-cavalier2",
+        "./src/views/play-bots.js": "./src/views/play-bots.js?v=20261230-cavalier2",
+        "./src/components/chessboard.js": "./src/components/chessboard.js?v=20261230-cavalier2",
+        "./src/components/navbar.js": "./src/components/navbar.js?v=20261230-cavalier2",
+        "./src/components/time-icons.js": "./src/components/time-icons.js?v=20261230-cavalier2",
+        "./src/core/player-stats.js": "./src/core/player-stats.js?v=20261230-cavalier2"
+      }
+    }
+  </script>
+  <script type="module" src="./src/app.js?v=20261230-cavalier2"></script>
 </body>
 </html>
