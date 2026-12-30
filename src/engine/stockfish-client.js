@@ -153,6 +153,7 @@ function handleUciLine(line) {
     const doneJob = activeJob;
     activeJob = null;
     clearTimeout(doneJob.timer);
+    clearTimeout(doneJob.hardTimer);
 
     const sorted = [...doneJob.pvs.values()].sort((a, b) => a.idx - b.idx);
     const lines = sorted.map((pv) => {
@@ -202,13 +203,13 @@ export function analyzeWithStockfish(fen, options = {}) {
   }
 
   const multiPv = Math.max(1, Math.min(5, Number(options.multiPv) || 3));
-  const targetDepth = Math.max(8, Math.min(18, (Number(options.maxDepth) || 4) * 3));
   const timeLimitMs = Math.max(90, Math.min(2400, Number(options.timeLimitMs) || 650));
 
   return new Promise((resolve, reject) => {
     if (activeJob) {
       try { sfWorker.postMessage('stop'); } catch { /* ignore */ }
       clearTimeout(activeJob.timer);
+      clearTimeout(activeJob.hardTimer);
       activeJob.reject(new DOMException('Superseded analysis request', 'AbortError'));
       activeJob = null;
     }
@@ -217,7 +218,22 @@ export function analyzeWithStockfish(fen, options = {}) {
       if (activeJob?.timer === timer) {
         try { sfWorker.postMessage('stop'); } catch { /* ignore */ }
       }
-    }, timeLimitMs + 120);
+    }, timeLimitMs + 140);
+
+    // Hard watchdog: if Stockfish WASM stalls or drops bestmove, cleanly fall back to PeSTO
+    const hardTimer = setTimeout(() => {
+      if (activeJob?.hardTimer === hardTimer) {
+        const wedged = activeJob;
+        activeJob = null;
+        clearTimeout(wedged.timer);
+        sfState = 'failed';
+        if (sfWorker) {
+          try { sfWorker.terminate(); } catch { /* ignore */ }
+          sfWorker = null;
+        }
+        wedged.reject(new Error('Stockfish search timeout'));
+      }
+    }, timeLimitMs + 1100);
 
     activeJob = {
       fen,
@@ -228,14 +244,16 @@ export function analyzeWithStockfish(fen, options = {}) {
       resolve,
       reject,
       timer,
+      hardTimer,
     };
 
     try {
       sfWorker.postMessage(`setoption name MultiPV value ${multiPv}`);
       sfWorker.postMessage(`position fen ${fen}`);
-      sfWorker.postMessage(`go depth ${targetDepth} movetime ${timeLimitMs}`);
+      sfWorker.postMessage(`go movetime ${timeLimitMs}`);
     } catch (err) {
       clearTimeout(timer);
+      clearTimeout(hardTimer);
       activeJob = null;
       reject(err);
     }

@@ -28,6 +28,12 @@ import {
   computeWinPctAccuracy,
 } from '../core/review-runner.js';
 import { explainMove, isOpeningBookFen, lookupBookOpening } from '../core/coach-explainer.js';
+import {
+  renderCavalierCoachCrest,
+  renderPlaybackScanHtml,
+  updatePlaybackScanUi,
+  renderMatchReportHtml,
+} from '../components/match-review-stage.js';
 
 const SAMPLE_GAMES = [
   {
@@ -52,25 +58,331 @@ function ensureStyles() {
   style.id = STYLE_ID;
   style.textContent = `
     :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-    .an-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; color: var(--fg); }
-    .an-layout { display: grid; grid-template-columns: minmax(320px, 600px) minmax(340px, 1fr); gap: 22px; align-items: start; }
-    @media (max-width: 980px) { .an-layout { grid-template-columns: 1fr; } }
+    .an-page { max-width: 1280px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 16px 18px 64px; color: var(--fg); overflow-x: clip; }
+    .an-stage-section[hidden] { display: none !important; }
 
-    .an-board-col { display: flex; flex-direction: column; gap: 10px; }
-    .an-board-stage { display: flex; gap: 10px; align-items: stretch; }
-    .an-eval-wrap { width: 28px; min-width: 28px; border-radius: 8px; overflow: hidden; background: #1a1d16; border: 1.5px solid #1a1d16; position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
+    /* Top Cavalier Mode Header & Segmented Switcher */
+    .cv-an-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .cv-an-topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .cv-back-circle {
+      width: 36px; height: 36px; flex: 0 0 auto; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid color-mix(in srgb, var(--fg) 11%, transparent);
+      color: var(--fg); text-decoration: none; font-size: 16px; font-weight: 800;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .cv-back-circle:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--fg) 22%, transparent); }
+    .cv-an-title-wrap { min-width: 0; }
+    .cv-an-title { margin: 0; font-size: clamp(1.05rem, 2.4vw, 1.45rem); font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cv-an-sub { font-size: 12px; color: var(--fg-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .cv-mode-bar {
+      display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      margin-bottom: 14px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+    }
+    .cv-mode-bar::-webkit-scrollbar { display: none; }
+    .cv-mode-bar[hidden] { display: none !important; }
+    .cv-mode-pill {
+      flex: 1 0 auto; padding: 8px 14px; border: none; border-radius: 999px;
+      background: transparent; color: var(--fg-muted); font-family: inherit;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background-color 150ms ease, color 150ms ease; white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .cv-mode-pill:hover { color: var(--fg); }
+    .cv-mode-pill.active {
+      background: color-mix(in srgb, var(--accent-strong) 22%, var(--surface-2));
+      color: var(--fg);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
+    }
+    .cv-pill-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+      background: #ef4444; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1;
+    }
+
+    /* Stage 1: Live Match Playback Scan Cinema */
+    .cv-scan-shell { max-width: 540px; margin: 4px auto 24px; }
+    .cv-scan-card {
+      padding: 18px; border-radius: 22px;
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      backdrop-filter: blur(24px) saturate(165%); -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid color-mix(in srgb, var(--fg) 11%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 22px 54px rgba(0, 0, 0, 0.36);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .cv-scan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .cv-scan-head-copy { min-width: 0; }
+    .cv-scan-kicker {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.11em; color: var(--accent);
+    }
+    .cv-scan-pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8; animation: cvPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes cvPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+    .cv-scan-title { margin: 4px 0 0; font-size: 17px; font-weight: 900; letter-spacing: -0.02em; }
+    .cv-scan-sub { font-size: 12px; color: var(--fg-muted); margin-top: 2px; }
+    .cv-glass-pill-btn {
+      flex: 0 0 auto; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+      background: color-mix(in srgb, var(--fg) 6%, transparent);
+      color: var(--fg); font-family: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .cv-glass-pill-btn:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+
+    .cv-scan-stage { display: flex; gap: 10px; align-items: stretch; }
+    .cv-scan-eval {
+      width: 22px; min-width: 22px; border-radius: 8px; overflow: hidden;
+      background: #141821; border: 1px solid rgba(255,255,255,0.14);
+      position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .cv-scan-eval-fill { width: 100%; background: #f8fafc; transition: height 140ms ease; }
+    .cv-scan-eval-tag {
+      position: absolute; left: 0; right: 0; bottom: 3px; text-align: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 900;
+      color: #0f172a; background: rgba(248,250,252,0.92); padding: 1px 0;
+    }
+    .cv-scan-board-wrap { flex: 1; min-width: 0; position: relative; border-radius: 12px; overflow: hidden; }
+    .cv-scan-sweep-glow {
+      position: absolute; inset: 0; pointer-events: none; z-index: 9;
+      background: linear-gradient(115deg, transparent 35%, rgba(56,189,248,0.16) 50%, transparent 65%);
+      transform: translateX(-100%); animation: cvSweep 1.6s ease-in-out infinite;
+    }
+    @keyframes cvSweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+    .cv-scan-telemetry { display: flex; flex-direction: column; gap: 8px; }
+    .cv-scan-telem-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cv-scan-move-pill {
+      font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800;
+      padding: 4px 10px; border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+      color: var(--fg);
+    }
+    .cv-scan-counter { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; color: var(--fg-muted); }
+    .cv-scan-wave-box { width: 100%; }
+    .cv-scan-bar-track { width: 100%; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; }
+    .cv-scan-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #6366f1); transition: width 120ms ease; }
+    .cv-scan-foot { font-size: 12px; color: var(--fg-muted); text-align: center; }
+
+    /* Stage 2: Cavalier Match Report */
+    .cv-report-shell { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .cv-report-card {
+      padding: 16px; border-radius: 20px;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 32px rgba(0, 0, 0, 0.24);
+    }
+    .cv-coach-crest { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.32)); }
+    .cv-debrief-row { display: flex; align-items: flex-start; gap: 14px; }
+    .cv-debrief-body { flex: 1; min-width: 0; }
+    .cv-debrief-kicker {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--accent);
+    }
+    .cv-opening-chip {
+      font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--fg-muted);
+      background: color-mix(in srgb, var(--fg) 6%, transparent); padding: 2px 8px; border-radius: 999px;
+    }
+    .cv-debrief-head { margin: 5px 0 6px; font-size: 16px; font-weight: 800; line-height: 1.35; letter-spacing: -0.015em; }
+    .cv-debrief-sub { font-size: 13px; color: var(--fg-muted); line-height: 1.55; }
+    .cv-inline-tag {
+      display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: #fff;
+    }
+    .cv-inline-tag.bad { background: #ef4444; }
+    .cv-inline-tag.warn { background: #f97316; }
+    .cv-inline-tag.amber { background: #d97706; }
+    .cv-sep { margin: 0 4px; opacity: 0.5; }
+
+    .cv-turning-strip {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+    }
+    .cv-turning-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+    .cv-turning-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cv-tp-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--fg) 5%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      color: var(--fg); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .cv-tp-chip:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+    .cv-tp-dot {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 900;
+      padding: 1px 5px; border-radius: 5px; color: #fff;
+    }
+
+    .cv-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .cv-card-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.09em; color: var(--fg-muted); }
+    .cv-card-hint { font-size: 11.5px; color: var(--fg-muted); }
+    .cv-wave-svg { width: 100%; height: 124px; display: block; border-radius: 12px; }
+    .cv-wave-svg.interactive { cursor: pointer; }
+
+    .cv-rings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cv-ring-card {
+      padding: 14px 12px; border-radius: 20px; text-align: center;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .cv-ring-card.is-you { border-color: color-mix(in srgb, var(--accent) 42%, transparent); }
+    .cv-ring-top { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
+    .cv-side-swatch { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; border: 1px solid rgba(148,163,184,0.45); }
+    .cv-side-swatch.white { background: #f8fafc; }
+    .cv-side-swatch.black { background: #1e293b; }
+    .cv-ring-name { font-size: 13.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+    .cv-you-pill { font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: var(--accent-strong); color: #fff; letter-spacing: 0.05em; }
+    .cv-ring-elo { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+    .cv-ring-visual { position: relative; width: 92px; height: 92px; margin: 8px 0 4px; display: flex; align-items: center; justify-content: center; }
+    .cv-ring-svg { width: 92px; height: 92px; display: block; }
+    .cv-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .cv-ring-pct { font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 900; line-height: 1.1; }
+    .cv-ring-lbl { font-size: 9.5px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+    .cv-ring-acpl { font-size: 11.5px; color: var(--fg-muted); }
+    .cv-ring-acpl strong { font-family: 'JetBrains Mono', monospace; color: var(--fg); }
+
+    .cv-ledger-rows { display: flex; flex-direction: column; gap: 4px; }
+    .cv-ledger-row {
+      display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+      padding: 7px 10px; border-radius: 10px;
+      background: color-mix(in srgb, var(--fg) 2.5%, transparent);
+    }
+    .cv-ledger-num { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--fg-muted); }
+    .cv-ledger-num.right { text-align: right; }
+    .cv-ledger-num.has-val { color: var(--fg); font-weight: 900; }
+    .cv-ledger-mid { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .cv-tier-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 24px; height: 22px; padding: 0 5px; border-radius: 7px;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 900; color: #fff;
+    }
+    .cv-tier-lbl { font-size: 13px; font-weight: 700; color: var(--fg); }
+
+    .cv-report-dock {
+      position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); z-index: 25;
+      padding: 14px; border-radius: 22px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(26px) saturate(180%); -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid color-mix(in srgb, var(--fg) 13%, transparent);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .cv-start-review-btn {
+      width: 100%; min-height: 50px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent-strong), #2563eb);
+      color: #fff; font-family: inherit; font-size: 15.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      cursor: pointer; box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-strong) 42%, transparent);
+      transition: transform 120ms ease, filter 140ms ease; touch-action: manipulation;
+    }
+    .cv-start-review-btn:hover { filter: brightness(1.08); }
+    .cv-start-review-btn:active { transform: scale(0.985); }
+    .cv-dock-secondary { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .cv-dock-link {
+      border: none; background: transparent; color: var(--fg-muted); font-family: inherit;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 4px 6px;
+      display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation;
+    }
+    .cv-dock-link:hover { color: var(--fg); }
+    .cv-dock-link.accent { color: var(--fg); }
+
+    /* Stage 3: Interactive Board Review Workbench */
+    .an-layout { display: grid; grid-template-columns: minmax(320px, 600px) minmax(340px, 1fr); gap: 22px; align-items: start; width: 100%; max-width: 100%; }
+    @media (max-width: 980px) { .an-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+
+    .an-board-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+    .an-board-stage { display: flex; gap: 8px; align-items: stretch; min-width: 0; max-width: 100%; }
+    .an-eval-wrap { width: 26px; min-width: 26px; border-radius: 8px; overflow: hidden; background: #1a1d16; border: 1.5px solid #1a1d16; position: relative; display: flex; flex-direction: column; justify-content: flex-end; user-select: none; }
     .an-eval-fill { width: 100%; background: #fbf8f0; transition: height 180ms ease; }
     .an-eval-wrap.flipped { justify-content: flex-start; }
-    .an-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 900; padding: 3px 1px; letter-spacing: -0.03em; z-index: 2; }
+    .an-eval-label { position: absolute; left: 0; right: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 900; padding: 3px 1px; letter-spacing: -0.03em; z-index: 2; }
     .an-eval-label:empty { display: none; }
     .an-eval-label.top { top: 0; color: #1a1d16; background: #fbf8f0; border-bottom: 1.5px solid #1a1d16; }
     .an-eval-label.bot { bottom: 0; color: #1a1d16; background: #fbf8f0; border-top: 1.5px solid #1a1d16; }
-    .an-board-box { flex: 1; min-width: 0; }
+    .an-board-box { flex: 1; min-width: 0; max-width: 100%; }
 
-    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 4px 10px; background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 8px; font-size: 12px; color: var(--fg-muted); }
-    .an-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; }
-    .an-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; }
-    .an-cap-adv { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); padding: 1px 6px; border-radius: 999px; }
+    .an-cap-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 4px 10px; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; font-size: 12px; color: var(--fg-muted); min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .an-cap-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; }
+    .an-cap-name { font-weight: 800; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    .an-cap-pieces { display: flex; align-items: center; gap: 1px; flex-wrap: nowrap; overflow: hidden; }
+    .an-cap-pieces .mini-piece-icon { width: 17px; height: 17px; display: inline-block; flex-shrink: 0; }
+    .an-cap-adv { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); padding: 1px 6px; border-radius: 999px; flex-shrink: 0; }
+
+    /* Horizontal Move Filmstrip beneath board */
+    .cv-filmstrip-wrap {
+      display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; max-width: 100%; overflow: hidden;
+    }
+    .cv-film-arrow {
+      width: 36px; height: 36px; flex: 0 0 auto; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      color: var(--fg); font-size: 16px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .cv-film-arrow:hover { background: var(--surface-2); }
+    .cv-filmstrip {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;
+      overflow-x: auto; scrollbar-width: none; padding: 4px 8px; border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 80%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+      scroll-behavior: smooth;
+    }
+    .cv-filmstrip::-webkit-scrollbar { display: none; }
+    .cv-film-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: var(--fg-muted); padding-left: 4px; flex: 0 0 auto; }
+    .cv-film-chip {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 9px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: var(--fg); font-family: 'JetBrains Mono', monospace;
+      font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .cv-film-chip:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+    .cv-film-chip.active { background: var(--accent-strong); color: #fff; }
+    .cv-film-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 16px; height: 16px; padding: 0 3px; border-radius: 5px;
+      font-size: 9.5px; font-weight: 900; color: #fff; line-height: 1;
+    }
+
+    /* Thumb-Friendly Primary Review Action Row */
+    .cv-review-actions {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1.5fr; gap: 7px;
+    }
+    .cv-act-btn {
+      min-height: 44px; padding: 6px 10px; border-radius: 13px;
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      color: var(--fg); font-family: inherit; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      cursor: pointer; touch-action: manipulation; transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .cv-act-btn:hover { background: var(--surface-2); }
+    .cv-act-btn.active {
+      background: color-mix(in srgb, var(--accent-strong) 20%, var(--surface-2));
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .cv-act-btn.primary {
+      background: linear-gradient(135deg, var(--accent-strong), #2563eb);
+      border-color: transparent; color: #fff; font-size: 13.5px; font-weight: 800;
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-strong) 34%, transparent);
+    }
+    .cv-act-btn.primary:hover { filter: brightness(1.07); }
 
     .an-board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; }
     .an-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); background: var(--surface); color: var(--fg); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
@@ -83,14 +395,14 @@ function ensureStyles() {
     .an-btn.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
     .an-btn.sm { padding: 5px 9px; font-size: 12px; }
 
-    .an-panel { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+    .an-panel { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.32); min-width: 0; max-width: 100%; }
     .an-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-bottom: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); padding: 6px; gap: 6px; }
     .an-tab { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--fg-muted); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-align: center; }
     .an-tab:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 4%, transparent); }
     .an-tab.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
 
     .an-tab-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 760px; overflow-y: auto; }
-    .an-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 11px; padding: 12px; }
+    .an-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 12px; padding: 12px; }
     .an-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .an-card-title { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; }
 
@@ -145,7 +457,7 @@ function ensureStyles() {
     .an-acc-sub { font-size: 12px; font-weight: 700; color: var(--fg-muted); margin-top: 4px; }
 
     .an-progress { width: 100%; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 8px; }
-    .an-progress-bar { height: 100%; background: var(--accent-strong);  }
+    .an-progress-bar { height: 100%; background: var(--accent-strong); }
 
     .an-graph-wrap { background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 10px; padding: 8px; }
     .an-graph-svg { width: 100%; height: 124px; display: block; cursor: pointer; }
@@ -161,52 +473,34 @@ function ensureStyles() {
     .an-saved-meta a { color: var(--accent); font-weight: 800; }
     .an-review-note { font-size: 12.5px; color: var(--fg-muted); line-height: 1.55; margin: 0; overflow-wrap: anywhere; }
 
-    /* Chess Coach frosted banner */
+    /* Cavalier Coach Frosted Card */
     .an-coach-banner {
-      display: flex; align-items: flex-start; gap: 11px;
-      padding: 11px 13px; border-radius: 14px;
-      background: color-mix(in srgb, var(--surface) 78%, transparent);
-      backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 14px; border-radius: 16px;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(20px) saturate(165%); -webkit-backdrop-filter: blur(20px) saturate(165%);
       border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
     }
     .an-coach-banner[hidden] { display: none !important; }
     .an-coach-badge {
-      flex: 0 0 auto; min-width: 30px; height: 30px; padding: 0 7px;
-      border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 900; color: #fff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      flex: 0 0 auto; min-width: 24px; height: 22px; padding: 0 6px;
+      border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 900; color: #fff;
     }
     .an-coach-copy { flex: 1; min-width: 0; }
     .an-coach-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; font-weight: 800; color: var(--fg); line-height: 1.3; }
-    .an-coach-detail { font-size: 12.5px; color: var(--fg-muted); margin-top: 3px; line-height: 1.45; }
-    .an-coach-motifs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
-    .an-coach-chip { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg-muted); }
+    .an-coach-detail { font-size: 12.5px; color: var(--fg-muted); margin-top: 4px; line-height: 1.48; }
+    .an-coach-motifs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; }
+    .an-coach-chip { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg-muted); }
 
-    /* Mobile thumb-zone move stepper */
-    .an-mobile-nav {
-      display: none; grid-template-columns: repeat(5, 1fr); gap: 6px;
-      padding: 6px; border-radius: 14px;
-      background: color-mix(in srgb, var(--surface) 82%, transparent);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-    }
-    .an-mobile-nav .an-mnav-btn {
-      min-height: 44px; border-radius: 10px;
-      border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
-      background: color-mix(in srgb, var(--fg) 4%, transparent);
-      color: var(--fg); font-family: inherit; font-size: 16px; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-    }
-    .an-mobile-nav .an-mnav-btn:active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
     @media (max-width: 900px) {
-      .an-mobile-nav { display: grid; }
-      .an-board-controls #an-nav-start,
-      .an-board-controls #an-nav-prev,
-      .an-board-controls #an-nav-next,
-      .an-board-controls #an-nav-end,
-      .an-board-controls #an-btn-flip { display: none; }
+      .an-page { padding: 10px 12px 76px; }
+      .an-eval-wrap { width: 22px; min-width: 22px; }
+      .an-board-controls { display: none; }
+      .cv-scan-card { padding: 14px; border-radius: 18px; }
+      .cv-report-card { padding: 14px; border-radius: 18px; }
+      .cv-report-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); padding: 12px; }
     }
   `;
   document.head.appendChild(style);
@@ -303,16 +597,17 @@ function reviewedDateLabel(review) {
   });
 }
 
-function renderCapturedHtml(chess, sideColor) {
+function renderCapturedHtml(chess, sideColor, playerLabel = '') {
   const mat = chess.getMaterialInfo();
   const captured = sideColor === 'w' ? mat.capturedByWhite : mat.capturedByBlack;
   const victimColor = sideColor === 'w' ? 'b' : 'w';
   const adv = sideColor === 'w' ? mat.balance : -mat.balance;
   const icons = captured.map((t) => getMiniPieceIcon(victimColor, t, getSettings().pieceSet || 'lichess')).join('');
+  const label = playerLabel || (sideColor === 'w' ? 'White' : 'Black');
   return `
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-weight:800;color:var(--fg);">${sideColor === 'w' ? ' White' : ' Black'}</span>
-      <div class="an-cap-pieces">${icons || '<span style="color:var(--fg-muted);font-size:12px;font-weight:700;">No captures</span>'}</div>
+    <div class="an-cap-left">
+      <span class="an-cap-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+      <div class="an-cap-pieces">${icons || '<span style="color:var(--fg-muted);font-size:11.5px;font-weight:600;opacity:0.75;">—</span>'}</div>
     </div>
     ${adv > 0 ? `<span class="an-cap-adv">+${adv}</span>` : '<span></span>'}
   `;
@@ -630,97 +925,139 @@ export function renderAnalysis(containerEl, route) {
     return `${headers.join('\n')}\n\n${body}`.trim();
   }
 
-  // Render Shell
-  const savedHeaderHtml = (() => {
-    if (!savedGame) return null;
+  // Stage state: 'board' | 'scanning' | 'report'
+  let stageMode = 'board';
+  let scanSeq = 0;
+  let scanBoard = null;
+
+  function destroyScanBoard() {
+    if (scanBoard) {
+      try { scanBoard.destroy(); } catch { /* ignore */ }
+      scanBoard = null;
+    }
+  }
+
+  function matchHeaderTitle() {
+    if (!savedGame) return 'Analysis Board';
+    const opp = savedGame.userColor === 'w'
+      ? (savedGame.black || 'Opponent')
+      : savedGame.userColor === 'b'
+        ? (savedGame.white || 'Opponent')
+        : `${savedGame.white || 'White'} vs ${savedGame.black || 'Black'}`;
+    return savedGame.userColor ? `vs ${opp}` : opp;
+  }
+
+  function matchHeaderSub() {
+    if (!savedGame) return 'Interactive engine, opening explorer, and full game review.';
     const g = savedGame;
-    const white = `${g.white || 'White'}${g.whiteRating ? ` (${g.whiteRating})` : ''}`;
-    const black = `${g.black || 'Black'}${g.blackRating ? ` (${g.blackRating})` : ''}`;
-    const outcomeText = g.outcome === 'win' ? 'You won'
-      : g.outcome === 'loss' ? 'You lost'
+    const outcomeText = g.outcome === 'win' ? 'Victory'
+      : g.outcome === 'loss' ? 'Defeat'
       : g.outcome === 'draw' ? 'Draw' : '';
     const opening = [g.openingEco, g.openingName].filter(Boolean).join(' ');
-    const metaParts = [
+    return [
       g.result && g.result !== '*' ? g.result : '',
       outcomeText,
       opening,
       savedTimeControlLabel(g),
       savedGameDateLabel(g),
-    ].filter(Boolean).map(escapeHtml);
-    const originalLink = typeof g.url === 'string' && /^https:\/\//.test(g.url)
-      ? ` · <a href="${escapeHtml(g.url)}" target="_blank" rel="noopener">View original game</a>`
-      : '';
-    return `
-          <a class="page-back" href="#/games">&larr; Back to My games</a>
-          <h1 style="margin:6px 0 0;font-size:26px;font-weight:900;overflow-wrap:anywhere;">${escapeHtml(white)} vs ${escapeHtml(black)}</h1>
-          <div class="an-saved-meta">${metaParts.join(' · ')}${originalLink}</div>
-          <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Step through the game, check the review, or try your own sidelines — the saved game stays as it was.</div>`;
-  })();
+    ].filter(Boolean).join(' · ');
+  }
 
   containerEl.innerHTML = `
     <div class="an-page">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div style="min-width:0;">
-          ${savedHeaderHtml || `
-          <div class="cr-card-kicker">Engine &amp; Game Review</div><h1 style="margin:4px 0 0;font-size:26px;font-weight:900;">Analysis board</h1>
-          <div style="font-size:13px;color:var(--fg-muted);margin-top:2px;">Move pieces on the board. The computer shows the best move. Sidelines branch automatically without erasing the mainline.</div>`}
+      <div class="cv-an-topbar">
+        <div class="cv-an-topbar-left">
+          ${savedGame ? '<a class="cv-back-circle" href="#/games" aria-label="Back to My Games">&lsaquo;</a>' : ''}
+          <div class="cv-an-title-wrap">
+            <h1 class="cv-an-title">${escapeHtml(matchHeaderTitle())}</h1>
+            <div class="cv-an-sub">${escapeHtml(matchHeaderSub())}</div>
+          </div>
         </div>
         <div class="an-row-actions">
           <span class="an-meta-pill" id="an-turn-pill">White to move</span>
-          ${savedGame ? '' : '<button class="an-btn sm" id="an-quick-sample">Try a sample game</button>'}
+          ${savedGame ? '' : '<button class="an-btn sm" id="an-quick-sample">Try sample game</button>'}
         </div>
       </div>
 
-      <div class="an-layout">
-        <!-- Left Column: Eval Bar + Material + Chessboard -->
-        <div class="an-board-col">
-          <div class="an-cap-bar" id="an-cap-top"></div>
+      <div class="cv-mode-bar" id="cv-mode-bar" role="tablist" aria-label="Analysis stage" ${savedGame || reviewData ? '' : 'hidden'}>
+        <button type="button" class="cv-mode-pill" data-stage="report" role="tab">Match Report</button>
+        <button type="button" class="cv-mode-pill active" data-stage="board" role="tab">Board Review</button>
+        <button type="button" class="cv-mode-pill" data-stage="engine" role="tab">Engine &amp; PGN</button>
+      </div>
 
-          <div class="an-board-stage">
-            <div class="an-eval-wrap" id="an-eval-bar" title="Engine Evaluation">
-              <div class="an-eval-label top" id="an-eval-top"></div>
-              <div class="an-eval-fill" id="an-eval-fill" style="height:50%;"></div>
-              <div class="an-eval-label bot" id="an-eval-bot">0.0</div>
+      <!-- Stage 1: Live Match Playback Scan Cinema -->
+      <section class="an-stage-section" id="cv-scan-stage" hidden></section>
+
+      <!-- Stage 2: Cavalier Match Report -->
+      <section class="an-stage-section" id="cv-report-stage" hidden></section>
+
+      <!-- Stage 3: Interactive Board Review & Engine Workbench -->
+      <section class="an-stage-section" id="cv-board-stage">
+        <div class="an-layout">
+          <!-- Left Column: Eval Bar + Material + Chessboard + Filmstrip + Coach -->
+          <div class="an-board-col">
+            <div class="an-cap-bar" id="an-cap-top"></div>
+
+            <div class="an-board-stage">
+              <div class="an-eval-wrap" id="an-eval-bar" title="Engine Evaluation">
+                <div class="an-eval-label top" id="an-eval-top"></div>
+                <div class="an-eval-fill" id="an-eval-fill" style="height:50%;"></div>
+                <div class="an-eval-label bot" id="an-eval-bot">0.0</div>
+              </div>
+              <div class="an-board-box" id="an-board-mount"></div>
             </div>
-            <div class="an-board-box" id="an-board-mount"></div>
+
+            <div class="an-cap-bar" id="an-cap-bot"></div>
+
+            <div class="cv-filmstrip-wrap" aria-label="Game move filmstrip">
+              <button type="button" class="cv-film-arrow" id="cv-film-prev" aria-label="Previous move">&lsaquo;</button>
+              <div class="cv-filmstrip" id="cv-filmstrip"></div>
+              <button type="button" class="cv-film-arrow" id="cv-film-next" aria-label="Next move">&rsaquo;</button>
+            </div>
+
+            <div class="cv-review-actions" aria-label="Board review actions">
+              <button type="button" class="cv-act-btn active" id="cv-act-best" title="Toggle best-move engine arrow">↗ Best</button>
+              <button type="button" class="cv-act-btn" id="cv-act-flip" title="Flip board (F)">⇅ Flip</button>
+              <button type="button" class="cv-act-btn" id="cv-act-report" title="Match Report">Report</button>
+              <button type="button" class="cv-act-btn primary" id="cv-act-next">Next &rarr;</button>
+            </div>
+
+            <div class="an-coach-banner" id="an-coach-banner" hidden></div>
+
+            <div class="an-board-controls">
+              <button class="an-btn sm" id="an-nav-start" title="First move (Home)">|&lt; Start</button>
+              <button class="an-btn sm" id="an-nav-prev" title="Previous move (←)">&lt; Back</button>
+              <button class="an-btn sm" id="an-nav-next" title="Next move (→)">Next &gt;</button>
+              <button class="an-btn sm" id="an-nav-end" title="Last move (End)">End &gt;|</button>
+              <span style="flex:1;"></span>
+              <button class="an-btn sm active" id="an-toggle-arrow" title="Toggle best-move green arrow">↗ Best Arrow</button>
+              <button class="an-btn sm" id="an-btn-flip" title="Flip Board (F)">⇅ Flip</button>
+              <button class="an-btn sm" id="an-btn-reset" title="Reset to starting position">↺ Reset</button>
+            </div>
           </div>
 
-          <div class="an-cap-bar" id="an-cap-bot"></div>
-
-          <div class="an-mobile-nav" id="an-mobile-nav" aria-label="Quick move controls">
-            <button class="an-mnav-btn" id="an-mnav-start" aria-label="First move">|&lsaquo;</button>
-            <button class="an-mnav-btn" id="an-mnav-prev" aria-label="Previous move">&lsaquo;</button>
-            <button class="an-mnav-btn" id="an-mnav-next" aria-label="Next move">&rsaquo;</button>
-            <button class="an-mnav-btn" id="an-mnav-end" aria-label="Last move">&rsaquo;|</button>
-            <button class="an-mnav-btn" id="an-mnav-flip" aria-label="Flip board">&#8645;</button>
-          </div>
-
-          <div class="an-coach-banner" id="an-coach-banner" hidden></div>
-
-          <div class="an-board-controls">
-            <button class="an-btn sm" id="an-nav-start" title="First move (Home)">|&lt; Start</button>
-            <button class="an-btn sm" id="an-nav-prev" title="Previous move (←)">&lt; Back</button>
-            <button class="an-btn sm" id="an-nav-next" title="Next move (→)">Next &gt;</button>
-            <button class="an-btn sm" id="an-nav-end" title="Last move (End)">End &gt;|</button>
-            <span style="flex:1;"></span>
-            <button class="an-btn sm active" id="an-toggle-arrow" title="Toggle best-move green arrow">↗ Best Arrow</button>
-            <button class="an-btn sm" id="an-btn-flip" title="Flip Board (F)">⇅ Flip</button>
-            <button class="an-btn sm" id="an-btn-reset" title="Reset to starting position">↺ Reset</button>
+          <!-- Right Panel: 3 Crisp Tabs -->
+          <div class="an-panel">
+            <div class="an-tabs" role="tablist">
+              <button class="an-tab${activeTab === 'engine' ? ' active' : ''}" data-tab="engine" role="tab" aria-selected="${activeTab === 'engine'}">Best moves</button>
+              <button class="an-tab${activeTab === 'review' ? ' active' : ''}" data-tab="review" role="tab" aria-selected="${activeTab === 'review'}">Check a whole game</button>
+              <button class="an-tab${activeTab === 'studio' ? ' active' : ''}" data-tab="studio" role="tab" aria-selected="${activeTab === 'studio'}">Paste a game</button>
+            </div>
+            <div class="an-tab-body" id="an-tab-body"></div>
           </div>
         </div>
-
-        <!-- Right Panel: 3 Crisp Tabs -->
-        <div class="an-panel">
-          <div class="an-tabs" role="tablist">
-            <button class="an-tab${activeTab === 'engine' ? ' active' : ''}" data-tab="engine" role="tab" aria-selected="${activeTab === 'engine'}">Best moves</button>
-            <button class="an-tab${activeTab === 'review' ? ' active' : ''}" data-tab="review" role="tab" aria-selected="${activeTab === 'review'}">Check a whole game</button>
-            <button class="an-tab${activeTab === 'studio' ? ' active' : ''}" data-tab="studio" role="tab" aria-selected="${activeTab === 'studio'}">Paste a game</button>
-          </div>
-          <div class="an-tab-body" id="an-tab-body"></div>
-        </div>
-      </div>
+      </section>
     </div>
   `;
+
+  const modeBarEl = containerEl.querySelector('#cv-mode-bar');
+  const scanStageEl = containerEl.querySelector('#cv-scan-stage');
+  const reportStageEl = containerEl.querySelector('#cv-report-stage');
+  const boardStageEl = containerEl.querySelector('#cv-board-stage');
+  const filmstripEl = containerEl.querySelector('#cv-filmstrip');
+  const actBestBtn = containerEl.querySelector('#cv-act-best');
+  const actReportBtn = containerEl.querySelector('#cv-act-report');
+  const actNextBtn = containerEl.querySelector('#cv-act-next');
 
   const boardMount = containerEl.querySelector('#an-board-mount');
   const capTopEl = containerEl.querySelector('#an-cap-top');
@@ -763,6 +1100,7 @@ export function renderAnalysis(containerEl, route) {
   });
 
   arrowBtn.classList.toggle('active', showBestArrow);
+  actBestBtn?.classList.toggle('active', showBestArrow);
 
   function updateEvalBar(evalCp, mateIn = null) {
     const whitePct = evalToWhitePercent(evalCp, mateIn);
@@ -835,6 +1173,235 @@ export function renderAnalysis(containerEl, route) {
     board.setState({ arrows, badges, highlights: {} });
   }
 
+  function playerLabelForSide(color) {
+    if (!savedGame) return color === 'w' ? 'White' : 'Black';
+    if (color === 'w') {
+      return `${savedGame.white || 'White'}${savedGame.whiteRating ? ` (${savedGame.whiteRating})` : ''}`;
+    }
+    return `${savedGame.black || 'Black'}${savedGame.blackRating ? ` (${savedGame.blackRating})` : ''}`;
+  }
+
+  function renderMoveFilmstrip() {
+    if (!filmstripEl) return;
+    const mainline = getMainlineNodes();
+    if (!mainline.length) {
+      filmstripEl.innerHTML = `<span class="cv-film-num" style="padding:2px 6px;">Play moves or load a game</span>`;
+      return;
+    }
+    const startChess = new Chess(baseFen);
+    const startIsBlack = startChess.turn === 'b';
+    const startFullmove = startChess.fullmove;
+    const parts = [];
+    for (let i = 0; i < mainline.length; i++) {
+      const node = mainline[i];
+      const mn = startFullmove + Math.floor((node.ply - 1 + (startIsBlack ? 1 : 0)) / 2);
+      if (node.color === 'w') {
+        parts.push(`<span class="cv-film-num">${mn}.</span>`);
+      } else if (i === 0) {
+        parts.push(`<span class="cv-film-num">${mn}...</span>`);
+      }
+      const cls = reviewData?.moves?.[i]?.classification;
+      const badge = cls
+        ? `<span class="cv-film-badge" style="background:${cls.color};">${escapeHtml(cls.symbol)}</span>`
+        : '';
+      const isAct = currentNode.id === node.id;
+      parts.push(`<button type="button" class="cv-film-chip${isAct ? ' active' : ''}" data-film-id="${node.id}">${escapeHtml(node.san)}${badge}</button>`);
+    }
+    filmstripEl.innerHTML = parts.join('');
+    filmstripEl.querySelectorAll('[data-film-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = nodeById.get(btn.dataset.filmId);
+        if (target) jumpToNode(target);
+      });
+    });
+    const actEl = filmstripEl.querySelector('.cv-film-chip.active');
+    if (actEl) {
+      try { actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch { /* ignore */ }
+    }
+  }
+
+  function syncStageUi() {
+    const showModeBar = Boolean(savedGame || reviewData || getMainlineNodes().length);
+    if (modeBarEl) modeBarEl.hidden = !showModeBar || stageMode === 'scanning';
+    if (scanStageEl) scanStageEl.hidden = stageMode !== 'scanning';
+    if (reportStageEl) reportStageEl.hidden = stageMode !== 'report';
+    if (boardStageEl) boardStageEl.hidden = stageMode !== 'board';
+
+    modeBarEl?.querySelectorAll('[data-stage]').forEach((pill) => {
+      const target = pill.dataset.stage;
+      const isAct =
+        (target === 'report' && stageMode === 'report') ||
+        (target === 'board' && stageMode === 'board' && activeTab !== 'studio') ||
+        (target === 'engine' && stageMode === 'board' && activeTab === 'studio');
+      pill.classList.toggle('active', isAct);
+      pill.setAttribute('aria-selected', String(isAct));
+    });
+
+    if (actReportBtn) {
+      actReportBtn.textContent = reviewData ? 'Report' : 'Analyze';
+    }
+  }
+
+  function openBoardAtPly(ply = 1) {
+    scanSeq++;
+    destroyScanBoard();
+    stageMode = 'board';
+    activeTab = 'engine';
+    syncTabButtons();
+    syncStageUi();
+    const mainline = getMainlineNodes();
+    const targetPly = mainline.length ? Math.max(0, Math.min(mainline.length, ply)) : 0;
+    currentNode = targetPly === 0 ? rootNode : mainline[targetPly - 1];
+    onPositionChanged({ immediate: true, moveListDirty: true });
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* ignore */ }
+  }
+
+  function renderReportStage() {
+    if (!reportStageEl || !reviewData) return;
+    const mainline = getMainlineNodes();
+    reportStageEl.innerHTML = renderMatchReportHtml({
+      savedGame,
+      reviewData,
+      mainlineNodes: mainline,
+      baseFen,
+      savedReviewMeta,
+    });
+
+    reportStageEl.querySelector('#cv-start-board-review')?.addEventListener('click', () => {
+      openBoardAtPly(1);
+    });
+    reportStageEl.querySelector('#cv-report-replay-anim')?.addEventListener('click', () => {
+      playHighlightSweep();
+    });
+    reportStageEl.querySelector('#cv-report-rescan')?.addEventListener('click', () => {
+      runFullGameReview();
+    });
+    reportStageEl.querySelector('#cv-report-drills')?.addEventListener('click', () => {
+      createDrillCourseFromReview();
+    });
+    reportStageEl.querySelectorAll('[data-report-jump-ply]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openBoardAtPly(parseInt(btn.dataset.reportJumpPly, 10) || 1);
+      });
+    });
+
+    const waveSvg = reportStageEl.querySelector('#cv-report-wave-svg');
+    if (waveSvg && mainline.length) {
+      waveSvg.addEventListener('click', (e) => {
+        const rect = waveSvg.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetPly = Math.max(1, Math.round(ratio * mainline.length));
+        openBoardAtPly(targetPly);
+      });
+    }
+  }
+
+  function mountPlaybackScanStage({ isHighlightReplay }) {
+    destroyScanBoard();
+    const mainline = getMainlineNodes();
+    stageMode = 'scanning';
+    syncStageUi();
+    scanStageEl.innerHTML = renderPlaybackScanHtml({
+      title: matchHeaderTitle(),
+      subtitle: matchHeaderSub(),
+      isHighlightReplay,
+      totalPlies: mainline.length,
+    });
+    const mount = scanStageEl.querySelector('#cv-scan-board-mount');
+    if (mount) {
+      const s = getSettings();
+      scanBoard = new Chessboard(mount, {
+        orientation,
+        interactive: false,
+        showCoords: s.coordinates !== false,
+        theme: s.boardTheme || 'default',
+        pieceSet: s.pieceSet || 'lichess',
+        animations: true,
+        animationSpeed: 'fast',
+      });
+      scanBoard.setState({ orientation, fen: baseFen, lastMove: null, checkSq: null, arrows: [], badges: {} });
+    }
+    return scanStageEl.querySelector('#cv-scan-skip');
+  }
+
+  async function playHighlightSweep() {
+    const mainline = getMainlineNodes();
+    if (!reviewData || !mainline.length) {
+      stageMode = reviewData ? 'report' : 'board';
+      if (reviewData) renderReportStage();
+      syncStageUi();
+      return;
+    }
+    if (getSettings().reduceMotion) {
+      stageMode = 'report';
+      renderReportStage();
+      syncStageUi();
+      return;
+    }
+
+    const myScan = ++scanSeq;
+    const skipBtn = mountPlaybackScanStage({ isHighlightReplay: true });
+    const finishToReport = () => {
+      if (destroyed || myScan !== scanSeq) return;
+      scanSeq++;
+      destroyScanBoard();
+      stageMode = 'report';
+      renderReportStage();
+      syncStageUi();
+    };
+    skipBtn?.addEventListener('click', finishToReport);
+
+    // Build ~14 smoothly spaced frames across the match (always including final ply)
+    const total = mainline.length;
+    const targetFrames = Math.min(total, 14);
+    const pliesToShow = [];
+    for (let k = 1; k <= targetFrames; k++) {
+      const p = Math.min(total, Math.max(1, Math.round((k / targetFrames) * total)));
+      if (!pliesToShow.length || pliesToShow[pliesToShow.length - 1] !== p) {
+        pliesToShow.push(p);
+      }
+    }
+    if (pliesToShow[pliesToShow.length - 1] !== total) pliesToShow.push(total);
+
+    for (const ply of pliesToShow) {
+      if (destroyed || myScan !== scanSeq) return;
+      const node = mainline[ply - 1];
+      const evalCp = reviewData.evals[ply] ?? 0;
+      const rm = reviewData.moves[ply - 1];
+      const badges = {};
+      if (rm?.classification && rm.to && ['brilliant', 'mistake', 'blunder'].includes(rm.classification.key)) {
+        badges[rm.to] = {
+          symbol: rm.classification.symbol,
+          color: rm.classification.color,
+          label: rm.classification.label,
+        };
+      }
+      const g = new Chess(node.fenAfter);
+      scanBoard?.setState({
+        orientation,
+        fen: node.fenAfter,
+        lastMove: node.from && node.to ? { from: node.from, to: node.to } : null,
+        checkSq: getCheckSquare(g),
+        arrows: [],
+        badges,
+      });
+      updatePlaybackScanUi(scanStageEl, {
+        ply,
+        totalPlies: total,
+        san: node.san,
+        color: node.color,
+        evalCp,
+        evals: reviewData.evals.slice(0, ply + 1),
+        orientation,
+      });
+      await new Promise((r) => setTimeout(r, 95));
+    }
+
+    if (destroyed || myScan !== scanSeq) return;
+    await new Promise((r) => setTimeout(r, 220));
+    finishToReport();
+  }
+
   function syncBoardDisplay() {
     const g = getChessAtNode(currentNode);
     const mainLen = getMainlineNodes().length;
@@ -857,8 +1424,8 @@ export function renderAnalysis(containerEl, route) {
 
     const topColor = orientation === 'w' ? 'b' : 'w';
     const botColor = orientation === 'w' ? 'w' : 'b';
-    capTopEl.innerHTML = renderCapturedHtml(g, topColor);
-    capBotEl.innerHTML = renderCapturedHtml(g, botColor);
+    capTopEl.innerHTML = renderCapturedHtml(g, topColor, playerLabelForSide(topColor));
+    capBotEl.innerHTML = renderCapturedHtml(g, botColor, playerLabelForSide(botColor));
 
     if (g.isCheckmate()) {
       turnPillEl.textContent = `Checkmate · ${g.turn === 'w' ? 'Black' : 'White'} wins`;
@@ -870,7 +1437,18 @@ export function renderAnalysis(containerEl, route) {
       turnPillEl.textContent = `${g.turn === 'w' ? 'White' : 'Black'} to move · ${branchTag}`;
     }
 
+    if (actNextBtn) {
+      const atEnd = !currentNode.children.length;
+      if (atEnd && reviewData && mainLen > 0) {
+        actNextBtn.innerHTML = 'Report &rarr;';
+      } else {
+        actNextBtn.innerHTML = 'Next &rarr;';
+      }
+    }
+
+    renderMoveFilmstrip();
     renderCoachBanner();
+    syncStageUi();
   }
 
   function renderCoachBanner() {
@@ -901,9 +1479,10 @@ export function renderAnalysis(containerEl, route) {
         coachBannerEl.hidden = false;
         coachBannerEl.style.borderColor = `${rm.classification.color}55`;
         coachBannerEl.innerHTML = `
-          <span class="an-coach-badge" style="background:${rm.classification.color};" aria-label="${escapeHtml(rm.classification.label)}">${escapeHtml(rm.classification.symbol)}</span>
+          ${renderCavalierCoachCrest(40)}
           <div class="an-coach-copy">
             <div class="an-coach-head">
+              <span class="an-coach-badge" style="background:${rm.classification.color};" aria-label="${escapeHtml(rm.classification.label)}">${escapeHtml(rm.classification.symbol)}</span>
               <span class="an-mono">${mn}${dot} ${escapeHtml(rm.san)}</span>
               <span>${escapeHtml(coach.headline.replace(new RegExp('^' + rm.san.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), ''))}</span>
             </div>
@@ -931,10 +1510,13 @@ export function renderAnalysis(containerEl, route) {
         coachBannerEl.hidden = false;
         coachBannerEl.style.borderColor = 'rgba(139, 92, 246, 0.35)';
         coachBannerEl.innerHTML = `
-          <span class="an-coach-badge" style="background:#8b5cf6;" aria-label="Book">B</span>
+          ${renderCavalierCoachCrest(40)}
           <div class="an-coach-copy">
-            <div class="an-coach-head">${escapeHtml(bookHit.name)}</div>
-            <div class="an-coach-detail">Standard opening book position${bookHit.eco ? ` (${escapeHtml(bookHit.eco)})` : ''}. Run Check a whole game for full move-by-move coaching.</div>
+            <div class="an-coach-head">
+              <span class="an-coach-badge" style="background:#8b5cf6;" aria-label="Book">B</span>
+              <span>${escapeHtml(bookHit.name)}</span>
+            </div>
+            <div class="an-coach-detail">Standard opening book theory${bookHit.eco ? ` (${escapeHtml(bookHit.eco)})` : ''}. Run Analyze for full move-by-move coaching.</div>
           </div>
         `;
         return;
@@ -1383,7 +1965,7 @@ export function renderAnalysis(containerEl, route) {
     });
   }
 
-  // --- Full Game Review Runner ---
+  // --- Full Game Review Runner (with Live Match Playback Scan) ---
   async function runFullGameReview() {
     const mainline = getMainlineNodes();
     if (!mainline.length) {
@@ -1391,22 +1973,52 @@ export function renderAnalysis(containerEl, route) {
       return;
     }
     const mySeq = ++reviewSeq;
+    const myScan = ++scanSeq;
     reviewRunning = true;
     reviewProgress = 0;
     reviewTotal = mainline.length + 1;
     reviewData = null;
-    renderActiveTab();
+
+    const cancelBtn = mountPlaybackScanStage({ isHighlightReplay: false });
+    cancelBtn?.addEventListener('click', () => {
+      if (destroyed || mySeq !== reviewSeq) return;
+      reviewSeq++;
+      scanSeq++;
+      reviewRunning = false;
+      destroyScanBoard();
+      if (!reviewData && savedReviewMeta && !savedGameDetached) {
+        try {
+          reviewData = reviewDataFromStored(savedReviewMeta, getMainlineNodes()) || null;
+        } catch { reviewData = null; }
+      }
+      stageMode = reviewData ? 'report' : 'board';
+      if (reviewData) renderReportStage();
+      syncStageUi();
+      renderActiveTab();
+    });
 
     const evals = [];
     const bestMoves = [];
     const g = new Chess(baseFen);
 
-    // Evaluate starting position + every mainline ply after (serial batch, never superseded)
+    // Evaluate starting position + every mainline ply after (serial batch, live playback on scanBoard)
     for (let ply = 0; ply <= mainline.length; ply++) {
-      if (destroyed || mySeq !== reviewSeq) return;
+      if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
       const fen = g.fen();
+      const mvNode = ply > 0 ? mainline[ply - 1] : null;
+      if (scanBoard) {
+        scanBoard.setState({
+          orientation,
+          fen,
+          lastMove: mvNode?.from && mvNode?.to ? { from: mvNode.from, to: mvNode.to } : null,
+          checkSq: getCheckSquare(g),
+          arrows: [],
+          badges: {},
+        });
+      }
+
       const res = await analyzeFen(fen, { ...analyzeOptions('scan'), latestOnly: false });
-      if (destroyed || mySeq !== reviewSeq) return;
+      if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
 
       // Clamp mate scores cleanly for eval graph — handle mateIn === 0 using evalCp sign!
       let cp = res.evalCp || 0;
@@ -1418,10 +2030,16 @@ export function renderAnalysis(containerEl, route) {
       bestMoves.push(res.lines[0] || null);
 
       reviewProgress = ply + 1;
-      const bar = tabBodyEl.querySelector('#an-rev-bar');
-      const txt = tabBodyEl.querySelector('#an-rev-prog-txt');
-      if (bar) bar.style.width = `${Math.round((reviewProgress / reviewTotal) * 100)}%`;
-      if (txt) txt.textContent = `Analyzing ply ${reviewProgress} of ${reviewTotal}…`;
+      updatePlaybackScanUi(scanStageEl, {
+        ply,
+        totalPlies: mainline.length,
+        san: mvNode?.san || '',
+        color: mvNode?.color || 'w',
+        evalCp: cp,
+        evals,
+        orientation,
+        statusText: `Scanning ply ${ply} of ${mainline.length} with in-browser engine…`,
+      });
 
       if (ply < mainline.length) {
         g.move(mainline[ply].san);
@@ -1504,13 +2122,20 @@ export function renderAnalysis(containerEl, route) {
       }
       showToast(
         savedOk
-          ? 'Game Review complete! Saved to My games.'
-          : `Game Review complete, but saving it failed: ${saveError}`,
+          ? 'Match Report ready — saved to My Games.'
+          : `Match Report ready, but saving failed: ${saveError}`,
         savedOk ? 'success' : 'error'
       );
     } else {
-      showToast('Game Review complete!', 'success');
+      showToast('Match Report ready!', 'success');
     }
+
+    // Brief beat on the completed final position before gliding into the Match Report
+    await new Promise((r) => setTimeout(r, 280));
+    if (destroyed || mySeq !== reviewSeq || myScan !== scanSeq) return;
+    destroyScanBoard();
+    stageMode = 'report';
+    renderReportStage();
     syncBoardDisplay();
     renderActiveTab();
   }
@@ -2012,44 +2637,104 @@ export function renderAnalysis(containerEl, route) {
   }
 
   // Bind persistent shell events
+  modeBarEl?.querySelectorAll('[data-stage]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.stage;
+      if (target === 'report') {
+        if (reviewData) {
+          scanSeq++;
+          destroyScanBoard();
+          stageMode = 'report';
+          renderReportStage();
+          syncStageUi();
+        } else {
+          runFullGameReview();
+        }
+      } else if (target === 'board') {
+        scanSeq++;
+        destroyScanBoard();
+        stageMode = 'board';
+        activeTab = 'engine';
+        syncTabButtons();
+        syncStageUi();
+        onPositionChanged({ immediate: true, moveListDirty: false });
+      } else if (target === 'engine') {
+        scanSeq++;
+        destroyScanBoard();
+        stageMode = 'board';
+        activeTab = 'studio';
+        syncTabButtons();
+        syncStageUi();
+        renderActiveTab();
+      }
+    });
+  });
+
   containerEl.querySelectorAll('.an-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab;
       syncTabButtons();
+      syncStageUi();
       renderActiveTab();
     });
   });
+
+  function toggleBestArrow() {
+    showBestArrow = !showBestArrow;
+    arrowBtn?.classList.toggle('active', showBestArrow);
+    actBestBtn?.classList.toggle('active', showBestArrow);
+    applyAnnotations();
+  }
 
   containerEl.querySelector('#an-nav-start')?.addEventListener('click', () => jumpToNode(rootNode));
   containerEl.querySelector('#an-nav-prev')?.addEventListener('click', stepPrev);
   containerEl.querySelector('#an-nav-next')?.addEventListener('click', stepNext);
   containerEl.querySelector('#an-nav-end')?.addEventListener('click', jumpToLineEnd);
   containerEl.querySelector('#an-btn-flip')?.addEventListener('click', flipBoard);
-  containerEl.querySelector('#an-mnav-start')?.addEventListener('click', () => jumpToNode(rootNode));
-  containerEl.querySelector('#an-mnav-prev')?.addEventListener('click', stepPrev);
-  containerEl.querySelector('#an-mnav-next')?.addEventListener('click', stepNext);
-  containerEl.querySelector('#an-mnav-end')?.addEventListener('click', jumpToLineEnd);
-  containerEl.querySelector('#an-mnav-flip')?.addEventListener('click', flipBoard);
+
+  containerEl.querySelector('#cv-film-prev')?.addEventListener('click', stepPrev);
+  containerEl.querySelector('#cv-film-next')?.addEventListener('click', stepNext);
+  actBestBtn?.addEventListener('click', toggleBestArrow);
+  containerEl.querySelector('#cv-act-flip')?.addEventListener('click', flipBoard);
+  actReportBtn?.addEventListener('click', () => {
+    if (reviewData) {
+      stageMode = 'report';
+      renderReportStage();
+      syncStageUi();
+    } else {
+      runFullGameReview();
+    }
+  });
+  actNextBtn?.addEventListener('click', () => {
+    if (!currentNode.children.length && reviewData && getMainlineNodes().length > 0) {
+      stageMode = 'report';
+      renderReportStage();
+      syncStageUi();
+      return;
+    }
+    stepNext();
+  });
+
   containerEl.querySelector('#an-btn-reset')?.addEventListener('click', () => {
     detachSavedGame();
     initTree(START_FEN);
     reviewData = null;
     reviewSeq++;
+    scanSeq++;
+    destroyScanBoard();
     reviewRunning = false;
+    stageMode = 'board';
     onPositionChanged({ immediate: true, moveListDirty: true });
     showToast('Board reset', 'info');
   });
-  arrowBtn?.addEventListener('click', () => {
-    showBestArrow = !showBestArrow;
-    arrowBtn.classList.toggle('active', showBestArrow);
-    applyAnnotations();
-  });
+  arrowBtn?.addEventListener('click', toggleBestArrow);
   containerEl.querySelector('#an-quick-sample')?.addEventListener('click', () => {
     loadPositionFromText(SAMPLE_GAMES[0].pgn);
     onPositionChanged({ immediate: true, moveListDirty: true });
   });
 
   function onKeyDown(e) {
+    if (stageMode !== 'board') return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (document.activeElement?.closest?.('.chessboard')) return;
@@ -2071,7 +2756,8 @@ export function renderAnalysis(containerEl, route) {
     evalBarEl.style.display = s.evalBar === false ? 'none' : '';
     if (s.arrows === 'off' && showBestArrow) {
       showBestArrow = false;
-      arrowBtn.classList.toggle('active', false);
+      arrowBtn?.classList.toggle('active', false);
+      actBestBtn?.classList.toggle('active', false);
       applyAnnotations();
     }
     const nextSrc = s.explorerSource || 'lichess';
@@ -2084,13 +2770,25 @@ export function renderAnalysis(containerEl, route) {
     }
   });
 
-  // Initial render
-  onPositionChanged({ immediate: true, moveListDirty: true });
+  // Initial render: when opening a saved game to analyze/review, run Live Playback Scan -> Match Report!
+  const initialMainline = getMainlineNodes();
+  if (savedGame && activeTab === 'review' && initialMainline.length > 0) {
+    syncBoardDisplay();
+    if (reviewData) {
+      playHighlightSweep();
+    } else {
+      runFullGameReview();
+    }
+  } else {
+    onPositionChanged({ immediate: true, moveListDirty: true });
+  }
 
   return () => {
     destroyed = true;
     analysisSeq++;
     reviewSeq++;
+    scanSeq++;
+    destroyScanBoard();
     if (queryDebounceTimer) {
       clearTimeout(queryDebounceTimer);
       queryDebounceTimer = null;

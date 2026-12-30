@@ -143,7 +143,7 @@ export function renderMiniBoardHtml(fen, orientation = 'w', theme = 'default', p
 /**
  * Build SVG markup for a sharp vector chess arrow (supports straight & knight L-shape).
  */
-function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
+function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.8) {
   const p1 = sqToDisplayRC(fromSq, orientation);
   const p2 = sqToDisplayRC(toSq, orientation);
   if (!p1 || !p2 || (p1.row === p2.row && p1.col === p2.col)) return '';
@@ -158,20 +158,20 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
   const dr = Math.abs(p2.row - p1.row);
   const isKnight = (dc === 1 && dr === 2) || (dc === 2 && dr === 1);
 
-  const shaftHalfW = 5.4;
-  const headHalfW = 14.5;
-  const headLen = 24;
+  // Balanced Chessground / RuruChess symmetrical proportions on 800x800 board viewBox
+  const shaftHalfW = 7.2;
+  const headHalfW = 19.5;
+  const headLen = 28;
 
   if (isKnight) {
-    // Sleek L-shaped knight arrow with soft rounded elbow and single-opacity group
     const elbowX = dc === 2 ? x2 : x1;
     const elbowY = dc === 2 ? y1 : y2;
 
     const d1x = elbowX - x1;
     const d1y = elbowY - y1;
     const l1 = Math.hypot(d1x, d1y) || 1;
-    const sx = x1 + (d1x / l1) * 26;
-    const sy = y1 + (d1y / l1) * 26;
+    const sx = x1 + (d1x / l1) * 24;
+    const sy = y1 + (d1y / l1) * 24;
 
     const d2x = x2 - elbowX;
     const d2y = y2 - elbowY;
@@ -181,8 +181,8 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
     const px = -uy;
     const py = ux;
 
-    const tipX = x2 - ux * 16;
-    const tipY = y2 - uy * 16;
+    const tipX = x2 - ux * 10;
+    const tipY = y2 - uy * 10;
     const baseX = tipX - ux * headLen;
     const baseY = tipY - uy * headLen;
 
@@ -192,10 +192,10 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
     const rightY = baseY - py * headHalfW;
 
     return `
-      <g opacity="${opacity}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28))">
-        <path d="M ${sx} ${sy} L ${elbowX} ${elbowY} L ${baseX} ${baseY}"
-              fill="none" stroke="${fill}" stroke-width="${shaftHalfW * 2}" stroke-linecap="round" stroke-linejoin="round" />
-        <polygon points="${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}" fill="${fill}" />
+      <g opacity="${opacity}">
+        <path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${elbowX.toFixed(1)} ${elbowY.toFixed(1)} L ${baseX.toFixed(1)} ${baseY.toFixed(1)}"
+              fill="none" stroke="${fill}" stroke-width="${(shaftHalfW * 2).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" />
+        <polygon points="${tipX.toFixed(1)},${tipY.toFixed(1)} ${leftX.toFixed(1)},${leftY.toFixed(1)} ${rightX.toFixed(1)},${rightY.toFixed(1)}" fill="${fill}" />
       </g>
     `;
   }
@@ -209,14 +209,14 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
   const px = -uy;
   const py = ux;
 
-  const startOffset = Math.min(28, len * 0.27);
-  const tipOffset = Math.min(18, len * 0.18);
+  const startOffset = Math.min(26, len * 0.25);
+  const tipOffset = Math.min(11, len * 0.12);
   const sx = x1 + ux * startOffset;
   const sy = y1 + uy * startOffset;
   const tipX = x2 - ux * tipOffset;
   const tipY = y2 - uy * tipOffset;
   const effLen = Math.hypot(tipX - sx, tipY - sy) || 1;
-  const effHeadLen = Math.min(headLen, effLen * 0.52);
+  const effHeadLen = Math.min(headLen, effLen * 0.5);
   const baseX = tipX - ux * effHeadLen;
   const baseY = tipY - uy * effHeadLen;
 
@@ -248,7 +248,7 @@ function buildArrowSvg(fromSq, toSq, color, orientation, opacity = 0.78) {
   ].join(' ');
 
   return `
-    <path d="${d}" fill="${fill}" opacity="${opacity}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28))" />
+    <path d="${d}" fill="${fill}" opacity="${opacity}" />
   `;
 }
 
