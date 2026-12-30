@@ -2,6 +2,10 @@
 // UCI over a single native Stockfish process, strictly serialized.
 import http from "node:http";
 import { spawn } from "node:child_process";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const envInt = (name, def, lo, hi) => {
   const raw = process.env[name];
@@ -17,6 +21,11 @@ const ENGINE_PATH = process.env.STOCKFISH_PATH || "/usr/local/bin/stockfish";
 const ENGINE_NAME = "stockfish19-cloud";
 const THREADS = envInt("STOCKFISH_THREADS", 2, 1, 16);
 const HASH_MB = envInt("STOCKFISH_HASH_MB", 256, 16, 2048);
+// Static frontend root: in Docker the server sits beside index.html;
+// locally point STATIC_ROOT at the repo root. Defaults to this file's dir.
+const STATIC_ROOT = path.resolve(
+  process.env.STATIC_ROOT || path.dirname(fileURLToPath(import.meta.url))
+);
 const MAX_BODY = 1024 * 1024;
 const MAX_QUEUE = 32;
 
@@ -244,6 +253,71 @@ function enqueue(task) {
   return run;
 }
 
+// ---------- Static frontend (same-origin mirror; Pages stays primary) ----------
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".wasm": "application/wasm",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+async function serveStatic(req, res, url) {
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); }
+  catch { return json(res, 400, { ok: false, error: "bad path" }); }
+  if (pathname.includes("\0")) return json(res, 400, { ok: false, error: "bad path" });
+  const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+  // Never serve dotfiles/dot-dirs (.git, .env, ...) even if present.
+  if (rel.split("/").some((seg) => seg.startsWith("."))) {
+    return json(res, 403, { ok: false, error: "forbidden" });
+  }
+  const filePath = path.resolve(STATIC_ROOT, rel);
+  // Traversal protection: resolved path must stay inside the static root.
+  if (filePath !== STATIC_ROOT && !filePath.startsWith(STATIC_ROOT + path.sep)) {
+    return json(res, 403, { ok: false, error: "forbidden" });
+  }
+  let st = null;
+  try { st = await stat(filePath); } catch {}
+  if (!st || !st.isFile()) {
+    // SPA fallback for extensionless unknown GETs (hash routing app);
+    // missing assets (with extension) are a real 404, no dir listing.
+    if (!path.extname(rel)) {
+      return serveFile(req, res, path.join(STATIC_ROOT, "index.html"), url, true);
+    }
+    return json(res, 404, { ok: false, error: "not found" });
+  }
+  return serveFile(req, res, filePath, url, rel === "index.html");
+}
+
+async function serveFile(req, res, filePath, url, isIndex) {
+  let st;
+  try { st = await stat(filePath); } catch { return json(res, 404, { ok: false, error: "not found" }); }
+  if (!st.isFile()) return json(res, 404, { ok: false, error: "not found" });
+  cors(res);
+  const cache = isIndex
+    ? "no-cache"
+    : url.searchParams.has("v")
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=300";
+  res.writeHead(200, {
+    "Content-Type": MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+    "Content-Length": st.size,
+    "Cache-Control": cache,
+  });
+  if (req.method === "HEAD") return res.end();
+  createReadStream(filePath).pipe(res);
+}
+
 // ---------- HTTP ----------
 function cors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -299,7 +373,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(204);
       return res.end();
     }
-    if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) {
+    if (req.method === "GET" && url.pathname === "/health") {
       ensureEngine().catch(() => {});
       return json(res, 200, { ok: true, engine: ENGINE_NAME, version: "19", threads: THREADS, hashMb: HASH_MB, host: HOST, port: PORT });
     }
@@ -355,6 +429,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/health" || url.pathname === "/analyze" || url.pathname === "/review-batch")
       return json(res, 405, { ok: false, error: "method not allowed" });
+    if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, url);
     return json(res, 404, { ok: false, error: "not found" });
   } catch (err) {
     if (err.name === "AbortError") { if (!res.writableEnded) res.destroy(); return; }

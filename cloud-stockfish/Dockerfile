@@ -12,8 +12,16 @@ RUN curl -fsSL -o /tmp/stockfish.tar.gz \
  && rm -rf /tmp/stockfish.tar.gz /tmp/stockfish \
  && printf 'uci\nquit\n' | stockfish | grep -q uciok
 
+# Build context is the REPO ROOT (Render rootDir ".", dockerfilePath
+# cloud-stockfish/Dockerfile). One service serves the Cavalier frontend
+# (static mirror; GitHub Pages stays primary) and the Stockfish API
+# same-origin. Only the assets index.html/src actually reference ship.
 WORKDIR /app
-COPY server.mjs ./
+COPY cloud-stockfish/server.mjs ./server.mjs
+COPY index.html favicon.svg ./
+COPY src ./src
+COPY vendor ./vendor
+COPY assets ./assets
 
 # PORT comes from the host (Render injects it); server defaults to 7860 locally.
 EXPOSE 7860

@@ -23,9 +23,21 @@ Stockfish is licensed under GPL-3.0. Source: https://github.com/official-stockfi
 
 ## Render deployment
 
-Deployed as a free Docker web service with root directory `cloud-stockfish`,
-Dockerfile `./Dockerfile`, Docker context `./`, health check path `/health`,
-and auto-deploy off (deploy manually after pushing server changes).
+Deployed as ONE free Docker web service serving both the Cavalier
+frontend (static mirror/backup) and the Stockfish API same-origin.
+GitHub Pages (https://axlirr.github.io/openreps/) stays the primary
+frontend: instant, no spin-down. The Render mirror cold-starts after
+idle (below), and its API is the cloud engine for both origins.
+
+Render settings: root directory = repo root (`.`), Dockerfile
+`cloud-stockfish/Dockerfile`, Docker context `.`, health check path
+`/health`, auto-deploy off (deploy manually after pushing changes —
+future commits do not deploy themselves).
+
+The Dockerfile now expects the repo-root build context (it copies
+`index.html`, `src/`, `vendor/`, `assets/` beside the server), so the
+old standalone `cloud-stockfish/`-as-context deployment (e.g. a
+Hugging Face Space) is superseded and will no longer build as-is.
 
 Environment variables:
 
