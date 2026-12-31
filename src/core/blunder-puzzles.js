@@ -19,7 +19,7 @@ import { listSavedGames } from './games-store.js';
 
 export const PUZZLES_STORAGE_KEY = 'openreps_blunder_puzzles_v1';
 export const MAX_BLUNDER_PUZZLES = 500;
-export const PUZZLE_GRADES = ['mistake', 'blunder'];
+export const PUZZLE_GRADES = ['mistake', 'miss', 'blunder'];
 
 const memoryBacking = new Map();
 const memoryAdapter = {

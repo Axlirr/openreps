@@ -247,7 +247,7 @@ export function explainMove({
   }
 
   // 3. Missed forced mate / Allowed forced mate
-  if (sideBeforeCp >= 1200 && sideAfterCp < 900 && (grade === 'mistake' || grade === 'blunder')) {
+  if (sideBeforeCp >= 1200 && sideAfterCp < 900 && (grade === 'mistake' || grade === 'miss' || grade === 'blunder')) {
     motifs.push('Missed checkmate');
     return {
       headline: `${san} misses a forced checkmate.`,
@@ -258,7 +258,7 @@ export function explainMove({
       winDelta,
     };
   }
-  if (sideAfterCp <= -1200 && sideBeforeCp > -900 && (grade === 'mistake' || grade === 'blunder')) {
+  if (sideAfterCp <= -1200 && sideBeforeCp > -900 && (grade === 'mistake' || grade === 'miss' || grade === 'blunder')) {
     motifs.push('Allows checkmate');
     return {
       headline: `${san} walks into a forced mating attack.`,
@@ -292,7 +292,7 @@ export function explainMove({
 
   // Detect newly hung / en prise friendly pieces after a mistake or blunder
   let hungPieceDesc = '';
-  if (afterChess && (grade === 'inaccuracy' || grade === 'mistake' || grade === 'blunder')) {
+  if (afterChess && (grade === 'inaccuracy' || grade === 'mistake' || grade === 'miss' || grade === 'blunder')) {
     let worstVal = 0;
     for (let i = 0; i < 64; i++) {
       const p = afterChess.board[i];
@@ -318,6 +318,19 @@ export function explainMove({
   if (isCapture) motifs.push('Capture');
 
   // 5. Compose natural, concise coach message by grade
+  if (grade === 'miss') {
+    const swing = formatWinDelta(winBefore, winAfter);
+    const reason = `${san} lets a strong winning chance slip (${swing} win chances).`;
+    return {
+      headline: `${san} is a missed opportunity.`,
+      detail: `${reason}${altSuggestion ? ' ' + altSuggestion : ''}`,
+      motifs: motifs.length ? motifs : ['Missed tactic'],
+      winBefore,
+      winAfter,
+      winDelta,
+    };
+  }
+
   if (grade === 'blunder' || grade === 'mistake') {
     const swing = formatWinDelta(winBefore, winAfter);
     const reason = hungPieceDesc
@@ -351,22 +364,36 @@ export function explainMove({
     const extra = forkTargets.length
       ? `Forks the ${forkTargets.slice(0, 2).join(' and ')}!`
       : isCheck
-        ? 'A sharp tactical blow with check.'
-        : 'A decisive tactical resource that transforms the position.';
+        ? 'A sharp sacrificial blow with check.'
+        : 'A bold material sacrifice that transforms the position.';
     return {
       headline: `${san} is brilliant!`,
       detail: extra,
-      motifs: motifs.length ? motifs : ['Tactical strike'],
+      motifs: motifs.length ? motifs : ['Sacrifice'],
       winBefore,
       winAfter,
       winDelta,
     };
   }
 
-  // Best or Good move
+  if (grade === 'great') {
+    const extra = forkTargets.length
+      ? `Finds the decisive double attack on ${forkTargets.slice(0, 2).join(' and ')}.`
+      : 'Finds the key turning move in a critical moment.';
+    return {
+      headline: `${san} is a great find!`,
+      detail: extra,
+      motifs: motifs.length ? motifs : ['Critical find'],
+      winBefore,
+      winAfter,
+      winDelta,
+    };
+  }
+
+  // Best, Excellent, or Good move
   if (forkTargets.length) {
     return {
-      headline: `${san} is the ${grade === 'best' ? 'best move' : 'strong choice'} — double attack!`,
+      headline: `${san} is ${grade === 'best' ? 'the best move' : grade === 'excellent' ? 'an excellent move' : 'a strong choice'} — double attack!`,
       detail: `Attacks the ${forkTargets.slice(0, 2).join(' and ')} simultaneously.`,
       motifs,
       winBefore,

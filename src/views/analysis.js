@@ -18,7 +18,7 @@ import {
   checkCloudHealth,
 } from '../engine/engine-client.js';
 import { analyzeOptions } from '../core/engine-presets.js';
-import { formatEval, evalToWhitePercent, classifyMove } from '../engine/chess-engine.js';
+import { formatEval, evalToWhitePercent, evalToWinPercent, classifyMove, detectMaterialSacrifice } from '../engine/chess-engine.js';
 import { fetchOpeningExplorer } from '../core/lichess-api.js';
 import { getSettings, saveCustomCourse, subscribe } from '../core/storage.js';
 import { Sound } from '../core/sound.js';
@@ -338,6 +338,106 @@ function ensureStyles() {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       padding: 6px 4px 0; font-size: 11px; font-weight: 600; color: var(--fg-muted); opacity: 0.82;
     }
+
+    /* Match Performance Rating Card */
+    .cv-perf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cv-perf-side {
+      padding: 10px 11px; border-radius: 12px;
+      background: color-mix(in srgb, var(--fg) 3%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
+      display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .cv-perf-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+    .cv-perf-name { font-size: 12px; font-weight: 800; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cv-perf-delta {
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800;
+      padding: 1px 6px; border-radius: 999px; flex: 0 0 auto;
+    }
+    .cv-perf-delta.pos { background: rgba(129, 182, 76, 0.18); color: #96cc5c; }
+    .cv-perf-delta.neg { background: rgba(229, 143, 42, 0.16); color: #f4a340; }
+    .cv-perf-elo-row { display: flex; justify-content: flex-start; }
+    .cv-elo-tile { min-width: 72px; height: 34px; font-size: 16px; }
+    .cv-elo-meter { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2.5px; height: 9px; }
+    .cv-elo-seg { border-radius: 2px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+    .cv-elo-seg.on { background: #81b64c; }
+    .cv-elo-scale {
+      display: flex; justify-content: space-between; margin-top: 8px; padding: 0 2px;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: var(--fg-muted); opacity: 0.72;
+    }
+
+    /* Phase Mastery & 4-Pillar Match DNA Card */
+    .cv-dna-switch {
+      display: inline-flex; padding: 2px; border-radius: 8px;
+      background: color-mix(in srgb, var(--fg) 6%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+    }
+    .cv-dna-tab {
+      border: none; background: transparent; color: var(--fg-muted); font-family: inherit;
+      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    }
+    .cv-dna-tab.active { background: var(--surface-2); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.22); }
+    .cv-dna-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .cv-dna-grid[hidden] { display: none !important; }
+    .cv-dna-tile {
+      padding: 10px 11px; border-radius: 12px;
+      background: color-mix(in srgb, var(--fg) 3%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
+      display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    }
+    .cv-dna-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cv-dna-name { font-size: 12px; font-weight: 800; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cv-dna-na { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--fg-muted); }
+    .cv-dna-score-row { display: flex; align-items: center; gap: 8px; }
+    .cv-dna-val { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 900; color: var(--fg); min-width: 34px; }
+    .cv-dna-bar-track { flex: 1; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; }
+    .cv-dna-bar-fill { display: block; height: 100%; border-radius: 999px; }
+    .cv-dna-note { font-size: 11px; color: var(--fg-muted); line-height: 1.35; }
+
+    .cv-phase-bars {
+      display: flex; flex-direction: column; gap: 7px; padding-top: 10px;
+      border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+    }
+    .cv-phase-row {
+      display: grid; grid-template-columns: 36px 1fr 94px 1fr 36px; align-items: center; gap: 6px;
+    }
+    .cv-phase-pct { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; color: var(--fg); }
+    .cv-phase-pct.right { text-align: right; }
+    .cv-phase-mid { text-align: center; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-muted); white-space: nowrap; }
+    .cv-phase-track {
+      height: 7px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 9%, transparent);
+      overflow: hidden; display: flex;
+    }
+    .cv-phase-track.left { justify-content: flex-end; }
+    .cv-phase-fill { height: 100%; border-radius: 999px; }
+    .cv-phase-fill.white { background: #e6e2d8; }
+    .cv-phase-fill.black { background: #81b64c; }
+
+    /* Clock Tempo & Combat Telemetry Card */
+    .cv-tempo-svg { width: 100%; height: 84px; display: block; border-radius: 10px; margin-bottom: 10px; }
+    .cv-clock-phases { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+    .cv-clock-row {
+      display: grid; grid-template-columns: 72px 1fr 72px; align-items: center;
+      padding: 4px 6px; border-radius: 7px;
+      background: color-mix(in srgb, var(--fg) 2.5%, transparent);
+    }
+    .cv-clock-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; color: var(--fg); }
+    .cv-clock-val.right { text-align: right; }
+    .cv-clock-lbl { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+
+    .cv-combat-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cv-combat-stat {
+      padding: 9px 8px; border-radius: 11px; text-align: center;
+      background: color-mix(in srgb, var(--fg) 3.5%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--fg); font-family: inherit;
+    }
+    .cv-combat-stat.clickable { cursor: pointer; touch-action: manipulation; }
+    .cv-combat-stat.clickable:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); border-color: color-mix(in srgb, var(--fg) 18%, transparent); }
+    .cv-combat-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+    .cv-combat-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 900; color: var(--fg); white-space: nowrap; }
+    .cv-combat-val.accent { color: #96cc5c; }
+    .cv-combat-sep { opacity: 0.45; font-weight: 600; }
 
     /* Clean In-Flow Action Dock (never collides with iOS/Android bottom tab bar) */
     .cv-report-dock {
@@ -1226,7 +1326,7 @@ export function renderAnalysis(containerEl, route) {
           showBestArrow &&
           rm.bestUci &&
           rm.bestUci.length >= 4 &&
-          ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key) &&
+          ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(rm.classification?.key) &&
           !arrows.length
         ) {
           // Also show what should have been played if viewing a mistake
@@ -1355,6 +1455,17 @@ export function renderAnalysis(containerEl, route) {
         openBoardAtPly(parseInt(btn.dataset.reportJumpPly, 10) || 1);
       });
     });
+    reportStageEl.querySelectorAll('[data-dna-side]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const side = tab.dataset.dnaSide;
+        reportStageEl.querySelectorAll('[data-dna-side]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.dnaSide === side);
+        });
+        reportStageEl.querySelectorAll('[data-dna-panel]').forEach((panel) => {
+          panel.hidden = panel.dataset.dnaPanel !== side;
+        });
+      });
+    });
 
     const waveSvg = reportStageEl.querySelector('#cv-report-wave-svg');
     if (waveSvg && mainline.length) {
@@ -1442,7 +1553,7 @@ export function renderAnalysis(containerEl, route) {
       const evalCp = reviewData.evals[ply] ?? 0;
       const rm = reviewData.moves[ply - 1];
       const badges = {};
-      if (rm?.classification && rm.to && ['brilliant', 'mistake', 'blunder'].includes(rm.classification.key)) {
+      if (rm?.classification && rm.to && ['brilliant', 'great', 'mistake', 'miss', 'blunder'].includes(rm.classification.key)) {
         badges[rm.to] = {
           key: rm.classification.key,
           symbol: rm.classification.symbol,
@@ -1547,7 +1658,7 @@ export function renderAnalysis(containerEl, route) {
           classification: rm.classification,
           openingName: savedGame?.openingName || '',
         });
-        const showTryBest = ['inaccuracy', 'mistake', 'blunder'].includes(rm.classification?.key)
+        const showTryBest = ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(rm.classification?.key)
           && rm.bestSan && rm.bestSan !== rm.san && currentNode.parent;
         const mn = Math.floor((rm.ply - 1) / 2) + 1;
         const dot = rm.color === 'w' ? '.' : '...';
@@ -2276,10 +2387,10 @@ export function renderAnalysis(containerEl, route) {
       return;
     }
 
-    // Classify every mainline move (with opening book detection & Lichess Win% Volatility+Harmonic accuracy)
+    // Classify every mainline move (with opening book, sacrifice & swing detection + calibrated Win% accuracy)
     const counts = {
-      w: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
-      b: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+      w: { book: 0, brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+      b: { book: 0, brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
     };
 
     let inBook = baseFen === START_FEN;
@@ -2300,7 +2411,19 @@ export function renderAnalysis(containerEl, route) {
         inBook = false;
       }
 
-      const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove, { isBook });
+      const isSacrifice = !isBook && detectMaterialSacrifice(fens[i], fens[i + 1], mv.to, mv.color);
+      let prevWinSwing = 0;
+      if (i > 0) {
+        const prevWBefore = evalToWinPercent(evals[i - 1]);
+        const prevWAfter = evalToWinPercent(evals[i]);
+        prevWinSwing = Math.abs(prevWAfter - prevWBefore);
+      }
+
+      const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove, {
+        isBook,
+        isSacrifice,
+        prevWinSwing,
+      });
       counts[mv.color][classification.key] = (counts[mv.color][classification.key] || 0) + 1;
       const bestPvList = best?.pvSan?.length ? [...best.pvSan] : (best?.pv?.length ? [...best.pv] : [best?.san || mv.san]);
 
@@ -2375,7 +2498,7 @@ export function renderAnalysis(containerEl, route) {
     if (!reviewData) return;
     const mainline = getMainlineNodes();
     const issues = reviewData.moves.filter((m) =>
-      ['blunder', 'mistake', 'inaccuracy'].includes(m.classification.key)
+      ['blunder', 'miss', 'mistake', 'inaccuracy'].includes(m.classification.key)
     );
     if (!issues.length) {
       showToast('Clean game! No mistakes or inaccuracies detected to drill.', 'info');
@@ -2562,7 +2685,7 @@ export function renderAnalysis(containerEl, route) {
     }
 
     const mistakes = reviewData.moves.filter((m) =>
-      ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
+      ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(m.classification.key)
     );
     const qualDefs = GRADE_ORDER.map((key) => GRADE_MEDALLIONS[key]);
 

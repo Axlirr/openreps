@@ -73,6 +73,7 @@ body.bg-base {
   display: flex;
   min-width: 0;
   position: relative;
+  padding-top: calc(var(--navbar-h) + env(safe-area-inset-top, 0px));
 }
 
 .or-shell-main {
@@ -95,16 +96,26 @@ body.zen-mode #sidebar-root,
 body.zen-mode #mobile-tabbar-root {
   display: none !important;
 }
+body.zen-mode .or-shell-body {
+  padding-top: 0 !important;
+}
 body.zen-mode .or-shell-main {
   padding-left: 0 !important;
 }
 
-/* ---------- Top Frosted-Glass Navigation Bar (56px) ---------- */
+/* ---------- Top Frosted-Glass Navigation Bar (56px, Fixed on Scroll) ---------- */
 #navbar-root {
-  position: sticky;
+  position: fixed !important;
   top: 0;
-  z-index: 160;
-  height: var(--navbar-h);
+  left: 0;
+  right: 0;
+  z-index: 165;
+  height: calc(var(--navbar-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--glass-chrome-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 1px solid var(--glass-hairline);
 }
 
 .or-topbar {
@@ -114,10 +125,8 @@ body.zen-mode .or-shell-main {
   justify-content: space-between;
   gap: 12px;
   padding: 0 16px;
-  background: var(--glass-chrome-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  border-bottom: 1px solid var(--glass-hairline);
+  background: transparent;
+  border-bottom: none;
 }
 
 .or-topbar-left,

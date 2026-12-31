@@ -4,7 +4,7 @@
  * Runs inside a Web Worker for smooth 60fps UI with zero WASM/COOP header requirements.
  */
 
-import { Chess, idxToSq } from '../core/chess.js';
+import { Chess, idxToSq, sqToIdx } from '../core/chess.js';
 
 // PeSTO Tapered Piece Values (Middlegame / Endgame)
 const MG_VAL = { p: 82, n: 337, b: 365, r: 477, q: 1025, k: 0 };
@@ -544,14 +544,14 @@ export function evalToWinPercent(evalCp, mateIn = null) {
 }
 
 /**
- * Compute per-move Lichess accuracy (0 .. 100) from expected Win% drop.
- * Formula: Accuracy% = 103.1668 * exp(-0.04354 * max(0, winBefore - winAfter)) - 3.1669
+ * Compute per-move accuracy (0 .. 100) from expected Win% drop.
+ * Calibrated closely to Chess.com CAPS2 / Lichess Win% curve.
  */
 export function moveWinAccuracy(winBefore, winAfter) {
   const wb = Number.isFinite(winBefore) ? winBefore : 50;
   const wa = Number.isFinite(winAfter) ? winAfter : 50;
   const drop = Math.max(0, wb - wa);
-  const acc = 103.1668 * Math.exp(-0.04354 * drop) - 3.1669;
+  const acc = 103.1668 * Math.exp(-0.0485 * drop) - 3.1669;
   return Math.max(0, Math.min(100, acc));
 }
 
@@ -567,9 +567,61 @@ export function evalToWhitePercent(evalCp, mateIn = null) {
   return Math.max(4, Math.min(96, pct));
 }
 
+const SAC_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+function sideMaterial(chess, color) {
+  let sum = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = chess.board[i];
+    if (p && p.color === color) sum += SAC_VAL[p.type] || 0;
+  }
+  return sum;
+}
+
 /**
- * Classify a move's quality using Lichess expected Win% loss from the mover's perspective.
- * Supports opening book moves (`options.isBook`) and preserves `cpl` for compatibility.
+ * Detect whether a played move genuinely sacrifices material (a non-pawn piece
+ * left en prise / capturable for net material loss by the opponent on the next
+ * ply), preventing false Brilliant awards on quiet endgame horizon jumps.
+ */
+export function detectMaterialSacrifice(beforeFen, afterFen, toSq, moverColor) {
+  if (!beforeFen || !afterFen || !toSq) return false;
+  try {
+    const before = new Chess(beforeFen);
+    const after = new Chess(afterFen);
+    if (after.isGameOver()) return false;
+    const enemy = moverColor === 'w' ? 'b' : 'w';
+    const matDiffBefore = sideMaterial(before, moverColor) - sideMaterial(before, enemy);
+    const matDiffAfter = sideMaterial(after, moverColor) - sideMaterial(after, enemy);
+    // Do not call a simple material-winning capture a sacrifice
+    if (matDiffAfter - matDiffBefore >= 2) return false;
+
+    const replyMoves = after.moves({ verbose: true });
+    if (!replyMoves.length) return false;
+
+    // Check if the moved piece (or another friendly non-pawn) is immediately capturable at a loss
+    for (const rm of replyMoves) {
+      if (!rm.captured) continue;
+      const capVal = SAC_VAL[rm.captured] || 0;
+      if (capVal < 3) continue; // ignore pawn sacrifices as tactical noise unless piece sacrifice
+      const attackerVal = SAC_VAL[rm.piece] || 0;
+      // Either captured by a lower-value piece, or the square is undefended by mover
+      const squareIdx = sqToIdx(rm.to);
+      const isDefended = squareIdx >= 0 ? after.isSquareAttacked(squareIdx, moverColor) : false;
+      if (!isDefended || attackerVal + 2 <= capVal) {
+        // Favor sacrifice involving the moved piece or an active hanging piece
+        if (rm.to === toSq || capVal >= 3) return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Classify a move's quality into 10 calibrated tournament tiers using expected
+ * Win% loss from the mover's perspective, strict #1-move Best detection, real
+ * material-sacrifice Brilliant detection, Great finds, and Missed wins.
  */
 export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, isTopMove = false, options = {}) {
   const before = moverColor === 'w' ? evalBeforeWhiteCp : -evalBeforeWhiteCp;
@@ -582,15 +634,31 @@ export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, is
   const winAfter = moverColor === 'w' ? winAfterWhite : 100 - winAfterWhite;
   const winLoss = Math.max(0, Math.round((winBefore - winAfter) * 10) / 10);
   const moveAcc = Math.round(moveWinAccuracy(winBefore, winAfter) * 10) / 10;
+  const prevWinSwing = Number(options?.prevWinSwing) || 0;
 
   if (options?.isBook) {
     return { key: 'book', symbol: 'B', label: 'Book', color: '#a88865', cpl: 0, winLoss: 0, moveAcc: 100 };
   }
-  if (isTopMove && (after - before >= 150 || (options?.isSacrifice && winLoss <= 1.5 && winAfter >= 55))) {
+  if (
+    options?.isSacrifice === true &&
+    (isTopMove || winLoss <= 1.2) &&
+    winBefore <= 84 &&
+    winAfter >= 44
+  ) {
     return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#1baca6', cpl, winLoss, moveAcc };
   }
-  if (isTopMove || (winLoss < 2.0 && cpl <= 25)) {
+  if (
+    (isTopMove || winLoss <= 0.4) &&
+    winBefore <= 82 &&
+    ((winBefore < 46 && winAfter >= 52) || (prevWinSwing >= 12 && winAfter >= 64))
+  ) {
+    return { key: 'great', symbol: '!', label: 'Great', color: '#5c8bb0', cpl, winLoss, moveAcc };
+  }
+  if (isTopMove || winLoss <= 0.35) {
     return { key: 'best', symbol: '★', label: 'Best', color: '#81b64c', cpl, winLoss, moveAcc };
+  }
+  if (winLoss < 2.2) {
+    return { key: 'excellent', symbol: '👍', label: 'Excellent', color: '#8cc34b', cpl, winLoss, moveAcc };
   }
   if (winLoss < 5.0) {
     return { key: 'good', symbol: '✓', label: 'Good', color: '#95b37c', cpl, winLoss, moveAcc };
@@ -598,7 +666,10 @@ export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, is
   if (winLoss < 10.0) {
     return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#e5a922', cpl, winLoss, moveAcc };
   }
-  if (winLoss < 20.0) {
+  if (winLoss >= 12.0 && winBefore >= 68 && winAfter >= 38) {
+    return { key: 'miss', symbol: '×', label: 'Miss', color: '#e06256', cpl, winLoss, moveAcc };
+  }
+  if (winLoss < 19.0) {
     return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#e58f2a', cpl, winLoss, moveAcc };
   }
   return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#ca3431', cpl, winLoss, moveAcc };

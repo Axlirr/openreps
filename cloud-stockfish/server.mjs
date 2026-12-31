@@ -315,7 +315,7 @@ async function serveFile(req, res, filePath, url, isIndex) {
   if (!st.isFile()) return json(res, 404, { ok: false, error: "not found" });
   cors(res);
   const cache = isIndex
-    ? "no-cache"
+    ? "no-store, no-cache, must-revalidate"
     : url.searchParams.has("v")
       ? "public, max-age=31536000, immutable"
       : "public, max-age=300";

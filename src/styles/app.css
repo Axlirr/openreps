@@ -3519,9 +3519,6 @@ select:disabled, input:disabled, textarea:disabled { color: var(--ink-muted); }
 /* Mini-board pieces need separation from cream squares */
 .mini-board .chess-piece-svg { filter: drop-shadow(0 1px 1px rgba(var(--ink-rgb), .55)); }
 @media (max-width: 900px) {
-  /* Bottom nav is the mobile navigation; masthead scrolls away so it can
-     never half-cover content (selector row hidden under sticky header). */
-  #navbar-root { position: static; }
   /* Keyboard shortcuts are desktop-only information */
   .tr-shortcuts-hint { display: none !important; }
   /* Sticky coach bar only when it actually contains buttons */

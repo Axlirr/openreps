@@ -11,7 +11,7 @@
 
 import { Chess, START_FEN, parsePgnGames } from './chess.js';
 import { analyzeBatchFens } from '../engine/engine-client.js';
-import { classifyMove, evalToWinPercent, moveWinAccuracy } from '../engine/chess-engine.js';
+import { classifyMove, detectMaterialSacrifice, evalToWinPercent, moveWinAccuracy } from '../engine/chess-engine.js';
 import { analyzeOptions, ENGINE_PRESETS } from './engine-presets.js';
 import { getSettings } from './storage.js';
 import { isOpeningBookFen } from './coach-explainer.js';
@@ -23,17 +23,20 @@ const PRESETS = new Set(['fast', 'balanced', 'deep']);
 const GRADE_STYLE = {
   book: { symbol: 'B', label: 'Book', color: '#a88865' },
   brilliant: { symbol: '!!', label: 'Brilliant', color: '#1baca6' },
+  great: { symbol: '!', label: 'Great', color: '#5c8bb0' },
   best: { symbol: '★', label: 'Best', color: '#81b64c' },
+  excellent: { symbol: '👍', label: 'Excellent', color: '#8cc34b' },
   good: { symbol: '✓', label: 'Good', color: '#95b37c' },
   inaccuracy: { symbol: '?!', label: 'Inaccuracy', color: '#e5a922' },
   mistake: { symbol: '?', label: 'Mistake', color: '#e58f2a' },
+  miss: { symbol: '×', label: 'Miss', color: '#e06256' },
   blunder: { symbol: '??', label: 'Blunder', color: '#ca3431' },
 };
 
 function emptyCounts() {
   return {
-    w: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
-    b: { book: 0, brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+    w: { book: 0, brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+    b: { book: 0, brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
   };
 }
 
@@ -323,8 +326,19 @@ export async function reviewPgnGame(pgn, { onProgress, shouldCancel, preset, onS
     const afterCp = evals[i + 1];
     const best = bestMoves[i];
     const isTopMove = Boolean(best && (best.san === mv.san || best.uci === mv.uci));
-    const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove, { isBook: mv.isBook });
-    counts[mv.color][classification.key] += 1;
+    const isSacrifice = !mv.isBook && detectMaterialSacrifice(fens[i], fens[i + 1], mv.to, mv.color);
+    let prevWinSwing = 0;
+    if (i > 0) {
+      const prevWBefore = evalToWinPercent(evals[i - 1]);
+      const prevWAfter = evalToWinPercent(evals[i]);
+      prevWinSwing = Math.abs(prevWAfter - prevWBefore);
+    }
+    const classification = classifyMove(beforeCp, afterCp, mv.color, isTopMove, {
+      isBook: mv.isBook,
+      isSacrifice,
+      prevWinSwing,
+    });
+    counts[mv.color][classification.key] = (counts[mv.color][classification.key] || 0) + 1;
     const bestPvList = best?.pvSan?.length ? [...best.pvSan] : (best?.pv?.length ? [...best.pv] : [best?.san || mv.san]);
     return {
       ply: i + 1,
