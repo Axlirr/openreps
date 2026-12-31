@@ -21,6 +21,7 @@ import {
 import {
   analyzeWithCloudStockfish,
   streamCloudReviewBatch,
+  chooseBotMoveWithCloudStockfish,
   checkCloudHealth,
   normalizeCloudUrl,
   cloudTerminalResult,
@@ -342,6 +343,27 @@ export async function analyzeBatchFens(fens, options = {}) {
   return results;
 }
 
-export function chooseBotMove(fen, elo = 1200) {
+/**
+ * Choose an Elo-calibrated opponent move (400..3190 Elo).
+ * Prefers Cloud Stockfish 19 (/bot-move) for realistic tactics & endgames,
+ * with automatic fallback to the local worker if offline or in wasm-only mode.
+ */
+export async function chooseBotMove(fen, elo = 1200, options = {}) {
+  const { url, enabled } = getCloudEngineConfig();
+  if (enabled && !cloudInCooldown(url)) {
+    try {
+      const res = await chooseBotMoveWithCloudStockfish(fen, elo, {
+        serverUrl: url,
+        movetimeMs: options.movetimeMs,
+        signal: options.signal,
+      });
+      if (res?.uci) {
+        markCloudUp();
+        return res;
+      }
+    } catch {
+      // Cloud unreachable or timed out: fall back quietly to local bot worker
+    }
+  }
   return callLocalWorker('chooseMove', { fen, elo });
 }

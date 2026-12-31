@@ -26,7 +26,8 @@ const BOTS = [
   { id: 'elena', name: 'Elena', elo: 1600, tier: 'Tactical', glyph: '♕', accent: '#bf5af2', bio: 'Calculates active piece play and sharp middlegame combinations.' },
   { id: 'atlas', name: 'Atlas', elo: 1900, tier: 'Expert', glyph: '♔', accent: '#ff9f0a', bio: 'Patient positional squeeze backed by accurate endgame conversion.' },
   { id: 'vega', name: 'Vega', elo: 2100, tier: 'Master', glyph: '♛', accent: '#ff6482', bio: 'Relentless tactical vision with crisp counterattacking instincts.' },
-  { id: 'kronos', name: 'Kronos', elo: 2200, tier: 'Grandmaster', glyph: '♚', accent: '#ff453a', bio: 'Maximum local engine strength — bring your sharpest repertoire.' },
+  { id: 'kronos', name: 'Kronos', elo: 2300, tier: 'Grandmaster', glyph: '♚', accent: '#ff453a', bio: 'Calibrated Stockfish 19 Grandmaster strength — bring your sharpest repertoire.' },
+  { id: 'titan', name: 'Titan', elo: 2550, tier: 'Super-GM', glyph: '★', accent: '#d97706', bio: 'Near-unbeatable Stockfish 19 sparring partner for serious opening & endgame prep.' },
 ];
 
 const TIME_CONTROLS = [
@@ -250,17 +251,34 @@ function playMoveSfx(mv, chess) {
   else Sound.move();
 }
 
-export function renderPlayBots(containerEl) {
+export function renderPlayBots(containerEl, route) {
   ensureStyles();
   const settings = getSettings();
+
+  const paramFen = route?.params?.get('fen') || '';
+  const paramColor = route?.params?.get('color') || '';
+  const paramTitle = route?.params?.get('title') || '';
+  const paramElo = parseInt(route?.params?.get('elo') || '', 10);
+
+  let customStartFen = '';
+  if (paramFen) {
+    try {
+      const probe = new Chess(paramFen);
+      if (probe.fen()) customStartFen = probe.fen();
+    } catch { /* ignore invalid FEN */ }
+  }
+  let customStartTitle = paramTitle || (customStartFen ? 'Custom Position' : '');
 
   let destroyed = false;
   let mode = 'setup'; // 'setup' | 'playing' | 'finished'
   let selectedBot = BOTS[2]; // Clara 1000 default
-  let sideChoice = 'w'; // 'w' | 'random' | 'b'
-  let tcChoice = TIME_CONTROLS[2]; // 5+0 default
+  if (Number.isFinite(paramElo)) {
+    selectedBot = BOTS.reduce((best, b) => (Math.abs(b.elo - paramElo) < Math.abs(best.elo - paramElo) ? b : best), BOTS[2]);
+  }
+  let sideChoice = paramColor === 'w' || paramColor === 'b' ? paramColor : 'w'; // 'w' | 'random' | 'b'
+  let tcChoice = customStartFen ? TIME_CONTROLS[0] : TIME_CONTROLS[2]; // Untimed for sparring, 5+0 default
 
-  let chess = new Chess();
+  let chess = new Chess(customStartFen || START_FEN);
   let playerColor = 'w';
   let orientation = 'w';
   let movesLog = []; // { san, from, to, color }
@@ -293,7 +311,7 @@ export function renderPlayBots(containerEl) {
     const today = new Date();
     const dateStr = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
     const headers = [
-      `[Event "Cavalier Bot Match"]`,
+      `[Event "${customStartTitle ? `Cavalier Sparring: ${customStartTitle}` : 'Cavalier Bot Match'}"]`,
       `[Site "Cavalier"]`,
       `[Date "${dateStr}"]`,
       `[White "${whiteName}"]`,
@@ -303,11 +321,25 @@ export function renderPlayBots(containerEl) {
     if (playerColor === 'w') headers.push(`[BlackElo "${selectedBot.elo}"]`);
     else headers.push(`[WhiteElo "${selectedBot.elo}"]`);
     if (tcChoice.seconds > 0) headers.push(`[TimeControl "${tcChoice.seconds}+${tcChoice.increment}"]`);
+    if (customStartFen && customStartFen !== START_FEN) {
+      headers.push(`[SetUp "1"]`);
+      headers.push(`[FEN "${customStartFen}"]`);
+    }
 
     const tokens = [];
+    const startChess = new Chess(customStartFen || START_FEN);
+    let moveNum = startChess.fullmove || 1;
+    const startBlack = startChess.turn === 'b';
     for (let i = 0; i < movesLog.length; i++) {
-      if (i % 2 === 0) tokens.push(`${Math.floor(i / 2) + 1}.`);
-      tokens.push(movesLog[i].san);
+      const mv = movesLog[i];
+      if (mv.color === 'w') {
+        tokens.push(`${moveNum}.`);
+        tokens.push(mv.san);
+      } else {
+        if (i === 0 && startBlack) tokens.push(`${moveNum}...`);
+        tokens.push(mv.san);
+        moveNum++;
+      }
     }
     if (res !== '*') tokens.push(res);
     return `${headers.join('\n')}\n\n${tokens.join(' ')}`.trim();
@@ -474,7 +506,7 @@ export function renderPlayBots(containerEl) {
   }
 
   function startMatch() {
-    chess = new Chess(START_FEN);
+    chess = new Chess(customStartFen || START_FEN);
     playerColor = sideChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : sideChoice;
     orientation = playerColor;
     movesLog = [];
@@ -505,9 +537,15 @@ export function renderPlayBots(containerEl) {
     containerEl.innerHTML = `
       <div class="pb-page">
         <div class="pb-header">
-          <div class="cr-card-kicker">Play Offline &middot; Local Engine</div>
+          <div class="cr-card-kicker">Stockfish 19 Calibrated Bots &middot; Offline Ready</div>
           <h1 class="pb-title">Play vs Bots</h1>
-          <p class="pb-sub">Pick an opponent from 400 to 2200 Elo. Every completed match saves automatically so you can jump straight into Full Game Review.</p>
+          <p class="pb-sub">Challenge Stockfish 19 calibrated opponents from 400 to 2550 Elo. Every completed match saves automatically for 1-click Full Game Review.</p>
+          ${customStartFen ? `
+            <div style="margin-top:12px;display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 36%,transparent);font-size:13px;font-weight:700;">
+              <span>Starting position: <strong>${escapeHtml(customStartTitle)}</strong></span>
+              <button type="button" class="pb-seg-btn" id="pb-clear-custom-fen" style="padding:4px 10px;font-size:12px;">Use standard start</button>
+            </div>
+          ` : ''}
         </div>
 
         <div class="pb-bot-grid" id="pb-bot-grid">
@@ -589,6 +627,11 @@ export function renderPlayBots(containerEl) {
     });
 
     containerEl.querySelector('#pb-start-btn')?.addEventListener('click', startMatch);
+    containerEl.querySelector('#pb-clear-custom-fen')?.addEventListener('click', () => {
+      customStartFen = '';
+      customStartTitle = '';
+      renderSetupView();
+    });
   }
 
   function syncClocksDom() {
@@ -802,7 +845,7 @@ export function renderPlayBots(containerEl) {
       const hintBtn = containerEl.querySelector('#pb-hint');
       if (hintBtn) { hintBtn.disabled = true; hintBtn.textContent = '…'; }
       try {
-        const res = await analyzeFen(chess.fen(), { maxDepth: 4, timeLimitMs: 320, multiPv: 1, latestOnly: true });
+        const res = await analyzeFen(chess.fen(), { sfDepth: 14, cloudSfDepth: 16, timeLimitMs: 420, cloudTimeLimitMs: 550, multiPv: 1, latestOnly: true });
         if (destroyed || mode !== 'playing') return;
         const top = res?.lines?.[0];
         if (top?.uci && top.uci.length >= 4) {

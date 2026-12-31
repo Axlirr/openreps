@@ -7,10 +7,11 @@
 import { Chess, START_FEN, parsePgnGames } from '../core/chess.js';
 import { getAllCourses } from '../data/courses.js';
 import { fetchChessComGames, fetchLichessGames } from '../core/lichess-api.js';
-import { analyzeFen } from '../engine/engine-client.js';
+import { analyzeBatchFens } from '../engine/engine-client.js';
 import { analyzeOptions } from '../core/engine-presets.js';
 import { classifyMove } from '../engine/chess-engine.js';
 import { getState, getSettings, updateProfile, saveCustomCourse } from '../core/storage.js';
+import { listSavedGames } from '../core/games-store.js';
 import { navigate } from '../core/router.js';
 import { Sound } from '../core/sound.js';
 import { renderMiniBoardHtml } from '../components/chessboard.js';
@@ -244,10 +245,16 @@ function detectGameOpening(gameMoves, userColor, explicitName, courses) {
   if (seq.startsWith('e4 c6')) return { name: 'Caro-Kann Defense', course: courses.find((c) => c.id === 'caro-kann') || null };
   if (seq.startsWith('e4 c5')) return { name: 'Sicilian Defense', course: courses.find((c) => c.id === 'sicilian-defense') || null };
   if (seq.startsWith('e4 e6')) return { name: 'French Defense', course: courses.find((c) => c.id === 'french-defense') || null };
-  if (seq.startsWith('e4 d5')) return { name: 'Scandinavian Defense', course: courses.find((c) => c.id === 'scandinavian') || null };
+  if (seq.startsWith('e4 d5')) return { name: 'Scandinavian Defense', course: courses.find((c) => c.id === 'scandinavian-defense') || null };
+  if (seq.startsWith('d4 d5 Nc3 Nf6 Bf4')) return { name: 'Jobava London Attack', course: courses.find((c) => c.id === 'jobava-london') || null };
   if (seq.startsWith('d4 d5 Bf4')) return { name: 'London System', course: courses.find((c) => c.id === 'london-system') || null };
+  if (seq.startsWith('d4 Nf6 c4 e6 g3')) return { name: 'Catalan Opening', course: courses.find((c) => c.id === 'catalan-opening') || null };
+  if (seq.startsWith('d4 Nf6 c4 e6 Nc3 Bb4')) return { name: 'Nimzo-Indian Defense', course: courses.find((c) => c.id === 'nimzo-indian') || null };
+  if (seq.startsWith('d4 d5 c4 c6')) return { name: 'Slav Defense', course: courses.find((c) => c.id === 'slav-defense') || null };
+  if (seq.startsWith('d4 d5 c4 e6')) return { name: userColor === 'b' ? "Queen's Gambit Declined" : "Queen's Gambit", course: courses.find((c) => c.id === (userColor === 'b' ? 'queens-gambit-declined' : 'queens-gambit')) || null };
   if (seq.startsWith('d4 d5 c4')) return { name: "Queen's Gambit", course: courses.find((c) => c.id === 'queens-gambit') || null };
   if (seq.startsWith('d4 Nf6 c4 g6')) return { name: "King's Indian Defense", course: courses.find((c) => c.id === 'kings-indian') || null };
+  if (seq.startsWith('c4')) return { name: 'English Opening', course: courses.find((c) => c.id === 'english-opening') || null };
   if (seq.startsWith('e4')) return { name: "King's Pawn Opening", course: null };
   if (seq.startsWith('d4')) return { name: "Queen's Pawn Opening", course: null };
   return { name: 'Flank / Irregular Opening', course: null };
@@ -259,7 +266,8 @@ export function renderOpeningReview(containerEl, _route) {
   let scanSeq = 0;
 
   const state = getState();
-  let inputMode = 'chesscom'; // 'chesscom' | 'lichess' | 'pgn'
+  const savedGamesSnapshot = listSavedGames();
+  let inputMode = savedGamesSnapshot.length ? 'synced' : 'chesscom'; // 'synced' | 'chesscom' | 'lichess' | 'pgn'
   let chessComInput = state.profile.chessComUser || '';
   let lichessInput = state.profile.lichessUser || '';
   let pgnInput = '';
@@ -280,27 +288,34 @@ export function renderOpeningReview(containerEl, _route) {
 
     const mySeq = ++scanSeq;
     scanning = true;
-    scanProgress = 0;
-    scanStatus = `Indexing OpenReps courses & scanning ${games.length} games…`;
+    scanProgress = 4;
+    scanStatus = `Indexing ${games.length} games for Stockfish 19 batch scan…`;
     report = null;
     render();
 
     const courses = getAllCourses();
     const posIndex = buildCoursePositionIndex(courses);
 
+    // Pass 1: parse games, bucket openings, and collect unique early-opening FENs (plies 2..12)
     const openingBuckets = new Map();
-    const mistakes = [];
+    const parsedEntries = [];
+    const uniqueFens = [];
+    const fenIndexMap = new Map();
+
+    const registerFen = (fen) => {
+      if (!fenIndexMap.has(fen)) {
+        fenIndexMap.set(fen, uniqueFens.length);
+        uniqueFens.push(fen);
+      }
+      return fenIndexMap.get(fen);
+    };
+
     let wins = 0;
     let draws = 0;
     let losses = 0;
 
     for (let gi = 0; gi < games.length; gi++) {
-      if (destroyed || mySeq !== scanSeq) return;
       const gMeta = games[gi];
-      scanStatus = `Scanning game ${gi + 1} of ${games.length} (${gMeta.white} vs ${gMeta.black})…`;
-      scanProgress = Math.round(((gi + 0.3) / games.length) * 100);
-      updateProgressDom();
-
       const parsed = parsePgnGames(gMeta.pgn);
       const lineMoves = parsed[0]?.lines?.[0]?.moves || [];
       if (lineMoves.length < 2) continue;
@@ -329,102 +344,129 @@ export function renderOpeningReview(containerEl, _route) {
       else if (gMeta.outcome === 'loss') bucket.losses++;
       else bucket.draws++;
 
-      // Walk the first 12 plies checking BOTH course deviations and PeSTO engine mistakes
       const chess = new Chess();
       const maxPlies = Math.min(12, lineMoves.length);
-      let prevEvalCp = 20; // Starting position slight white edge
-      let prevBestLine = null;
-      let gameMistakeFound = 0;
-
+      const steps = [];
       for (let ply = 0; ply < maxPlies; ply++) {
-        if (destroyed || mySeq !== scanSeq) return;
         const playedSan = lineMoves[ply];
         const moverColor = chess.turn;
         const fenBefore = chess.fen();
         const posKey = chess.positionKey();
         const isUserMove = moverColor === gMeta.userColor;
-
-        // Check if this position is in our OpenReps repertoire index for user's color
-        const repEntries = isUserMove ? posIndex.get(`${gMeta.userColor}|${posKey}`) || [] : [];
-
-        // Analyze before user's move (after ply 1) so we have accurate evalBefore + engine top move
-        let beforeRes = null;
-        if (isUserMove && ply >= 2) {
-          beforeRes = await analyzeFen(fenBefore, analyzeOptions('review'));
-          if (destroyed || mySeq !== scanSeq) return;
-          prevEvalCp = beforeRes.evalCp;
-          prevBestLine = beforeRes.lines[0] || null;
-        }
-
         const playedObj = chess.move(playedSan);
         if (!playedObj) break;
+        const fenAfter = chess.fen();
 
-        if (isUserMove && ply >= 2 && gameMistakeFound < 2) {
-          const fenAfter = chess.fen();
-          const afterRes = await analyzeFen(fenAfter, analyzeOptions('review'));
+        let beforeIdx = -1;
+        let afterIdx = -1;
+        if (isUserMove && ply >= 2) {
+          beforeIdx = registerFen(fenBefore);
+          afterIdx = registerFen(fenAfter);
+        }
+        steps.push({ ply, isUserMove, fenBefore, fenAfter, posKey, playedObj, beforeIdx, afterIdx });
+      }
+      parsedEntries.push({ gi, gMeta, lineMoves, detected, bucket, steps });
+    }
+
+    // Pass 2: run deterministic Stockfish 19 batch across all unique opening positions (chunked <= 260)
+    const evalResults = new Array(uniqueFens.length);
+    const CHUNK = 240;
+    const baseOpts = analyzeOptions('review');
+    let completed = 0;
+    for (let offset = 0; offset < uniqueFens.length; offset += CHUNK) {
+      if (destroyed || mySeq !== scanSeq) return;
+      const slice = uniqueFens.slice(offset, offset + CHUNK);
+      const batch = await analyzeBatchFens(slice, {
+        ...baseOpts,
+        multiPv: 1,
+        cloudNodes: Math.min(90000, baseOpts.cloudNodes || 90000),
+        wasmNodes: Math.min(45000, baseOpts.wasmNodes || 45000),
+        onPosition(localIdx, res) {
           if (destroyed || mySeq !== scanSeq) return;
+          evalResults[offset + localIdx] = res;
+          completed++;
+          scanProgress = Math.min(96, Math.round(6 + (completed / Math.max(1, uniqueFens.length)) * 90));
+          scanStatus = `Stockfish 19 analyzing opening position ${completed} / ${uniqueFens.length}…`;
+          updateProgressDom();
+        },
+      });
+      if (destroyed || mySeq !== scanSeq) return;
+      for (let k = 0; k < batch.length; k++) {
+        if (!evalResults[offset + k]) evalResults[offset + k] = batch[k];
+      }
+    }
 
-          const isEngineTop = prevBestLine && (prevBestLine.san === playedObj.san || prevBestLine.uci === playedObj.uci);
-          const cls = classifyMove(prevEvalCp, afterRes.evalCp, gMeta.userColor, isEngineTop);
+    // Pass 3: classify user moves against both repertoire index and Stockfish 19 evaluations
+    const mistakes = [];
+    for (const entry of parsedEntries) {
+      const { gi, gMeta, lineMoves, detected, bucket, steps } = entry;
+      let gameMistakeFound = 0;
 
-          // Check repertoire match (prefer course matching detected opening if available)
-          const relevantRep = detected.course
-            ? repEntries.filter((r) => r.course.id === detected.course.id)
-            : repEntries;
-          const repPool = relevantRep.length ? relevantRep : repEntries;
-          const playedInRep = repPool.some((r) => r.moveSan === playedObj.san);
-          const repSuggestion = repPool[0] || null;
+      for (const st of steps) {
+        if (!st.isUserMove || st.ply < 2 || gameMistakeFound >= 2) continue;
+        const beforeRes = evalResults[st.beforeIdx];
+        const afterRes = evalResults[st.afterIdx];
+        if (!beforeRes || !afterRes) continue;
 
-          const isEngineBlunder = ['mistake', 'blunder'].includes(cls.key) || cls.cpl >= 85;
-          const isRepertoireDeviation = repSuggestion && !playedInRep && (cls.cpl >= 30 || ply >= 4);
+        const prevEvalCp = beforeRes.evalCp;
+        const prevBestLine = beforeRes.lines?.[0] || null;
+        const isEngineTop = prevBestLine && (prevBestLine.san === st.playedObj.san || prevBestLine.uci === st.playedObj.uci);
+        const cls = classifyMove(prevEvalCp, afterRes.evalCp, gMeta.userColor, !!isEngineTop);
 
-          if (isEngineBlunder || isRepertoireDeviation) {
-            const useRep = repSuggestion && !playedInRep;
-            const recSan = useRep ? repSuggestion.moveSan : (prevBestLine?.san || playedObj.san);
-            if (recSan && recSan !== playedObj.san) {
-              const recPv = useRep
-                ? repSuggestion.pvTail
-                : (prevBestLine?.pvSan?.slice(0, 4) || [recSan]);
+        const repEntries = posIndex.get(`${gMeta.userColor}|${st.posKey}`) || [];
+        const relevantRep = detected.course
+          ? repEntries.filter((r) => r.course.id === detected.course.id)
+          : repEntries;
+        const repPool = relevantRep.length ? relevantRep : repEntries;
+        const playedInRep = repPool.some((r) => r.moveSan === st.playedObj.san);
+        const repSuggestion = repPool[0] || null;
 
-              const moveNum = Math.floor(ply / 2) + 1;
-              const moveLabel = gMeta.userColor === 'w' ? `${moveNum}. ${playedObj.san}` : `${moveNum}... ${playedObj.san}`;
-              const recLabel = gMeta.userColor === 'w' ? `${moveNum}. ${recSan}` : `${moveNum}... ${recSan}`;
+        const isEngineBlunder = ['mistake', 'miss', 'blunder'].includes(cls.key) || cls.cpl >= 85;
+        const isRepertoireDeviation = repSuggestion && !playedInRep && (cls.cpl >= 30 || st.ply >= 4);
 
-              mistakes.push({
-                id: `m-${gi}-${ply}`,
-                selected: true,
-                gameIndex: gi,
-                opponent: gMeta.userColor === 'w' ? gMeta.black : gMeta.white,
-                outcome: gMeta.outcome,
-                openingName: detected.name,
-                course: detected.course,
-                userColor: gMeta.userColor,
-                ply,
-                moveNum,
-                moveLabel,
-                recLabel,
-                playedSan: playedObj.san,
-                recommendedSan: recSan,
-                recommendedPv: recPv,
-                prefixMoves: lineMoves.slice(0, ply),
-                fenBefore,
-                pgn: gMeta.pgn,
-                source: useRep ? 'Repertoire' : 'Engine',
-                cpl: cls.cpl,
-                classification: cls,
-                explanation: useRep
-                  ? repSuggestion.note
-                  : `Engine prefers ${recLabel} (saves ${(cls.cpl / 100).toFixed(1)} pawns of advantage).`,
-              });
-              bucket.mistakes++;
-              gameMistakeFound++;
-            }
+        if (isEngineBlunder || isRepertoireDeviation) {
+          const useRep = repSuggestion && !playedInRep;
+          const recSan = useRep ? repSuggestion.moveSan : (prevBestLine?.san || st.playedObj.san);
+          if (recSan && recSan !== st.playedObj.san) {
+            const recPv = useRep
+              ? repSuggestion.pvTail
+              : (prevBestLine?.pvSan?.slice(0, 4) || [recSan]);
+
+            const moveNum = Math.floor(st.ply / 2) + 1;
+            const moveLabel = gMeta.userColor === 'w' ? `${moveNum}. ${st.playedObj.san}` : `${moveNum}... ${st.playedObj.san}`;
+            const recLabel = gMeta.userColor === 'w' ? `${moveNum}. ${recSan}` : `${moveNum}... ${recSan}`;
+
+            mistakes.push({
+              id: `m-${gi}-${st.ply}`,
+              selected: true,
+              gameIndex: gi,
+              opponent: gMeta.userColor === 'w' ? gMeta.black : gMeta.white,
+              outcome: gMeta.outcome,
+              openingName: detected.name,
+              course: detected.course,
+              userColor: gMeta.userColor,
+              ply: st.ply,
+              moveNum,
+              moveLabel,
+              recLabel,
+              playedSan: st.playedObj.san,
+              recommendedSan: recSan,
+              recommendedPv: recPv,
+              prefixMoves: lineMoves.slice(0, st.ply),
+              fenBefore: st.fenBefore,
+              pgn: gMeta.pgn,
+              source: useRep ? 'Repertoire' : 'Stockfish 19',
+              cpl: cls.cpl,
+              classification: cls,
+              explanation: useRep
+                ? repSuggestion.note
+                : `Stockfish 19 prefers ${recLabel} (saves ${(cls.cpl / 100).toFixed(1)} pawns of advantage).`,
+            });
+            bucket.mistakes++;
+            gameMistakeFound++;
           }
         }
       }
-
-      scanProgress = Math.round(((gi + 1) / games.length) * 100);
-      updateProgressDom();
     }
 
     const openings = Array.from(openingBuckets.values()).sort((a, b) => b.games - a.games);
@@ -536,6 +578,25 @@ export function renderOpeningReview(containerEl, _route) {
       };
     });
     await analyzeLoadedGames(games, `Pasted PGN (${games.length} games)`);
+  }
+
+  async function handleSyncedGamesScan() {
+    const saved = listSavedGames().filter((g) => g.pgn && g.pgn.trim());
+    if (!saved.length) {
+      showToast('No synced games yet — sync games in Game Analysis or use Chess.com / Lichess tabs.', 'info');
+      return;
+    }
+    const slice = saved.slice(0, fetchLimit).map((g) => ({
+      platform: g.source || 'synced',
+      white: g.white || 'White',
+      black: g.black || 'Black',
+      userColor: g.userColor === 'b' ? 'b' : 'w',
+      outcome: g.outcome || 'draw',
+      openingName: g.opening || '',
+      date: g.dateTs ? new Date(g.dateTs).toLocaleDateString() : '',
+      pgn: g.pgn,
+    }));
+    await analyzeLoadedGames(slice, `Synced Games (${slice.length} recent)`);
   }
 
   function generateCustomDrillCourse() {
@@ -744,7 +805,10 @@ export function renderOpeningReview(containerEl, _route) {
                         <input type="checkbox" data-toggle-mistake="${escapeHtml(m.id)}" ${m.selected ? 'checked' : ''} style="accent-color:var(--good);" />
                         Include in Drill
                       </label>
-                      <button class="rev-btn sm" data-analyze-mistake="${escapeHtml(m.id)}"> Analyze in Board</button>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="rev-btn sm" data-spar-mistake="${escapeHtml(m.id)}">Spar vs Bot</button>
+                        <button class="rev-btn sm" data-analyze-mistake="${escapeHtml(m.id)}">Analyze</button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -758,14 +822,15 @@ export function renderOpeningReview(containerEl, _route) {
   }
 
   function render() {
+    const syncedCount = listSavedGames().filter((g) => g.pgn && g.pgn.trim()).length;
     containerEl.innerHTML = `
       <div class="rev-page">
-        <div class="cr-card-kicker">Opening Analysis</div>
+        <div class="cr-card-kicker">Opening Analysis &middot; Stockfish 19 Batch</div>
         <div class="rev-hero">
           <div>
             <h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em;">Check my games</h1>
             <p style="margin:4px 0 0;font-size:13.5px;color:var(--fg-muted);">
-              We look at your games and show where the opening went wrong.
+              Stockfish 19 scans your opening moves against all 20 Cavalier repertoires and turns leaks into FSRS drills.
             </p>
           </div>
           <button class="rev-btn amber" id="rev-btn-demo" ${scanning ? 'disabled' : ''}>
@@ -776,13 +841,24 @@ export function renderOpeningReview(containerEl, _route) {
         <!-- Top Connection Card -->
         <div class="rev-card">
           <div class="rev-mode-tabs">
+            ${syncedCount > 0 ? `<button class="rev-mode-tab ${inputMode === 'synced' ? 'active' : ''}" data-mode="synced">My Synced Games (${syncedCount})</button>` : ''}
             <button class="rev-mode-tab ${inputMode === 'chesscom' ? 'active' : ''}" data-mode="chesscom">My Chess.com games</button>
             <button class="rev-mode-tab ${inputMode === 'lichess' ? 'active' : ''}" data-mode="lichess">My Lichess games</button>
             <button class="rev-mode-tab ${inputMode === 'pgn' ? 'active' : ''}" data-mode="pgn">Paste my games</button>
           </div>
 
           ${
-            inputMode === 'chesscom'
+            inputMode === 'synced' && syncedCount > 0
+              ? `<div class="rev-input-row">
+                   <div style="flex:1;min-width:200px;font-size:13.5px;color:var(--fg-muted);font-weight:600;">
+                     Scan your <strong style="color:var(--fg);">${syncedCount}</strong> games already synced in Game Analysis with 1 click.
+                   </div>
+                   <select class="rev-input" id="rev-limit-sel" style="flex:0 0 auto;min-width:148px;white-space:nowrap;">
+                     ${[10, 15, 25].map((n) => `<option value="${n}" ${fetchLimit === n ? 'selected' : ''}>Last ${Math.min(n, syncedCount)} games</option>`).join('')}
+                   </select>
+                   <button class="rev-btn primary" id="rev-synced-scan" ${scanning ? 'disabled' : ''}>Scan Synced Games</button>
+                 </div>`
+              : inputMode === 'chesscom'
               ? `<div class="rev-input-row">
                    <input class="rev-input" id="rev-cc-user" aria-label="Chess.com username" placeholder="Chess.com username (e.g. hikaru, gothamchess)…" value="${escapeHtml(chessComInput)}" />
                    <select class="rev-input" id="rev-limit-sel" style="flex:0 0 auto;min-width:148px;white-space:nowrap;">
@@ -845,6 +921,8 @@ export function renderOpeningReview(containerEl, _route) {
       analyzeLoadedGames(DEMO_GAMES, 'Instant Demo (6 Club Games)');
     });
 
+    containerEl.querySelector('#rev-synced-scan')?.addEventListener('click', handleSyncedGamesScan);
+
     const ccEl = containerEl.querySelector('#rev-cc-user');
     ccEl?.addEventListener('input', (e) => { chessComInput = e.target.value; });
     ccEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleChessComScan(); });
@@ -889,6 +967,14 @@ export function renderOpeningReview(containerEl, _route) {
       cb.addEventListener('change', () => {
         const item = report?.mistakes.find((m) => m.id === cb.dataset.toggleMistake);
         if (item) item.selected = cb.checked;
+      });
+    });
+
+    containerEl.querySelectorAll('[data-spar-mistake]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = report?.mistakes.find((m) => m.id === btn.dataset.sparMistake);
+        if (!item) return;
+        navigate(`/play?fen=${encodeURIComponent(item.fenBefore)}&color=${item.userColor}&title=${encodeURIComponent(item.openingName)}`);
       });
     });
 

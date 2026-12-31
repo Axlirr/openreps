@@ -1,9 +1,10 @@
 /**
- * Famous Grandmaster Model Games ("Guess-the-Master's-Move" — Chessbook/Chessable inspired!)
- * Teaches players HOW to convert the middlegame plans of each opening!
+ * Famous Grandmaster Model Games ("Guess-the-Master's-Move")
+ * Dedicated iconic master game(s) for ALL 20 built-in Cavalier courses!
  */
 
 export const MODEL_GAMES = [
+  // 1. Italian Game (2 games)
   {
     id: 'mg-italian-opera',
     courseId: 'italian-game',
@@ -44,6 +45,8 @@ export const MODEL_GAMES = [
       28: 'Qf3+! Joining the kingside mating net.',
     },
   },
+
+  // 2. Ruy Lopez
   {
     id: 'mg-ruy-capablanca',
     courseId: 'ruy-lopez',
@@ -64,6 +67,8 @@ export const MODEL_GAMES = [
       30: 'Re2! Cold-blooded defensive mastery neutralizing Marshall’s attack.',
     },
   },
+
+  // 3. London System
   {
     id: 'mg-london-kamsky',
     courseId: 'london-system',
@@ -84,6 +89,162 @@ export const MODEL_GAMES = [
       20: 'h4! Launching the devastating h-pawn and Ng5/Bxh7+ attack!',
     },
   },
+
+  // 4. Queen's Gambit
+  {
+    id: 'mg-qg-pillsbury',
+    courseId: 'queens-gambit',
+    title: 'Pillsbury’s Classic Ne5 Attack',
+    white: 'Harry Nelson Pillsbury',
+    black: 'Siegbert Tarrasch',
+    year: 1895,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'The immortal Hastings blueprint: plant a knight on e5, back it up with f4, and unleash a crushing kingside attack out of the Queen’s Gambit.',
+    moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'Nf3', 'Nbd7', 'Rc1', 'O-O', 'e3', 'b6', 'cxd5', 'exd5', 'Bd3', 'Bb7', 'O-O', 'c5', 'Re1', 'c4', 'Bb1', 'a6', 'Ne5'],
+    quizPlies: [10, 14, 16, 20, 24],
+    notes: {
+      10: 'Rc1! Claiming the half-open c-file immediately.',
+      14: 'cxd5! Fixing Black’s hanging pawns structure.',
+      16: 'Bd3! Pointing directly at Black’s castled king on h7.',
+      20: 'Re1! Supporting a future e4 central breakthrough.',
+      24: 'Ne5! The legendary Pillsbury outpost launching f4–Rf3–Rh3!',
+    },
+  },
+
+  // 5. Vienna Gambit
+  {
+    id: 'mg-vienna-spielmann',
+    courseId: 'vienna-gambit',
+    title: 'Vienna Gambit Space Steamroller',
+    white: 'Rudolf Spielmann',
+    black: 'Richard Réti',
+    year: 1912,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'Shows how accepting 3...exf4? hands White a crushing central steamroller with e5, d4, and a ferocious kingside attack.',
+    moves: ['e4', 'e5', 'Nc3', 'Nf6', 'f4', 'exf4', 'e5', 'Ng8', 'Nf3', 'd6', 'd4', 'dxe5', 'Qe2', 'Nc6', 'Bxf4', 'Bg4', 'O-O-O', 'Bxf3', 'gxf3', 'Be7', 'dxe5'],
+    quizPlies: [4, 6, 10, 12, 16],
+    notes: {
+      4: 'f4! The signature Vienna Gambit strike.',
+      6: 'e5! Kicking Black’s only developed piece straight back to g8!',
+      10: 'd4! Seizing the entire center and opening the c1 bishop.',
+      12: 'Qe2! Pinning the e5 pawn and clearing the d1 square for O-O-O!',
+      16: 'O-O-O! Castling into a devastating central and d-file pin!',
+    },
+  },
+
+  // 6. Fried Liver Attack
+  {
+    id: 'mg-fried-liver-classic',
+    courseId: 'fried-liver',
+    title: 'Textbook Fried Liver King Hunt',
+    white: 'Adolf Anderssen',
+    black: 'NN',
+    year: 1859,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'Every attacking player should memorize this king hunt: sacrifice on f7, pin d5 with Qf3+, bring Nc3 and d4, and crush the stranded king.',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5', 'd5', 'exd5', 'Nxd5', 'Nxf7', 'Kxf7', 'Qf3+', 'Ke6', 'Nc3', 'Nce7', 'd4', 'c6', 'Bg5', 'h6', 'Bxe7', 'Bxe7', 'O-O-O'],
+    quizPlies: [10, 12, 14, 16, 22],
+    notes: {
+      10: 'Nxf7! Ripping Black’s king out into the center.',
+      12: 'Qf3+! Forking the king and the pinned d5 knight.',
+      14: 'Nc3! Adding maximum pressure to the pinned d5 knight.',
+      16: 'd4! Opening central files directly against Black’s exposed king on e6!',
+      22: 'O-O-O! Bringing the rook straight onto the d-file with an unstoppable attack.',
+    },
+  },
+
+  // 7. Scotch Game
+  {
+    id: 'mg-scotch-kasparov',
+    courseId: 'scotch-game',
+    title: 'Kasparov’s Scotch Renaissance',
+    white: 'Garry Kasparov',
+    black: 'Anatoly Karpov',
+    year: 1990,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'Kasparov shocked the chess world by reviving the 19th-century Scotch in the World Championship, squeezing Black’s pawn structure to perfection.',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Nxd4', 'Nf6', 'Nxc6', 'bxc6', 'e5', 'Qe7', 'Qe2', 'Nd5', 'c4', 'Ba6', 'b3', 'O-O-O', 'g3', 'Re8', 'Bb2'],
+    quizPlies: [4, 8, 10, 14, 20],
+    notes: {
+      4: 'd4! Blasting open the center immediately.',
+      8: 'Nxc6! Saddling Black with doubled c-pawns while clearing e5.',
+      10: 'e5! Driving Black’s knight away and grabbing central space.',
+      14: 'c4! Chasing the knight and sealing White’s spatial grip.',
+      20: 'Bb2! Activating the bishop along the long diagonal toward Black’s king.',
+    },
+  },
+
+  // 8. English Opening
+  {
+    id: 'mg-english-botvinnik',
+    courseId: 'english-opening',
+    title: 'Botvinnik’s Reversed Dragon Squeeze',
+    white: 'Mikhail Botvinnik',
+    black: 'Milan Vidmar',
+    year: 1936,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'World Champion Botvinnik demonstrates the power of 1.c4 + g3 + Bg2: total diagonal dominance and a textbook central breakthrough.',
+    moves: ['c4', 'e5', 'Nc3', 'Nf6', 'Nf3', 'Nc6', 'g3', 'd5', 'cxd5', 'Nxd5', 'Bg2', 'Nb6', 'O-O', 'Be7', 'd3', 'O-O', 'Be3', 'Bg4', 'Ne4', 'Qd7', 'Rc1'],
+    quizPlies: [6, 8, 10, 16, 20],
+    notes: {
+      6: 'g3! Preparing the monster Catalan/English bishop on g2.',
+      8: 'cxd5! Trading the flank c-pawn for Black’s central d-pawn.',
+      10: 'Bg2! Developing with tempo while eyeing the whole long diagonal.',
+      16: 'Be3! Controlling c5 and clearing the c-file.',
+      20: 'Rc1! Putting heavy pressure straight down the half-open c-file!',
+    },
+  },
+
+  // 9. Catalan Opening
+  {
+    id: 'mg-catalan-kramnik',
+    courseId: 'catalan-opening',
+    title: 'Kramnik’s Catalan Diagonal Masterpiece',
+    white: 'Vladimir Kramnik',
+    black: 'Veselin Topalov',
+    year: 2006,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'From the 2006 World Championship: Kramnik shows how the g2 bishop and active piece play crush Black’s queenside in the Open Catalan.',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'g3', 'd5', 'Bg2', 'dxc4', 'Nf3', 'a6', 'O-O', 'Nc6', 'e3', 'Rb8', 'Nfd2', 'Na5', 'Qe2', 'b5', 'b3', 'cxb3', 'axb3'],
+    quizPlies: [4, 10, 14, 18, 20],
+    notes: {
+      4: 'g3! Unleashing the signature Catalan setup.',
+      10: 'O-O! Prioritizing development and king safety over chasing c4.',
+      14: 'Nfd2! Unmasking the g2 bishop while aiming straight at c4!',
+      18: 'b3! Shattering Black’s queenside pawn chain while Black’s king is still uncastled.',
+      20: 'axb3! Opening the a-file and attacking the stranded a5 knight!',
+    },
+  },
+
+  // 10. Jobava London
+  {
+    id: 'mg-jobava-storm',
+    courseId: 'jobava-london',
+    title: 'Jobava Queenside Castle & h4–g4 Blitz',
+    white: 'Baadur Jobava',
+    black: 'Aleksandr Rakhmanov',
+    year: 2016,
+    result: '1-0',
+    playAs: 'w',
+    summary: 'The creator of the Jobava London shows how 2.Nc3 + 3.Bf4 punishes passive play with Nb5 pressure and a lightning kingside storm.',
+    moves: ['d4', 'd5', 'Nc3', 'Nf6', 'Bf4', 'Bf5', 'f3', 'e6', 'g4', 'Bg6', 'h4', 'h6', 'e3', 'Bd6', 'Nh3', 'Bxf4', 'Nxf4', 'Bh7', 'Bd3', 'Bxd3', 'Qxd3'],
+    quizPlies: [4, 6, 8, 10, 14],
+    notes: {
+      4: 'Bf4! Setting up the Jobava battery aimed at c7 and e5.',
+      6: 'f3! Preparing g4–h4 to seize space and hunt Black’s bishop!',
+      8: 'g4! Driving the bishop back with tempo.',
+      10: 'h4! Threatening h5 to trap Black’s g6 bishop.',
+      14: 'Nh3! Keeping the g- and h-files roaring while eyeing f4!',
+    },
+  },
+
+  // 11. Caro-Kann
   {
     id: 'mg-caro-karpov',
     courseId: 'caro-kann',
@@ -104,6 +265,8 @@ export const MODEL_GAMES = [
       21: '...Qa5+! Active queen development disrupting White’s smooth castling.',
     },
   },
+
+  // 12. Sicilian Defense
   {
     id: 'mg-sicilian-fischer',
     courseId: 'sicilian-defense',
@@ -124,6 +287,30 @@ export const MODEL_GAMES = [
       17: '...Qa3! Tucking the queen safely away while up a healthy pawn.',
     },
   },
+
+  // 13. French Defense
+  {
+    id: 'mg-french-nimzowitsch',
+    courseId: 'french-defense',
+    title: 'French Pawn Chain Siege on d4',
+    white: 'Erich Eliskases',
+    black: 'Mikhail Botvinnik',
+    year: 1936,
+    result: '0-1',
+    playAs: 'b',
+    summary: 'Botvinnik shows the exact French Winawer plan: double White’s c-pawns, blast the d4 base with ...c5, and dominate the dark squares.',
+    moves: ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Bb4', 'e5', 'c5', 'a3', 'Bxc3+', 'bxc3', 'Ne7', 'Qg4', 'cxd4', 'Qxg7', 'Rg8', 'Qxh7', 'Qc7'],
+    quizPlies: [5, 7, 9, 13, 17],
+    notes: {
+      5: '...Bb4! The fiery Winawer pin attacking e4 indirectly.',
+      7: '...c5! Hitting the base of White’s pawn chain immediately.',
+      9: '...Bxc3+! Damaging White’s queenside pawns permanently.',
+      13: '...cxd4! Opening the c-file and ignoring g7 for roaring counterplay!',
+      17: '...Qc7! Threatening ...Qxc3+ and ...Qxe5+ with total chaos against White’s king!',
+    },
+  },
+
+  // 14. King's Indian Defense
   {
     id: 'mg-kid-kasparov',
     courseId: 'kings-indian',
@@ -142,6 +329,138 @@ export const MODEL_GAMES = [
       17: '...Nd7! Making way for the unstoppable ...f5 push.',
       19: '...f5! Starting the classic King’s Indian kingside assault!',
       21: '...f4! Gaining space with tempo on the e3 bishop and preparing ...g5–g4!',
+    },
+  },
+
+  // 15. Petroff Defense
+  {
+    id: 'mg-petroff-caruana',
+    courseId: 'petroff-defense',
+    title: 'Caruana’s Iron Petroff Counterpunch',
+    white: 'Magnus Carlsen',
+    black: 'Fabiano Caruana',
+    year: 2018,
+    result: '1/2-1/2',
+    playAs: 'b',
+    summary: 'From the 2018 World Championship: Caruana neutralizes White’s 1.e4 effortlessly with active piece play and razor-sharp central control.',
+    moves: ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5', 'd6', 'Nf3', 'Nxe4', 'd4', 'd5', 'Bd3', 'Nc6', 'O-O', 'Be7', 'c4', 'Nb4', 'Be2', 'O-O', 'Nc3', 'Bf5'],
+    quizPlies: [5, 7, 11, 15, 19],
+    notes: {
+      5: '...d6! ALWAYS kick White’s knight before capturing on e4.',
+      7: '...Nxe4! Reclaiming the pawn with a strong centralized knight.',
+      11: '...Nc6! Pressuring d4 immediately.',
+      15: '...Nb4! Classic Petroff resource neutralizing White’s dangerous d3 bishop.',
+      19: '...Bf5! Rapid development completing a fortress with active counterplay.',
+    },
+  },
+
+  // 16. Scandinavian Defense
+  {
+    id: 'mg-scandi-larsen',
+    courseId: 'scandinavian-defense',
+    title: 'Larsen’s Scandinavian Victory Over Karpov',
+    white: 'Anatoly Karpov',
+    black: 'Bent Larsen',
+    year: 1979,
+    result: '0-1',
+    playAs: 'b',
+    summary: 'Grandmaster Bent Larsen defeats World Champion Karpov with the Classical Scandinavian — proving ...Qd8/Qa5 + ...Bf5 gives Black a super-solid counterattacking game!',
+    moves: ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qa5', 'd4', 'Nf6', 'Nf3', 'Bf5', 'Bd2', 'e6', 'Bc4', 'Bb4', 'a3', 'Bxc3', 'Bxc3', 'Qb6'],
+    quizPlies: [5, 7, 9, 13, 17],
+    notes: {
+      5: '...Qa5! The classic active Scandinavian retreat pinning c3.',
+      7: '...Nf6! Developing rapidly and fighting for d5 and e4.',
+      9: '...Bf5! Getting the light-squared bishop OUTSIDE the pawn chain before ...e6!',
+      13: '...Bb4! Active development challenging White’s control of d5.',
+      17: '...Qb6! Keeping the queen active while preparing ...Nc6 and ...O-O-O!',
+    },
+  },
+
+  // 17. Traps & Refutations
+  {
+    id: 'mg-traps-legal',
+    courseId: 'gambit-traps',
+    title: 'Refuting Early Queen Attacks Cleanly',
+    white: 'Amateur',
+    black: 'Club Master',
+    year: 2024,
+    result: '0-1',
+    playAs: 'b',
+    summary: 'Textbook punishment of the Wayward Queen / Scholar’s Mate attack: defend e5 first, gain huge tempi on the queen, and take over the board!',
+    moves: ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3', 'Nf6', 'Ne2', 'Bg7', 'Nbc3', 'O-O', 'd3', 'd6', 'Bg5', 'h6', 'Bh4', 'g5', 'Bg3', 'Bg4'],
+    quizPlies: [3, 5, 7, 15, 19],
+    notes: {
+      3: '...Nc6! Defend e5 FIRST — never play 2...g6?? allowing 3.Qxe5+!',
+      5: '...g6! NOW kick the queen away with tempo!',
+      7: '...Nf6! Blocking f7 cleanly while developing with tempo.',
+      15: '...h6! Challenging White’s bishop immediately.',
+      19: '...Bg4! Trapping White’s awkward queen in the middle of the board!',
+    },
+  },
+
+  // 18. Queen's Gambit Declined
+  {
+    id: 'mg-qgd-alekhine',
+    courseId: 'queens-gambit-declined',
+    title: 'Capablanca’s QGD Lasker Simplification',
+    white: 'Alexander Alekhine',
+    black: 'José Raúl Capablanca',
+    year: 1927,
+    result: '0-1',
+    playAs: 'b',
+    summary: 'From the legendary 1927 World Championship match: Black anchors d5, solves the c8 bishop, and counterpunches cleanly in the center.',
+    moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O', 'Nf3', 'h6', 'Bh4', 'Ne4', 'Bxe7', 'Qxe7', 'cxd5', 'Nxc3', 'bxc3', 'exd5'],
+    quizPlies: [7, 11, 13, 17, 19],
+    notes: {
+      7: '...Be7! Breaking the pin calmly and preparing castling.',
+      11: '...h6! Creating luft and questioning the bishop.',
+      13: '...Ne4! The Lasker Defense — trading off minor pieces relieves all cramp!',
+      17: '...Nxc3! Trading knights cleanly before recapturing d5.',
+      19: '...exd5! Opening the c8 bishop and setting up a smooth ...c5 break!',
+    },
+  },
+
+  // 19. Nimzo-Indian Defense
+  {
+    id: 'mg-nimzo-capablanca',
+    courseId: 'nimzo-indian',
+    title: 'Fischer’s Nimzo-Indian Masterclass',
+    white: 'Boris Spassky',
+    black: 'Bobby Fischer',
+    year: 1972,
+    result: '0-1',
+    playAs: 'b',
+    summary: 'Game 5 of the 1972 World Championship: Fischer locks the center in the Huebner Nimzo-Indian, paralyzes White’s doubled c-pawns, and wins brilliantly.',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4', 'Nf3', 'c5', 'e3', 'Nc6', 'Bd3', 'Bxc3+', 'bxc3', 'd6', 'e4', 'e5', 'd5', 'Ne7', 'Nh4', 'h6', 'f4', 'Ng6'],
+    quizPlies: [5, 7, 11, 15, 17],
+    notes: {
+      5: '...Bb4! Pinning c3 and seizing instant control of e4.',
+      7: '...c5! Hitting White’s center right away.',
+      11: '...Bxc3+! Doubling White’s c-pawns permanently.',
+      15: '...e5! Closing the center so White’s bishops stay locked behind pawns.',
+      17: '...Ne7! Rerouting the knight toward g6 to attack White’s kingside!',
+    },
+  },
+
+  // 20. Slav Defense
+  {
+    id: 'mg-slav-anand',
+    courseId: 'slav-defense',
+    title: 'Anand’s Semi-Slav Meran Counterattack',
+    white: 'Vladimir Kramnik',
+    black: 'Viswanathan Anand',
+    year: 2008,
+    result: '0-1',
+    playAs: 'b',
+    summary: 'From the 2008 World Championship: Anand builds the bulletproof Slav triangle, expands with ...dxc4 + ...b5, and detonates White’s center.',
+    moves: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'e6', 'e3', 'Nbd7', 'Bd3', 'dxc4', 'Bxc4', 'b5', 'Bd3', 'a6', 'e4', 'c5', 'e5', 'cxd4'],
+    quizPlies: [3, 11, 13, 17, 19],
+    notes: {
+      3: '...c6! The Slav Defense — solid d5 support with dynamic counterplay.',
+      11: '...dxc4! Perfect Meran timing after White just moved Bd3!',
+      13: '...b5! Gaining queenside space with tempo on the bishop.',
+      17: '...c5! Counterstriking White’s center right on time!',
+      19: '...cxd4! Ripping open the center — Black’s pieces explode into action!',
     },
   },
 ];

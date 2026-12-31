@@ -44,6 +44,12 @@ const PLAIN_LINES = {
   'petroff-defense': 'Copy White\'s moves and stay very solid.',
   'scandinavian-defense': 'Challenge the middle on move one.',
   'gambit-traps': 'Learn the tricks other players may try on you.',
+  'english-opening': 'Control the center from the side and unleash a monster g2 bishop.',
+  'catalan-opening': 'World-champion positional squeeze combining d4, c4, and Bg2.',
+  'jobava-london': 'Supercharge the London with Nc3, Nb5 forks, and kingside storms.',
+  'queens-gambit-declined': 'The rock-solid classical championship defense to 1.d4.',
+  'nimzo-indian': 'Pin White\'s knight on move 3 and fight dynamically for the center.',
+  'slav-defense': 'Defend d5 solidly with ...c6 while keeping your light-squared bishop free.',
 };
 
 

@@ -2661,18 +2661,19 @@ export function renderTrainer(containerEl, route) {
         }
       }
 
-      // Out of book or move 7+: switch seamlessly to PeSTO bot scaled to Arena Elo
+      // Out of book or move 7+: switch seamlessly to calibrated Stockfish 19 bot
       if (!chosenMoveSpec) {
         const botMove = await chooseBotMove(fen, arenaElo);
         if (destroyed || reqId !== arenaReqSeq) return;
         chosenMoveSpec = botMove?.uci || botMove?.san || chess.moves()[0] || null;
-        arenaSourceLabel = `PeSTO Bot · ${arenaElo} Elo`;
-        moveSourceText = `Out of book — Bot (${arenaElo} Elo) played ${botMove?.san || chosenMoveSpec}.`;
+        const engLabel = botMove?.engine === 'stockfish19-cloud' ? 'Stockfish 19' : 'Engine Bot';
+        arenaSourceLabel = `${engLabel} · ${arenaElo} Elo`;
+        moveSourceText = `Out of book — ${engLabel} (${arenaElo} Elo) played ${botMove?.san || chosenMoveSpec}.`;
       }
     } catch {
       if (destroyed || reqId !== arenaReqSeq) return;
       chosenMoveSpec = chess.moves()[0] || null;
-      arenaSourceLabel = `PeSTO Bot · ${arenaElo} Elo`;
+      arenaSourceLabel = `Engine Bot · ${arenaElo} Elo`;
       moveSourceText = `Opponent played ${chosenMoveSpec || 'a reply'}.`;
     }
 

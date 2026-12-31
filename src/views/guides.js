@@ -26,12 +26,13 @@ function ensureStyles() {
   style.textContent = `
     :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
     .gd-page { max-width: 1220px; margin: 0 auto; padding: 20px 20px 64px; color: var(--text-primary); }
-    .gd-card { background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+    @media (max-width: 600px) { .gd-page { padding: 14px 12px 56px; } }
+    .gd-card { background: color-mix(in srgb, var(--bg-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgba(var(--ink-rgb), 0.09); border-radius: 16px; padding: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); }
     .gd-search-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 24px; }
     .gd-input { flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 10px; background: var(--paper-raised); border: 1px solid rgba(var(--ink-rgb), 0.12); color: var(--ink); font-family: inherit; font-size: 14px; }
     .gd-input:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
 
-    .gd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: var(--paper-raised); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-decoration: none; }
+    .gd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 10px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: var(--paper-raised); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; text-decoration: none; }
     .gd-btn:hover:not(:disabled) { background: var(--paper-sunk); color: var(--ink); }
     .gd-btn:disabled { opacity: 1; color: var(--ink-muted); background: var(--paper-sunk); border-color: var(--border-strong); box-shadow: none; cursor: not-allowed; }
     .gd-btn.primary { background: var(--accent-strong); border-color: rgba(var(--accent-rgb), 0.5); color: var(--on-solid); }
@@ -42,9 +43,9 @@ function ensureStyles() {
     .gd-btn.sm { padding: 5px 10px; font-size: 12px; }
 
     .gd-group-title { font-size: 18px; font-weight: 900; margin: 22px 0 12px; display: flex; align-items: center; gap: 8px; }
-    .gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-    .gd-dir-card { background: var(--bg-surface); border: 1px solid rgba(var(--ink-rgb), 0.08); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; transition: border-color 140ms ease, transform 140ms ease; }
-    .gd-dir-card:hover { border-color: rgba(var(--accent-rgb), 0.45);  }
+    .gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .gd-dir-card { background: color-mix(in srgb, var(--bg-surface) 84%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(var(--ink-rgb), 0.09); border-radius: 16px; padding: 14px; display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; transition: border-color 140ms ease, transform 140ms ease; }
+    .gd-dir-card:hover { border-color: rgba(var(--accent-rgb), 0.48); transform: translateY(-1px); }
     .gd-mini-box { width: 104px; height: 104px; cursor: pointer; }
 
     .gd-badge { display: inline-flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-rgb), 0.35); color: var(--accent); }
@@ -182,11 +183,11 @@ function renderDirectory(containerEl) {
 
     containerEl.innerHTML = `
       <div class="gd-page">
-        <div class="cr-card-kicker">Opening Library</div>
+        <div class="cr-card-kicker">Opening Library &middot; ${BUILTIN_COURSES.length} Repertoires</div>
         <div>
-          <h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.02em;">Guides</h1>
+          <h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.02em;">Opening Guides</h1>
           <p style="margin:5px 0 0;font-size:14px;color:var(--ink-muted);">
-            Pick an opening to read about it and try the moves.
+            Master ${BUILTIN_COURSES.length} complete White &amp; Black openings with plans, traps, rating-band stats, and interactive GM model games.
           </p>
         </div>
 
@@ -330,6 +331,7 @@ function renderGuideDetail(containerEl, slug) {
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:4px;">
               <button class="gd-btn primary" id="gd-open-trainer">Start learning →</button>
+              <button class="gd-btn emerald" id="gd-spar-bot">Spar vs Stockfish 19</button>
               <button class="gd-btn" id="gd-open-tree">See the opening tree</button>
             </div>
           </div>
@@ -815,6 +817,10 @@ function renderGuideDetail(containerEl, slug) {
   // Bind controls
   containerEl.querySelector('#gd-crumb-home')?.addEventListener('click', () => navigate('/openings'));
   containerEl.querySelector('#gd-open-trainer')?.addEventListener('click', () => navigate(`/opening/${course.slug}`));
+  containerEl.querySelector('#gd-spar-bot')?.addEventListener('click', () => {
+    const startFen = previewFenForCourse(course);
+    navigate(`/play?fen=${encodeURIComponent(startFen)}&color=${course.color}&title=${encodeURIComponent(course.title)}`);
+  });
   containerEl.querySelector('#gd-train-all-vars')?.addEventListener('click', () => navigate(`/opening/${course.slug}`));
   containerEl.querySelector('#gd-open-tree')?.addEventListener('click', () => navigate(`/tree/${course.slug}`));
   containerEl.querySelector('#gd-try-hint')?.addEventListener('click', showTryHint);

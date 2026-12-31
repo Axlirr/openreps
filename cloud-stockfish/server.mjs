@@ -252,6 +252,102 @@ function abortError() {
   return e;
 }
 
+// Calibrated Stockfish 19 bot move (400..3190 Elo). Caller must hold the queue.
+// Always resets UCI_LimitStrength & Skill Level in finally so /analyze stays full strength.
+async function botMove(fen, { elo = 1200, movetimeMs = 260 }, signal) {
+  await ensureEngine();
+  if (signal.aborted) throw abortError();
+  const clampedElo = clampInt(elo, 1200, 400, 3190);
+  const sign = fen.trim().split(/\s+/)[1] === "b" ? -1 : 1;
+
+  try {
+    if (clampedElo >= 1320) {
+      const limitStrength = clampedElo < 3000;
+      send(`setoption name UCI_LimitStrength value ${limitStrength ? "true" : "false"}`);
+      if (limitStrength) send(`setoption name UCI_Elo value ${clampedElo}`);
+      send("setoption name Skill Level value 20");
+      send("setoption name MultiPV value 1");
+      send("isready");
+      await waitFor("readyok");
+
+      const r = await search(fen, {
+        depth: clampedElo >= 2200 ? 16 : 13,
+        movetimeMs: clampInt(movetimeMs, clampedElo >= 2000 ? 320 : 220, 80, 1200),
+        multiPv: 1,
+      }, signal, false);
+      return {
+        uci: r.bestMove,
+        evalCp: r.evalCp,
+        mateIn: r.mateIn,
+        depth: r.depth,
+        elo: clampedElo,
+        engine: ENGINE_NAME,
+      };
+    }
+
+    // 400..1319 Elo: Skill Level + MultiPV weighted pick for realistic human-like mistakes
+    const t = Math.max(0, Math.min(1, (clampedElo - 400) / (1320 - 400)));
+    const skill = Math.round(t * 6);
+    const depth = Math.max(3, Math.min(7, Math.round(3 + t * 4)));
+    send("setoption name UCI_LimitStrength value false");
+    send(`setoption name Skill Level value ${skill}`);
+    send("isready");
+    await waitFor("readyok");
+
+    const r = await search(fen, {
+      depth,
+      movetimeMs: clampInt(movetimeMs, 180, 80, 600),
+      multiPv: 4,
+    }, signal, false);
+
+    const candidates = (r.lines || []).filter((l) => l.uci);
+    if (!candidates.length) {
+      return { uci: r.bestMove, evalCp: r.evalCp, mateIn: r.mateIn, depth: r.depth, elo: clampedElo, engine: ENGINE_NAME };
+    }
+    // Convert candidate scores to mover perspective and sample with temperature shrinking with Elo
+    const moverScore = (line) => {
+      if (line.mateIn !== null && line.mateIn !== undefined) {
+        const m = line.mateIn * sign;
+        return m > 0 ? 10000 - m * 20 : -10000 - m * 20;
+      }
+      return (line.evalCp || 0) * sign;
+    };
+    const bestScore = moverScore(candidates[0]);
+    // At 400 Elo temperature is ~260cp; at 1300 Elo temperature is ~35cp
+    const temp = 260 - t * 225;
+    const weights = candidates.map((line, idx) => {
+      const drop = Math.max(0, bestScore - moverScore(line));
+      // Avoid hanging forced mate-in-1 above 850 Elo
+      if (clampedElo >= 850 && drop > 5000) return 0.001;
+      const rankBias = idx === 0 ? (0.45 + t * 1.4) : 1;
+      return rankBias * Math.exp(-drop / Math.max(25, temp));
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    let pick = Math.random() * total;
+    let chosen = candidates[0];
+    for (let i = 0; i < candidates.length; i++) {
+      pick -= weights[i];
+      if (pick <= 0) { chosen = candidates[i]; break; }
+    }
+    return {
+      uci: chosen.uci || r.bestMove,
+      evalCp: chosen.evalCp ?? r.evalCp,
+      mateIn: chosen.mateIn ?? r.mateIn,
+      depth: r.depth,
+      elo: clampedElo,
+      engine: ENGINE_NAME,
+    };
+  } finally {
+    try {
+      send("setoption name UCI_LimitStrength value false");
+      send("setoption name Skill Level value 20");
+      send("setoption name MultiPV value 1");
+      send("isready");
+      await waitFor("readyok", 5000);
+    } catch {}
+  }
+}
+
 // ---------- Queue (strict serialization) ----------
 let queueTail = Promise.resolve();
 let pending = 0;
@@ -439,7 +535,20 @@ const server = http.createServer(async (req, res) => {
       else return json(res, 200, { ok: true, results });
       return;
     }
-    if (url.pathname === "/health" || url.pathname === "/analyze" || url.pathname === "/review-batch")
+    if (req.method === "POST" && url.pathname === "/bot-move") {
+      const body = await readJson(req);
+      if (!validFen(body.fen)) return json(res, 400, { ok: false, error: "invalid fen" });
+      const opts = {
+        elo: clampInt(body.elo, 1200, 400, 3190),
+        movetimeMs: clampInt(body.movetimeMs, 260, 80, 1200),
+      };
+      const signal = makeSignal(req, res);
+      const run = enqueue(() => botMove(body.fen, opts, signal));
+      if (!run) return json(res, 429, { ok: false, error: "queue full" });
+      const r = await run;
+      return json(res, 200, { ok: true, ...r });
+    }
+    if (url.pathname === "/health" || url.pathname === "/analyze" || url.pathname === "/review-batch" || url.pathname === "/bot-move")
       return json(res, 405, { ok: false, error: "method not allowed" });
     if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, url);
     return json(res, 404, { ok: false, error: "not found" });

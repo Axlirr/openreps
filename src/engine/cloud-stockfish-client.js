@@ -330,3 +330,41 @@ export async function streamCloudReviewBatch(options = {}) {
     linked.clear();
   }
 }
+
+/**
+ * POST /bot-move for a calibrated Stockfish 19 opponent move (400..3190 Elo).
+ * Returns { uci, san, evalCp, mateIn, depth, elo, engine: 'stockfish19-cloud' }.
+ */
+export async function chooseBotMoveWithCloudStockfish(fen, elo = 1200, options = {}) {
+  const g = new Chess(fen);
+  if (g.isGameOver()) return { uci: null, san: null, evalCp: 0, mateIn: null, engine: CLOUD_ENGINE_ID };
+
+  const base = requireServerUrl(options.serverUrl);
+  const clampedElo = Math.max(400, Math.min(3190, Math.round(Number(elo) || 1200)));
+  const movetimeMs = Math.max(80, Math.min(1200, Math.round(Number(options.movetimeMs) || (clampedElo >= 2000 ? 320 : 220))));
+
+  const linked = linkedSignal(options.signal, 3500);
+  try {
+    const res = await fetch(`${base}/bot-move`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fen, elo: clampedElo, movetimeMs }),
+      signal: linked.signal,
+    });
+    if (!res.ok) throw new Error(`Cloud Stockfish bot-move HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data?.ok || !data?.uci) throw new Error(data?.error || 'No bot move returned');
+    const san = uciToSanLine(fen, [data.uci])[0] || null;
+    return {
+      uci: data.uci,
+      san,
+      evalCp: finiteOr(data.evalCp, 0),
+      mateIn: data.mateIn === null || data.mateIn === undefined ? null : finiteOr(data.mateIn, null),
+      depth: Math.max(0, Math.round(finiteOr(data.depth, 0))),
+      elo: clampedElo,
+      engine: CLOUD_ENGINE_ID,
+    };
+  } finally {
+    linked.clear();
+  }
+}

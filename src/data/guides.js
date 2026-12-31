@@ -1,5 +1,6 @@
 /**
- * Opening Guide Metadata: Rating-band statistics, traps, plans, and counter-strategies.
+ * Opening Guide Metadata: Rating-band statistics, traps, plans, and counter-strategies
+ * Hand-crafted guides for ALL 20 built-in Cavalier courses (10 White, 10 Black).
  */
 
 export const OPENING_GUIDES = {
@@ -53,9 +54,135 @@ export const OPENING_GUIDES = {
     whyPlay: 'Consistent structure against almost every Black response, clear middlegame plan (Ne5 outpost + kingside attack or e4 break), and zero risk of early traps.',
     traps: [
       { name: 'The Open h-File Trap', moves: '2.Bf4 Nf6 3.e3 e6 4.Nd2 Bd6 5.Bg3 Bxg3? 6.hxg3!', tip: 'Never trade on d6 yourself — drop to g3 so Black opens your h-file!' },
-      { name: 'Jobava c7 Fork', moves: '1.d4 d5 2.Bf4 Nf6 3.Nc3 Bf5? 4.Nb5!', tip: 'Punish premature ...Bf5 moves with c4/Qb3 or Nb5 targeting c7!' },
+      { name: 'Greek Gift on h7', moves: 'Ne5 + Bd3 + Bxh7+ Kxh7 Qh5+ Kg8 Qxf7+', tip: 'Whenever Black moves their f6 knight away after castling, check Bxh7+!' },
     ],
     howToCounter: 'Challenge White’s center early with ...c5, ...Nc6, and ...Qb6, or adopt a King’s Indian setup aiming for a timely ...e5 pawn break.',
+  },
+  'queens-gambit': {
+    eco: 'D06–D69',
+    headline: "Queen's Gambit: Central Domination & Carlsbad Plans",
+    intro: '1.d4 d5 2.c4 immediately challenges Black’s central anchor from the flank. It is not a real sacrifice — if Black grabs c4, White seizes the entire center and regains the pawn effortlessly.',
+    ratingBands: [
+      { band: '800–1199', white: 54, draw: 5, black: 41 },
+      { band: '1200–1599', white: 53, draw: 6, black: 41 },
+      { band: '1600–1999', white: 52, draw: 7, black: 41 },
+      { band: '2000–2400', white: 51, draw: 12, black: 37 },
+      { band: 'Masters', white: 39, draw: 42, black: 19 },
+    ],
+    whyPlay: 'Teaches classical chess fundamentals: pawn breaks (e4, b4–b5 minority attack), bishop-pair play, and crushing punishment against premature pawn grabs.',
+    traps: [
+      { name: 'Punishing QGA 3...b5 Greed', moves: '1.d4 d5 2.c4 dxc4 3.e3 b5? 4.a4 c6 5.axb5 cxb5 6.Qf3!', tip: 'The h1–a8 diagonal wins Black’s trapped rook or a full minor piece.' },
+      { name: 'Elephant Trap Alert', moves: '1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Nbd7 5.cxd5 exd5 6.Nxd5?? Nxd5 7.Bxd8 Bb4+', tip: 'Never snatch d5 before playing e3 or Nf3 — the bishop check wins your queen!' },
+    ],
+    howToCounter: 'Black’s healthiest answers are the Queen’s Gambit Declined (2...e6), the Slav Defense (2...c6), or the Queen’s Gambit Accepted (2...dxc4 followed by ...Nf6 and ...e6 without clinging to c4).',
+  },
+  'vienna-gambit': {
+    eco: 'C25–C29',
+    headline: 'Vienna Game & Gambit: Fast Development & Kingside Fire',
+    intro: '1.e4 e5 2.Nc3 delays Nf3 specifically to keep the f2–f4 pawn break alive! Against 2...Nf6, 3.f4 explodes the center into a ferocious King’s Gambit on White’s terms.',
+    ratingBands: [
+      { band: '800–1199', white: 56, draw: 4, black: 40 },
+      { band: '1200–1599', white: 55, draw: 5, black: 40 },
+      { band: '1600–1999', white: 53, draw: 6, black: 41 },
+      { band: '2000–2400', white: 50, draw: 9, black: 41 },
+      { band: 'Masters', white: 36, draw: 39, black: 25 },
+    ],
+    whyPlay: 'One of the highest-scoring club weapons against 1...e5! Easy-to-learn move orders, massive lead in development, and instant knockouts when Black accepts 3...exf4?.',
+    traps: [
+      { name: 'Vienna Gambit Accepted Collapse', moves: '1.e4 e5 2.Nc3 Nf6 3.f4 exf4? 4.e5! Ng8 5.Nf3 d6 6.d4', tip: 'Kicking Black’s knight back to g8 gives White a massive space & development steamroller.' },
+      { name: 'Copycat Destroyer (3.Bc4 Bc5 4.Qg4)', moves: '1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5 4.Qg4 Qf6? 5.Nd5!', tip: 'Qg4 hits g7 immediately, and Nd5 forks queen and c7 against careless defenses.' },
+    ],
+    howToCounter: 'Black must NEVER take 3...exf4? — instead counter in the center immediately with 3...d5! 4.fxe5 Nxe4, neutralizing White’s initiative.',
+  },
+  'fried-liver': {
+    eco: 'C57',
+    headline: 'Fried Liver Attack: King Hunts & Knight Sacrifices',
+    intro: 'Arising from 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Nxd5? 6.Nxf7!, the Fried Liver is chess’s most famous tactical knockout — dragging Black’s king straight into the center.',
+    ratingBands: [
+      { band: '800–1199', white: 59, draw: 3, black: 38 },
+      { band: '1200–1599', white: 56, draw: 4, black: 40 },
+      { band: '1600–1999', white: 52, draw: 6, black: 42 },
+      { band: '2000–2400', white: 49, draw: 9, black: 42 },
+      { band: 'Masters', white: 38, draw: 37, black: 25 },
+    ],
+    whyPlay: 'Instant tactical sharpness: trains piece coordination, king-hunt calculation, and teaches you how to handle BOTH the mainline sacrifice and Black’s Polerio/Traxler replies.',
+    traps: [
+      { name: 'Traxler Counterattack Survival', moves: '4.Ng5 Bc5?! 5.Bxf7+! Ke7 6.Bd5!', tip: 'Take with the BISHOP on f7 (not Nxf7? Bxf2+!) to keep your king totally safe.' },
+      { name: 'Lolli Attack Crush', moves: '5...Nxd5 6.d4! exd4 7.O-O Be7 8.Nxf7!', tip: 'Even stronger than 6.Nxf7 at master level: castling first adds Re1 to the king hunt.' },
+    ],
+    howToCounter: 'As Black, never recapture 5...Nxd5? — play 5...Na5! 6.Bb5+ c6 7.dxc6 bxc6 (Polerio Defense) to seize ferocious piece activity for the pawn.',
+  },
+  'scotch-game': {
+    eco: 'C44–C45',
+    headline: 'Scotch Game: Open Center & Instant Initiative',
+    intro: 'Revived by Garry Kasparov in World Championship play, 1.e4 e5 2.Nf3 Nc6 3.d4 blasts open the center on move three — bypassing dense Ruy Lopez and slow Italian theory.',
+    ratingBands: [
+      { band: '800–1199', white: 54, draw: 4, black: 42 },
+      { band: '1200–1599', white: 53, draw: 5, black: 42 },
+      { band: '1600–1999', white: 52, draw: 6, black: 42 },
+      { band: '2000–2400', white: 50, draw: 10, black: 40 },
+      { band: 'Masters', white: 38, draw: 41, black: 21 },
+    ],
+    whyPlay: 'Immediate space advantage (e4 vs d6), open lines for both bishops, clean endgame edges after Nxc6, and sharp gambit options (Scotch Gambit 4.Bc4).',
+    traps: [
+      { name: 'Punishing 4...Qh4 Greed', moves: '1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Qh4 5.Nc3 Bb4 6.Be2 Qxe4? 7.Nb5!', tip: 'Ignoring e4 to hit c7 + O-O gives White a devastating attack.' },
+      { name: 'Mieses Endgame Pressure', moves: '4...Nf6 5.Nxc6 bxc6 6.e5 Qe7 7.Qe2 Nd5 8.c4', tip: 'Drive Black’s knight around while locking in a lasting kingside pawn majority.' },
+    ],
+    howToCounter: 'Black’s most reliable replies are the Classical 4...Bc5 (5.Be3 Qf6) or the sharp Schmidt/Mieses 4...Nf6 5.Nxc6 bxc6.',
+  },
+  'english-opening': {
+    eco: 'A10–A39',
+    headline: 'English Opening (1.c4): Flank Control & Long-Diagonal Mastery',
+    intro: 'With 1.c4, White fights for d5 from the wing, sidesteps heavy 1.e4/1.d4 defenses, and builds a razor-sharp Reversed Sicilian or Botvinnik setup backed by a monster g2 bishop.',
+    ratingBands: [
+      { band: '800–1199', white: 52, draw: 5, black: 43 },
+      { band: '1200–1599', white: 52, draw: 6, black: 42 },
+      { band: '1600–1999', white: 51, draw: 8, black: 41 },
+      { band: '2000–2400', white: 50, draw: 12, black: 38 },
+      { band: 'Masters', white: 37, draw: 43, black: 20 },
+    ],
+    whyPlay: 'Flexible move orders, minimal forced memorization, long-term positional squeezes, and devastating queenside expansion with Rb1 + b4.',
+    traps: [
+      { name: 'Four Knights e4 Overextension', moves: '1.c4 e5 2.Nc3 Nf6 3.Nf3 Nc6 4.g3 Bb4 5.Bg2 O-O 6.O-O e4? 7.Ng5!', tip: 'Black’s premature ...e4 loses a pawn cleanly after Ng5 and Ngxe4.' },
+      { name: 'Mikenas-Carls Center Ambush', moves: '1.c4 Nf6 2.Nc3 e6 3.e4 d5 4.e5 d4 5.exf6 dxc3 6.bxc3 Qxf6 7.d4', tip: 'Surprise 1...e6 players with an immediate e4–e5 space-grab!' },
+    ],
+    howToCounter: 'Black can mirror with the Symmetrical English (1...c5), fight classically with the Reversed Sicilian (1...e5 2.Nc3 Nf6 3.g3 d5), or build a solid Slav/QGD setup.',
+  },
+  'catalan-opening': {
+    eco: 'E00–E09',
+    headline: 'Catalan Opening: The World Champion Positional Squeeze',
+    intro: 'Combining 1.d4 + 2.c4 with 3.g3 and Bg2, the Catalan fuses Queen’s Gambit central control with relentless long-diagonal pressure that ties down Black’s entire queenside.',
+    ratingBands: [
+      { band: '800–1199', white: 53, draw: 5, black: 42 },
+      { band: '1200–1599', white: 53, draw: 6, black: 41 },
+      { band: '1600–1999', white: 52, draw: 8, black: 40 },
+      { band: '2000–2400', white: 52, draw: 13, black: 35 },
+      { band: 'Masters', white: 40, draw: 44, black: 16 },
+    ],
+    whyPlay: 'One of the highest-scoring elite openings in modern chess: safe king, permanent light-square initiative, and effortless recovery of the c4 pawn.',
+    traps: [
+      { name: 'Long-Diagonal Rook Snipe', moves: '1.d4 Nf6 2.c4 e6 3.g3 d5 4.Bg2 dxc4 5.Nf3 b5? 6.Ne5! Nd5 7.Nc3', tip: 'When Black greedily tries to defend c4 with ...b5?, Ne5 unveils the g2 bishop on a8!' },
+      { name: 'Queen Recapture Pin', moves: '4...dxc4 5.Qa4+ Bd7 6.Qxc4 Bc6 7.Nf3', tip: 'Immediate Qa4+ wins the c4 pawn back cleanly with zero gambit risk.' },
+    ],
+    howToCounter: 'Black can hold solidly with the Closed Catalan (4...Be7 5.Bg2 O-O 6.O-O dxc4 7.Qc2 a6 8.a4 Bd7) or challenge the center early with 4...Bb4+ or 4...c5.',
+  },
+  'jobava-london': {
+    eco: 'D00',
+    headline: 'Jobava London Attack: Nb5 Forks & Queenside Castling Storms',
+    intro: 'Playing 1.d4 d5 2.Nc3 Nf6 3.Bf4 turns the quiet London into a ferocious attacking system! White threatens Nb5–c7 forks, castles long, and launches f3–g4–h4 straight at Black’s king.',
+    ratingBands: [
+      { band: '800–1199', white: 56, draw: 4, black: 40 },
+      { band: '1200–1599', white: 55, draw: 5, black: 40 },
+      { band: '1600–1999', white: 53, draw: 6, black: 41 },
+      { band: '2000–2400', white: 50, draw: 10, black: 40 },
+      { band: 'Masters', white: 37, draw: 38, black: 25 },
+    ],
+    whyPlay: 'Low memorization, terrifying practical punch in blitz and rapid, and concrete tactical threats starting on move four.',
+    traps: [
+      { name: 'Classic c7 Royal Fork', moves: '1.d4 d5 2.Nc3 Nf6 3.Bf4 Bf5? 4.Nb5 Na6 5.e3 (or 4...e6?? 5.Nxc7+)', tip: 'If Black forgets to guard c7, Nb5–c7+ wins the rook on the spot.' },
+      { name: 'Bishop Trap Against 3...Bf5', moves: '3...Bf5 4.f3! e6 5.g4 Bg6 6.h4 h6 7.e3', tip: 'f3 + g4 + h4 grabs massive kingside space and threatens h5 trapping the bishop!' },
+    ],
+    howToCounter: 'As Black, stop Nb5 cleanly with 3...a6 or 3...c6, or counterattack White’s center right away with 3...c5! 4.e3 cxd4 5.exd4 a6.',
   },
   'caro-kann': {
     eco: 'B10–B19',
@@ -92,6 +219,150 @@ export const OPENING_GUIDES = {
       { name: 'Exchange Sacrifice ...Rxc3', moves: 'Typical Sicilian middlegame motif on c3', tip: 'Shattering White’s queenside pawn shelter around their king frequently yields a crushing attack.' },
     ],
     howToCounter: 'White can either dive into Open Sicilian theory (2.Nf3 + 3.d4) with sharp opposite-side castling attacks or steer into the solid Alapin (2.c3) or Rossolimo (3.Bb5).',
+  },
+  'french-defense': {
+    eco: 'C00–C19',
+    headline: 'French Defense: Counterattacking the White Pawn Chain',
+    intro: '1.e4 e6 2.d4 d5 invites White to build a big center — and then relentlessly undermines its base on d4 with ...c5, ...Nc6, ...Qb6, and ...f6!',
+    ratingBands: [
+      { band: '800–1199', white: 49, draw: 5, black: 46 },
+      { band: '1200–1599', white: 48, draw: 6, black: 46 },
+      { band: '1600–1999', white: 48, draw: 7, black: 45 },
+      { band: '2000–2400', white: 48, draw: 11, black: 41 },
+      { band: 'Masters', white: 37, draw: 40, black: 23 },
+    ],
+    whyPlay: 'Teaches pawn-chain warfare, concrete counterattacking plans, and punishes White players who overextend their center without protecting d4.',
+    traps: [
+      { name: 'Milner-Barry Gambit Trap', moves: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4!', tip: 'Once ...Bd7 stops Bb5+ tricks, ...Nxd4 wins a clean central pawn!' },
+      { name: 'Winawer Poisoned Pawn', moves: '3.Nc3 Bb4 4.e5 c5 5.a3 Bxc3+ 6.bxc3 Ne7 7.Qg4 Qc7', tip: 'Sacrifice g7 only when you have ...cxd4 and queenside counterplay roaring.' },
+    ],
+    howToCounter: 'White gets the sharpest play with the Classical 3.Nc3 (or Tarrasch 3.Nd2) or the space-grabbing Advance 3.e5 followed by strong kingside piece pressure.',
+  },
+  'kings-indian': {
+    eco: 'E60–E99',
+    headline: "King's Indian Defense: Hypermodern Kingside Pawn Storm",
+    intro: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 lets White construct an imposing center, then locks it with ...e5 and launches a volcanic ...f5–f4–g5 kingside mating attack!',
+    ratingBands: [
+      { band: '800–1199', white: 49, draw: 4, black: 47 },
+      { band: '1200–1599', white: 49, draw: 5, black: 46 },
+      { band: '1600–1999', white: 49, draw: 6, black: 45 },
+      { band: '2000–2400', white: 49, draw: 9, black: 42 },
+      { band: 'Masters', white: 39, draw: 36, black: 25 },
+    ],
+    whyPlay: 'Universal setup against 1.d4, 1.c4, and 1.Nf3; dynamic king-side mating attacks; and unforgettable sacrificial breakthroughs (...Bxh3, ...f4–g4).',
+    traps: [
+      { name: 'Mar del Plata Kingside Avalanche', moves: '6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Be3 f5 11.f3 f4', tip: 'Whenever White locks the center with d5, swing ...Ne7–Nd7 and smash open f5–f4!' },
+      { name: 'Classical ...Nxe4 Tactic', moves: '4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.dxe5 dxe5 8.Qxd8 Rxd8 9.Nxe5? Nxe4!', tip: 'The g7 bishop x-rays the e4/c3 squares — never miss discovered tactics along the long diagonal.' },
+    ],
+    howToCounter: 'White counters best by racing on the queenside with c5–cxd6 (Bayonet Attack 9.b4) or keeping the structure flexible with the Fianchetto (g3 + Bg2) system.',
+  },
+  'petroff-defense': {
+    eco: 'C42–C43',
+    headline: 'Petroff Defense (Russian Game): Bulletproof Counterattack',
+    intro: '1.e4 e5 2.Nf3 Nf6 immediately counterattacks White’s e4 pawn instead of passively defending e5. Famous for shutting down Fried Liver, Italian, and Ruy Lopez prep on move two!',
+    ratingBands: [
+      { band: '800–1199', white: 50, draw: 6, black: 44 },
+      { band: '1200–1599', white: 49, draw: 7, black: 44 },
+      { band: '1600–1999', white: 48, draw: 9, black: 43 },
+      { band: '2000–2400', white: 47, draw: 14, black: 39 },
+      { band: 'Masters', white: 31, draw: 51, black: 18 },
+    ],
+    whyPlay: 'Eliminates White’s favorite 1.e4 weapons on move 2, teaches razor-clean classical development, and includes lethal traps against careless copycats.',
+    traps: [
+      { name: 'The Copycat Queen Trap', moves: '1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nxe4?? 4.Qe2! Nf6?? 5.Nc6+!', tip: 'ALWAYS kick White’s knight first with 3...d6! before taking on e4.' },
+      { name: 'Stafford Gambit Awareness', moves: '1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6', tip: 'Against White’s 3.Nxe5, stick to principled 3...d6! for rock-solid equality.' },
+    ],
+    howToCounter: 'White tests the Petroff best with the sharp Nimzowitsch Attack (3.Nxe5 d6 4.Nf3 Nxe4 5.Nc3 Nxc3 6.dxc3 + O-O-O) or the Classical 5.d4 d5 6.Bd3.',
+  },
+  'scandinavian-defense': {
+    eco: 'B01',
+    headline: 'Scandinavian Defense: Direct Center Clash on Move One',
+    intro: '1.e4 d5 immediately challenges White’s pawn on move one — forcing White out of all Italian, Spanish, Scotch, and Vienna preparation instantly!',
+    ratingBands: [
+      { band: '800–1199', white: 51, draw: 5, black: 44 },
+      { band: '1200–1599', white: 50, draw: 5, black: 45 },
+      { band: '1600–1999', white: 49, draw: 6, black: 45 },
+      { band: '2000–2400', white: 49, draw: 9, black: 42 },
+      { band: 'Masters', white: 38, draw: 39, black: 23 },
+    ],
+    whyPlay: 'Minimal theory, crystal-clear Caro-Kann-style pawn structure (c6+e6 with the c8 bishop OUTSIDE on f5/g4!), and comfortable queenside or kingside castling.',
+    traps: [
+      { name: 'Qa5 Safe Retreat Blueprint', moves: '1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 Bf5 6.Bc4 e6', tip: 'Retreat ...Qa5 (or ...Qd6), play ...c6 so your queen always has a c7 exit, and develop ...Bf5 before ...e6!' },
+      { name: 'Icelandic / Modern 2...Nf6', moves: '1.e4 d5 2.exd5 Nf6 3.c4? e6! (or 3.d4 Nxd5)', tip: 'With 2...Nf6 you avoid early queen harassment completely.' },
+    ],
+    howToCounter: 'White fights for an advantage with 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 Bf5 6.Ne5! targeting Black’s light-squared bishop and f7.',
+  },
+  'gambit-traps': {
+    eco: 'A00–C50',
+    headline: 'Traps & Refutations: Defuse Dirty Gambits Cleanly',
+    intro: 'Online blitz is packed with Scholar’s Mate, Stafford Gambit, Englund Gambit, Fried Liver, and Fishing Pole traps. Learn the exact cold-blooded refutations so tricksters crumble in 10 moves!',
+    ratingBands: [
+      { band: '800–1199', white: 48, draw: 4, black: 48 },
+      { band: '1200–1599', white: 49, draw: 4, black: 47 },
+      { band: '1600–1999', white: 50, draw: 5, black: 45 },
+      { band: '2000–2400', white: 51, draw: 7, black: 42 },
+      { band: 'Masters', white: 44, draw: 32, black: 24 },
+    ],
+    whyPlay: 'Stops cheap 8-move losses permanently and converts opponents’ unsound sacrifices into effortless extra-material wins.',
+    traps: [
+      { name: 'Scholar’s Mate Refutation', moves: '1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6!', tip: 'Defend e5 FIRST with 2...Nc6, THEN kick the queen with 3...g6 and develop 4...Nf6!' },
+      { name: 'Englund Gambit Refutation', moves: '1.d4 e5 2.dxe5 Nc6 3.Nf3 Qe7 4.Bf4 Qb4+ 5.Bd2 Qxb2 6.Nc3!', tip: 'Play 6.Nc3! (not 6.Bc3?? Bb4!) and Black’s queen is hopelessly offside.' },
+    ],
+    howToCounter: 'Golden rule against ANY unknown gambit: develop pieces fast, castle early, guard f2/f7, and gladly give back one extra pawn if it finishes your development!',
+  },
+  'queens-gambit-declined': {
+    eco: 'D30–D69',
+    headline: "Queen's Gambit Declined: The Rock-Solid Championship Defense",
+    intro: '1.d4 d5 2.c4 e6 is the gold standard of classical chess defense. Black anchors d5 solidly, castles early, and equalizes cleanly via the Tartakower, Lasker, or Ragozin systems.',
+    ratingBands: [
+      { band: '800–1199', white: 49, draw: 5, black: 46 },
+      { band: '1200–1599', white: 49, draw: 6, black: 45 },
+      { band: '1600–1999', white: 48, draw: 8, black: 44 },
+      { band: '2000–2400', white: 47, draw: 13, black: 40 },
+      { band: 'Masters', white: 35, draw: 46, black: 19 },
+    ],
+    whyPlay: 'Virtually impossible to blow off the board, teaches crystal-clear defensive and counterattacking plans, and prepares you for every 1.d4 sideline.',
+    traps: [
+      { name: 'The Elephant Trap (for Black!)', moves: '1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Nbd7 5.cxd5 exd5 6.Nxd5?? Nxd5! 7.Bxd8 Bb4+!', tip: 'If White falls for the fake pin on f6, ...Nxd5 and ...Bb4+ wins a full piece!' },
+      { name: 'Cambridge Springs Counterattack', moves: '4.Bg5 Nbd7 5.e3 c6 6.Nf3 Qa5', tip: 'Unpins f6 while eyeing a4, c3, and ...Ne4 tactical shots.' },
+    ],
+    howToCounter: 'White poses the toughest tests with the Carlsbad Exchange (4.cxd5 exd5 + minority attack b4–b5) or the sharp Harrwitz/Catalan move orders.',
+  },
+  'nimzo-indian': {
+    eco: 'E20–E59',
+    headline: 'Nimzo-Indian Defense: Dynamic Counterplay Against 1.d4',
+    intro: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 pins White’s knight on move three, seizing instant control of e4 and daring White to accept permanently damaged queenside pawns.',
+    ratingBands: [
+      { band: '800–1199', white: 48, draw: 5, black: 47 },
+      { band: '1200–1599', white: 48, draw: 6, black: 46 },
+      { band: '1600–1999', white: 47, draw: 8, black: 45 },
+      { band: '2000–2400', white: 46, draw: 13, black: 41 },
+      { band: 'Masters', white: 34, draw: 45, black: 21 },
+    ],
+    whyPlay: 'Super-fast castling, active piece play against every White setup (Rubinstein, Classical, Sämisch), and rich asymmetric pawn battles.',
+    traps: [
+      { name: 'Huebner c4 Siege', moves: '4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6 ...e5 + ...Ba6 + ...Na5', tip: 'Once White’s c-pawns are doubled, blockade c4 and attack it with ...Ba6 and ...Na5!' },
+      { name: 'Kmoch 4.f3 Center Shatter', moves: '4.f3 d5 5.a3 Bxc3+ 6.bxc3 c5', tip: 'Never let White play e4 for free — blast the center with ...d5 and ...c5!' },
+    ],
+    howToCounter: 'White avoids the Nimzo altogether with 3.Nf3 (heading into the Catalan or QGD), or fights with the sharp 4.Qc2 / 4.e3 Rubinstein lines.',
+  },
+  'slav-defense': {
+    eco: 'D10–D19',
+    headline: 'Slav Defense: Free Bishop & Rock-Solid Counterplay',
+    intro: '1.d4 d5 2.c4 c6 backs up d5 without blocking Black’s light-squared bishop! Develop ...Bf5 actively, time ...dxc4 + ...b5, and enjoy a fortress with sharp teeth.',
+    ratingBands: [
+      { band: '800–1199', white: 49, draw: 5, black: 46 },
+      { band: '1200–1599', white: 49, draw: 6, black: 45 },
+      { band: '1600–1999', white: 48, draw: 8, black: 44 },
+      { band: '2000–2400', white: 47, draw: 12, black: 41 },
+      { band: 'Masters', white: 35, draw: 44, black: 21 },
+    ],
+    whyPlay: 'No trapped c8 bishop, bulletproof d5 support, seamless Semi-Slav/Meran counterattacking options, and zero fear of the London System.',
+    traps: [
+      { name: 'Exchange Slav ...Bb4 Initiative', moves: '3.cxd5 cxd5 4.Nc3 Nf6 5.Bf4 Nc6 6.e3 Bf5 7.Qb3 Bb4!', tip: 'Ignore b7! If 8.Qxb7? Bd7 Black’s pieces swarm White’s exposed queen.' },
+      { name: 'Meran Tempo Gain', moves: '4...e6 5.e3 Nbd7 6.Bd3 dxc4 7.Bxc4 b5 8.Bd3 Bb7', tip: 'Wait for Bd3 before taking c4 so White loses a tempo while you expand with ...b5!' },
+    ],
+    howToCounter: 'White fights for an edge with the Mainline 4.Nc3 dxc4 5.a4 Bf5 6.e3 (or 6.Ne5), or the sharp Anti-Moscow/Botvinnik lines against the Semi-Slav.',
   },
 };
 

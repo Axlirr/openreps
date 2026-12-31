@@ -90,6 +90,7 @@ function createEmptyState() {
     endgames: {
       elo: 800,
       solved: {},
+      cleanSolved: {},
       attempts: 0,
       wins: 0,
     },
@@ -301,14 +302,16 @@ export function recordArenaResult(courseId, delta) {
   return cp.arenaElo;
 }
 
-export function recordEndgameResult(endgameId, won, delta) {
+export function recordEndgameResult(endgameId, won, delta, opts = {}) {
   state.endgames.attempts += 1;
+  if (!state.endgames.cleanSolved) state.endgames.cleanSolved = {};
   if (won) {
     state.endgames.wins += 1;
     state.endgames.solved[endgameId] = true;
+    if (opts?.clean) state.endgames.cleanSolved[endgameId] = true;
   }
   state.endgames.elo = Math.max(400, Math.min(2600, Math.round(state.endgames.elo + delta)));
-  recordActivity({ type: 'endgame', endgameId, won });
+  recordActivity({ type: 'endgame', endgameId, won, clean: !!opts?.clean });
   saveState();
   return state.endgames.elo;
 }
