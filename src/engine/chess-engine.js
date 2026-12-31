@@ -584,22 +584,22 @@ export function classifyMove(evalBeforeWhiteCp, evalAfterWhiteCp, moverColor, is
   const moveAcc = Math.round(moveWinAccuracy(winBefore, winAfter) * 10) / 10;
 
   if (options?.isBook) {
-    return { key: 'book', symbol: 'B', label: 'Book', color: '#8b5cf6', cpl: 0, winLoss: 0, moveAcc: 100 };
+    return { key: 'book', symbol: 'B', label: 'Book', color: '#a88865', cpl: 0, winLoss: 0, moveAcc: 100 };
   }
   if (isTopMove && (after - before >= 150 || (options?.isSacrifice && winLoss <= 1.5 && winAfter >= 55))) {
-    return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2', cpl, winLoss, moveAcc };
+    return { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#1baca6', cpl, winLoss, moveAcc };
   }
   if (isTopMove || (winLoss < 2.0 && cpl <= 25)) {
-    return { key: 'best', symbol: '✓', label: 'Best', color: '#248a3d', cpl, winLoss, moveAcc };
+    return { key: 'best', symbol: '★', label: 'Best', color: '#81b64c', cpl, winLoss, moveAcc };
   }
   if (winLoss < 5.0) {
-    return { key: 'good', symbol: '+', label: 'Good', color: '#2563eb', cpl, winLoss, moveAcc };
+    return { key: 'good', symbol: '✓', label: 'Good', color: '#95b37c', cpl, winLoss, moveAcc };
   }
   if (winLoss < 10.0) {
-    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#d97706', cpl, winLoss, moveAcc };
+    return { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#e5a922', cpl, winLoss, moveAcc };
   }
   if (winLoss < 20.0) {
-    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ea580c', cpl, winLoss, moveAcc };
+    return { key: 'mistake', symbol: '?', label: 'Mistake', color: '#e58f2a', cpl, winLoss, moveAcc };
   }
-  return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#dc2626', cpl, winLoss, moveAcc };
+  return { key: 'blunder', symbol: '??', label: 'Blunder', color: '#ca3431', cpl, winLoss, moveAcc };
 }

@@ -37,6 +37,9 @@ import {
 import { explainMove, isOpeningBookFen, lookupBookOpening } from '../core/coach-explainer.js';
 import {
   renderCavalierCoachCrest,
+  renderGradeIconSvg,
+  GRADE_MEDALLIONS,
+  GRADE_ORDER,
   renderPlaybackScanHtml,
   updatePlaybackScanUi,
   renderMatchReportHtml,
@@ -185,128 +188,186 @@ function ensureStyles() {
     .cv-scan-foot { font-size: 12px; color: var(--fg-muted); text-align: center; }
 
     /* Stage 2: Cavalier Match Report */
-    .cv-report-shell { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .cv-report-shell { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .cv-report-card {
-      padding: 16px; border-radius: 20px;
-      background: color-mix(in srgb, var(--surface) 82%, transparent);
-      backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 32px rgba(0, 0, 0, 0.24);
+      padding: 15px 16px; border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 28px rgba(0, 0, 0, 0.22);
     }
-    .cv-coach-crest { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.32)); }
-    .cv-debrief-row { display: flex; align-items: flex-start; gap: 14px; }
+    .cv-grade-icon {
+      display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+      vertical-align: middle; line-height: 0;
+    }
+    .cv-grade-icon svg { display: block; width: 100%; height: 100%; }
+    .cv-coach-crest { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.28)); }
+    .cv-debrief-row { display: flex; align-items: flex-start; gap: 12px; }
     .cv-debrief-body { flex: 1; min-width: 0; }
     .cv-debrief-kicker {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--accent);
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; color: #81b64c;
     }
     .cv-opening-chip {
       font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--fg-muted);
       background: color-mix(in srgb, var(--fg) 6%, transparent); padding: 2px 8px; border-radius: 999px;
     }
-    .cv-debrief-head { margin: 5px 0 6px; font-size: 16px; font-weight: 800; line-height: 1.35; letter-spacing: -0.015em; }
-    .cv-debrief-sub { font-size: 13px; color: var(--fg-muted); line-height: 1.55; }
-    .cv-inline-tag {
-      display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px;
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: #fff;
+    .cv-debrief-head { margin: 4px 0 6px; font-size: 15.5px; font-weight: 800; line-height: 1.35; letter-spacing: -0.015em; }
+    .cv-debrief-sub { font-size: 12.5px; color: var(--fg-muted); line-height: 1.55; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .cv-phase-note { display: inline-flex; align-items: center; gap: 5px; }
+    .cv-inline-stat {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; color: var(--fg);
     }
-    .cv-inline-tag.bad { background: #ef4444; }
-    .cv-inline-tag.warn { background: #f97316; }
-    .cv-inline-tag.amber { background: #d97706; }
-    .cv-sep { margin: 0 4px; opacity: 0.5; }
+    .cv-sep { margin: 0 3px; opacity: 0.45; }
 
     .cv-turning-strip {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      margin-top: 12px; padding-top: 12px;
+      margin-top: 11px; padding-top: 11px;
       border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
     }
-    .cv-turning-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
+    .cv-turning-lbl { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
     .cv-turning-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .cv-tp-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px;
       background: color-mix(in srgb, var(--fg) 5%, transparent);
       border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
       color: var(--fg); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    .cv-tp-chip:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-    .cv-tp-dot {
-      font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 900;
-      padding: 1px 5px; border-radius: 5px; color: #fff;
-    }
+    .cv-tp-chip:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); border-color: color-mix(in srgb, var(--fg) 22%, transparent); }
 
-    .cv-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .cv-card-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.09em; color: var(--fg-muted); }
+    .cv-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+    .cv-card-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; color: var(--fg-muted); }
     .cv-card-hint { font-size: 11.5px; color: var(--fg-muted); }
-    .cv-wave-svg { width: 100%; height: 124px; display: block; border-radius: 12px; }
+    .cv-wave-svg { width: 100%; height: 118px; display: block; border-radius: 10px; }
     .cv-wave-svg.interactive { cursor: pointer; }
 
-    .cv-rings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .cv-ring-card {
-      padding: 14px 12px; border-radius: 20px; text-align: center;
-      background: color-mix(in srgb, var(--surface) 82%, transparent);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-      display: flex; flex-direction: column; align-items: center;
+    /* Unified Realistic 4-Column Scorecard (Players + Accuracy Tiles + Dead-Straight Medallion Spine) */
+    .cv-scorecard { padding: 14px 14px 12px; }
+    .cv-sc-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 72px 36px 72px;
+      align-items: center;
+      column-gap: 4px;
     }
-    .cv-ring-card.is-you { border-color: color-mix(in srgb, var(--accent) 42%, transparent); }
-    .cv-ring-top { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
-    .cv-side-swatch { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; border: 1px solid rgba(148,163,184,0.45); }
-    .cv-side-swatch.white { background: #f8fafc; }
-    .cv-side-swatch.black { background: #1e293b; }
-    .cv-ring-name { font-size: 13.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
-    .cv-you-pill { font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: var(--accent-strong); color: #fff; letter-spacing: 0.05em; }
-    .cv-ring-elo { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
-    .cv-ring-visual { position: relative; width: 92px; height: 92px; margin: 8px 0 4px; display: flex; align-items: center; justify-content: center; }
-    .cv-ring-svg { width: 92px; height: 92px; display: block; }
-    .cv-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .cv-ring-pct { font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 900; line-height: 1.1; }
-    .cv-ring-lbl { font-size: 9.5px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
-    .cv-ring-acpl { font-size: 11.5px; color: var(--fg-muted); }
-    .cv-ring-acpl strong { font-family: 'JetBrains Mono', monospace; color: var(--fg); }
-
-    .cv-ledger-rows { display: flex; flex-direction: column; gap: 4px; }
-    .cv-ledger-row {
-      display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
-      padding: 7px 10px; border-radius: 10px;
-      background: color-mix(in srgb, var(--fg) 2.5%, transparent);
+    .cv-sc-players {
+      padding: 2px 4px 12px;
+      border-bottom: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+      align-items: start;
     }
-    .cv-ledger-num { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--fg-muted); }
-    .cv-ledger-num.right { text-align: right; }
-    .cv-ledger-num.has-val { color: var(--fg); font-weight: 900; }
-    .cv-ledger-mid { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-    .cv-tier-badge {
+    .cv-sc-col-title {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--fg-muted); padding-top: 8px;
+    }
+    .cv-sc-player {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center;
+    }
+    .cv-side-king {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent;
       display: inline-flex; align-items: center; justify-content: center;
-      min-width: 24px; height: 22px; padding: 0 5px; border-radius: 7px;
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 900; color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
     }
-    .cv-tier-lbl { font-size: 13px; font-weight: 700; color: var(--fg); }
+    .cv-sc-player-name {
+      font-size: 12px; font-weight: 800; color: var(--fg); max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cv-sc-player-meta {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap;
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; color: var(--fg-muted);
+      min-height: 15px;
+    }
+    .cv-you-pill {
+      font-family: inherit; font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 4px;
+      background: #81b64c; color: #0f1608; letter-spacing: 0.04em;
+    }
 
+    .cv-sc-acc-row {
+      padding: 12px 4px;
+      border-bottom: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+    }
+    .cv-sc-acc-label { font-size: 14px; font-weight: 800; color: var(--fg); letter-spacing: -0.01em; }
+    .cv-sc-acc-cell { display: flex; justify-content: center; }
+    .cv-acc-tile {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 62px; height: 32px; padding: 0 10px; border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 900;
+      letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+    }
+    .cv-acc-tile.white {
+      background: #f4f1ea; color: #1a1d21;
+      border: 1px solid #d7d1c5;
+      box-shadow: inset 0 -1px 0 rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.16);
+    }
+    .cv-acc-tile.black {
+      background: #23262b; color: #f6f4ee;
+      border: 1px solid #40454f;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 6px rgba(0,0,0,0.24);
+    }
+
+    .cv-sc-ledger { display: flex; flex-direction: column; padding: 6px 0 4px; }
+    .cv-sc-row {
+      padding: 7px 4px; border-radius: 9px;
+      transition: background-color 120ms ease;
+    }
+    .cv-sc-row:nth-child(odd) { background: color-mix(in srgb, var(--fg) 2.5%, transparent); }
+    .cv-sc-row-label {
+      font-size: 13.5px; font-weight: 600; color: var(--fg);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px;
+    }
+    .cv-sc-count {
+      text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px;
+      font-weight: 700; font-variant-numeric: tabular-nums;
+      color: color-mix(in srgb, var(--fg-muted) 68%, transparent);
+    }
+    .cv-sc-count.has-val { font-weight: 900; }
+    :root[data-theme="light"] .cv-sc-count.has-val { filter: brightness(0.76) saturate(1.25); }
+    .cv-sc-spine { display: flex; align-items: center; justify-content: center; }
+
+    .cv-sc-acpl-row {
+      margin-top: 4px; padding: 10px 4px 6px;
+      border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+    }
+    .cv-sc-acpl-label { font-size: 12px; font-weight: 700; color: var(--fg-muted); padding-left: 4px; }
+    .cv-sc-acpl-val {
+      text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+      font-weight: 800; color: var(--fg); font-variant-numeric: tabular-nums;
+    }
+    .cv-sc-acpl-dot { color: var(--fg-muted); font-size: 12px; }
+
+    .cv-sc-footnote {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 6px 4px 0; font-size: 11px; font-weight: 600; color: var(--fg-muted); opacity: 0.82;
+    }
+
+    /* Clean In-Flow Action Dock (never collides with iOS/Android bottom tab bar) */
     .cv-report-dock {
-      position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); z-index: 25;
-      padding: 14px; border-radius: 22px;
+      padding: 14px; border-radius: 18px;
       background: color-mix(in srgb, var(--surface) 88%, transparent);
-      backdrop-filter: blur(26px) saturate(180%); -webkit-backdrop-filter: blur(26px) saturate(180%);
-      border: 1px solid color-mix(in srgb, var(--fg) 13%, transparent);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
       display: flex; flex-direction: column; gap: 10px;
     }
     .cv-start-review-btn {
-      width: 100%; min-height: 50px; border: none; border-radius: 14px;
-      background: linear-gradient(135deg, var(--accent-strong), #2563eb);
-      color: #fff; font-family: inherit; font-size: 15.5px; font-weight: 800;
+      width: 100%; min-height: 50px; border: none; border-radius: 12px;
+      background: linear-gradient(180deg, #8cc353 0%, #75a93f 100%);
+      color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 800;
+      letter-spacing: -0.01em; text-shadow: 0 1px 1px rgba(0,0,0,0.22);
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      cursor: pointer; box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-strong) 42%, transparent);
-      transition: transform 120ms ease, filter 140ms ease; touch-action: manipulation;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #537c28, 0 10px 24px rgba(117, 169, 63, 0.28);
+      transition: transform 100ms ease, filter 140ms ease, box-shadow 100ms ease;
+      touch-action: manipulation;
     }
-    .cv-start-review-btn:hover { filter: brightness(1.08); }
-    .cv-start-review-btn:active { transform: scale(0.985); }
-    .cv-dock-secondary { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .cv-start-review-btn:hover { filter: brightness(1.06); }
+    .cv-start-review-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #537c28, 0 4px 12px rgba(117, 169, 63, 0.24); }
+    .cv-dock-secondary { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
     .cv-dock-link {
       border: none; background: transparent; color: var(--fg-muted); font-family: inherit;
-      font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 4px 6px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 5px 8px; border-radius: 8px;
       display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation;
     }
-    .cv-dock-link:hover { color: var(--fg); }
+    .cv-dock-link:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
     .cv-dock-link.accent { color: var(--fg); }
 
     /* Stage 3: Interactive Board Review Workbench */
@@ -502,12 +563,15 @@ function ensureStyles() {
     .an-coach-chip { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg-muted); }
 
     @media (max-width: 900px) {
-      .an-page { padding: 10px 12px 76px; }
+      .an-page { padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 108px); }
       .an-eval-wrap { width: 22px; min-width: 22px; }
       .an-board-controls { display: none; }
-      .cv-scan-card { padding: 14px; border-radius: 18px; }
-      .cv-report-card { padding: 14px; border-radius: 18px; }
-      .cv-report-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); padding: 12px; }
+      .cv-scan-card { padding: 14px; border-radius: 16px; }
+      .cv-report-card { padding: 13px 12px; border-radius: 16px; }
+      .cv-scorecard { padding: 12px 10px 10px; }
+      .cv-sc-grid { grid-template-columns: minmax(0, 1fr) 66px 34px 66px; }
+      .cv-acc-tile { min-width: 58px; height: 30px; font-size: 14px; }
+      .cv-report-dock { padding: 12px; border-radius: 16px; }
     }
   `;
   document.head.appendChild(style);
@@ -1151,9 +1215,11 @@ export function renderAnalysis(containerEl, route) {
       if (rm) {
         if (rm.classification && rm.to) {
           badges[rm.to] = {
+            key: rm.classification.key,
             symbol: rm.classification.symbol,
             color: rm.classification.color,
             label: rm.classification.label,
+            svg: renderGradeIconSvg(rm.classification.key, 24),
           };
         }
         if (
@@ -1208,9 +1274,7 @@ export function renderAnalysis(containerEl, route) {
         parts.push(`<span class="cv-film-num">${mn}...</span>`);
       }
       const cls = reviewData?.moves?.[i]?.classification;
-      const badge = cls
-        ? `<span class="cv-film-badge" style="background:${cls.color};">${escapeHtml(cls.symbol)}</span>`
-        : '';
+      const badge = cls ? renderGradeIconSvg(cls.key, 15) : '';
       const isAct = currentNode.id === node.id;
       parts.push(`<button type="button" class="cv-film-chip${isAct ? ' active' : ''}" data-film-id="${node.id}">${escapeHtml(node.san)}${badge}</button>`);
     }
@@ -1380,9 +1444,11 @@ export function renderAnalysis(containerEl, route) {
       const badges = {};
       if (rm?.classification && rm.to && ['brilliant', 'mistake', 'blunder'].includes(rm.classification.key)) {
         badges[rm.to] = {
+          key: rm.classification.key,
           symbol: rm.classification.symbol,
           color: rm.classification.color,
           label: rm.classification.label,
+          svg: renderGradeIconSvg(rm.classification.key, 24),
         };
       }
       const g = new Chess(node.fenAfter);
@@ -1491,7 +1557,7 @@ export function renderAnalysis(containerEl, route) {
           ${renderCavalierCoachCrest(40)}
           <div class="an-coach-copy">
             <div class="an-coach-head">
-              <span class="an-coach-badge" style="background:${rm.classification.color};" aria-label="${escapeHtml(rm.classification.label)}">${escapeHtml(rm.classification.symbol)}</span>
+              ${renderGradeIconSvg(rm.classification.key, 20)}
               <span class="an-mono">${mn}${dot} ${escapeHtml(rm.san)}</span>
               <span>${escapeHtml(coach.headline.replace(new RegExp('^' + rm.san.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), ''))}</span>
             </div>
@@ -1517,12 +1583,12 @@ export function renderAnalysis(containerEl, route) {
       const bookHit = lookupBookOpening(currentNode.fenAfter);
       if (bookHit) {
         coachBannerEl.hidden = false;
-        coachBannerEl.style.borderColor = 'rgba(139, 92, 246, 0.35)';
+        coachBannerEl.style.borderColor = 'rgba(168, 136, 101, 0.42)';
         coachBannerEl.innerHTML = `
           ${renderCavalierCoachCrest(40)}
           <div class="an-coach-copy">
             <div class="an-coach-head">
-              <span class="an-coach-badge" style="background:#8b5cf6;" aria-label="Book">B</span>
+              ${renderGradeIconSvg('book', 20)}
               <span>${escapeHtml(bookHit.name)}</span>
             </div>
             <div class="an-coach-detail">Standard opening book theory${bookHit.eco ? ` (${escapeHtml(bookHit.eco)})` : ''}. Run Analyze for full move-by-move coaching.</div>
@@ -2498,15 +2564,7 @@ export function renderAnalysis(containerEl, route) {
     const mistakes = reviewData.moves.filter((m) =>
       ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key)
     );
-    const qualDefs = [
-      { key: 'book', symbol: 'B', label: 'Book', color: '#8b5cf6' },
-      { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#0891b2' },
-      { key: 'best', symbol: '✓', label: 'Best', color: 'var(--good)' },
-      { key: 'good', symbol: '+', label: 'Good', color: 'var(--accent)' },
-      { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: 'var(--warn)' },
-      { key: 'mistake', symbol: '?', label: 'Mistake', color: '#ea580c' },
-      { key: 'blunder', symbol: '??', label: 'Blunder', color: 'var(--bad)' },
-    ];
+    const qualDefs = GRADE_ORDER.map((key) => GRADE_MEDALLIONS[key]);
 
     const curMoveReview = currentNode.ply > 0 && isOnMainline(currentNode) ? reviewData.moves[currentNode.ply - 1] : null;
 
@@ -2516,7 +2574,7 @@ export function renderAnalysis(containerEl, route) {
       ? `<p class="an-review-note">${[
           reviewedOn ? `Reviewed ${escapeHtml(reviewedOn)}` : '',
           reviewedPreset ? `${escapeHtml(reviewedPreset)} preset` : '',
-          'Accuracy is an estimate from the built-in engine.',
+          'Accuracy computed from fixed-node Stockfish 19.',
         ].filter(Boolean).join(' · ')}</p>`
       : '';
 
@@ -2525,11 +2583,11 @@ export function renderAnalysis(containerEl, route) {
       <div class="an-acc-grid">
         <div class="an-acc-card">
           <div class="an-acc-val" style="color:var(--fg);">${reviewData.whiteAcc !== null && reviewData.whiteAcc !== undefined ? `${escapeHtml(reviewData.whiteAcc)}%` : '—'}</div>
-          <div class="an-acc-sub"> White Accuracy</div>
+          <div class="an-acc-sub">White Accuracy</div>
         </div>
         <div class="an-acc-card">
-          <div class="an-acc-val" style="color:var(--accent);">${reviewData.blackAcc !== null && reviewData.blackAcc !== undefined ? `${escapeHtml(reviewData.blackAcc)}%` : '—'}</div>
-          <div class="an-acc-sub"> Black Accuracy</div>
+          <div class="an-acc-val" style="color:var(--fg);">${reviewData.blackAcc !== null && reviewData.blackAcc !== undefined ? `${escapeHtml(reviewData.blackAcc)}%` : '—'}</div>
+          <div class="an-acc-sub">Black Accuracy</div>
         </div>
       </div>
 
@@ -2539,10 +2597,10 @@ export function renderAnalysis(containerEl, route) {
         curMoveReview
           ? `<div class="an-card" style="border-color:${curMoveReview.classification.color}55;padding:10px 12px;">
                <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;">
-                 <div>
-                   <span class="an-badge-dot" style="background:${curMoveReview.classification.color};padding:2px 6px;font-size:11px;">${escapeHtml(curMoveReview.classification.symbol)}</span>
-                   <strong class="an-mono" style="margin-left:6px;">${Math.floor((curMoveReview.ply - 1) / 2) + 1}${curMoveReview.color === 'w' ? '.' : '...'} ${escapeHtml(curMoveReview.san)}</strong>
-                   <span style="color:var(--fg-muted);font-size:12.5px;margin-left:6px;">${escapeHtml(curMoveReview.classification.label)}</span>
+                 <div style="display:flex;align-items:center;gap:7px;">
+                   ${renderGradeIconSvg(curMoveReview.classification.key, 20)}
+                   <strong class="an-mono">${Math.floor((curMoveReview.ply - 1) / 2) + 1}${curMoveReview.color === 'w' ? '.' : '...'} ${escapeHtml(curMoveReview.san)}</strong>
+                   <span style="color:var(--fg-muted);font-size:12.5px;">${escapeHtml(curMoveReview.classification.label)}</span>
                  </div>
                  <span class="an-meta-pill">Best: ${escapeHtml(curMoveReview.bestSan)}</span>
                </div>
@@ -2551,7 +2609,7 @@ export function renderAnalysis(containerEl, route) {
       }
 
       <div class="an-card">
-        <div class="an-card-head" style="margin-bottom:4px;">
+        <div class="an-card-head" style="margin-bottom:6px;">
           <div class="an-card-title">Move Quality Breakdown (W / B)</div>
           <button class="an-btn sm" id="an-rerun-review">${savedGame && !savedGameDetached ? 'Review again' : '↻ Re-run'}</button>
         </div>
@@ -2560,8 +2618,8 @@ export function renderAnalysis(containerEl, route) {
             .map(
               (q) => `
             <div class="an-qual-pill">
-              <span style="color:${q.color};font-weight:800;">${q.symbol} ${q.label}</span>
-              <span class="an-mono" style="font-weight:700;">${reviewData.counts?.w?.[q.key] || 0} / ${reviewData.counts?.b?.[q.key] || 0}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;">${renderGradeIconSvg(q.key, 17)}<span>${escapeHtml(q.label)}</span></span>
+              <span class="an-mono" style="font-weight:800;">${reviewData.counts?.w?.[q.key] || 0} / ${reviewData.counts?.b?.[q.key] || 0}</span>
             </div>
           `
             )
@@ -2571,7 +2629,7 @@ export function renderAnalysis(containerEl, route) {
 
       <div class="an-card">
         <div class="an-card-head">
-          <div class="an-card-title"> Key Mistakes &amp; Blunders (${mistakes.length})</div>
+          <div class="an-card-title">Key Mistakes &amp; Blunders (${mistakes.length})</div>
         </div>
         ${
           mistakes.length
@@ -2583,7 +2641,7 @@ export function renderAnalysis(containerEl, route) {
                     return `
                       <button class="an-mistake-item" data-jump-ply="${m.ply}">
                         <div style="display:flex;align-items:center;gap:8px;">
-                          <span class="an-badge-dot" style="background:${m.classification.color};padding:2px 6px;">${escapeHtml(m.classification.symbol)}</span>
+                          ${renderGradeIconSvg(m.classification.key, 18)}
                           <span class="an-mono" style="font-weight:800;">${mn}${dot} ${escapeHtml(m.san)}</span>
                           <span style="font-size:12px;color:var(--fg-muted);">${escapeHtml(m.classification.label)}</span>
                         </div>

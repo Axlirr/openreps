@@ -1,14 +1,14 @@
 /**
  * Cavalier Match Playback Scan & Match Report Stage
  *
- * Original liquid-glass match debrief experience for Cavalier:
+ * Original chess debrief experience for Cavalier:
  * 1. Live Match Playback Scan — animates pieces across a live Chessboard while
  *    evaluating each ply (or plays a snappy ~1.4s highlight sweep for already-reviewed
- *    games), streaming the advantage wave and eval pulse in real time.
- * 2. Cavalier Match Report — Knight Coach narrative, circular Win% precision rings,
- *    phase-annotated interactive advantage wave (Opening / Middlegame / Endgame),
- *    symmetrical move-quality ledger, and a prominent "Start Review" dock that glides
- *    directly into the interactive Board Review.
+ *    games), streaming the evaluation graph and eval bar in real time.
+ * 2. Cavalier Match Report — Cavalier Coach summary with key moments, realistic
+ *    White/Black evaluation advantage graph, unified aligned Player Accuracy &
+ *    Move Breakdown scorecard with handcrafted circular vector medallions, and a
+ *    clean Start Review dock that glides into the interactive Board Review.
  */
 
 import { Chess, START_FEN } from '../core/chess.js';
@@ -26,6 +26,136 @@ function escapeHtml(str) {
 let crestUid = 0;
 
 /**
+ * Handcrafted circular move-classification medallion specs.
+ * Uses pure geometric paths (zero <defs> IDs, zero system font drift) so hidden
+ * stages never shadow visible SVGs and every symbol renders identically across
+ * iOS Safari, Android Chrome, and Desktop.
+ */
+export const GRADE_MEDALLIONS = {
+  book: {
+    key: 'book',
+    label: 'Book',
+    color: '#a88865',
+    shade: '#7c5f42',
+    textColor: '#d4b48c',
+    glyph: (color) => `
+      <path d="M12 7.5C10.35 6.45 8.15 6.25 6.1 6.85V15.35C8.15 14.75 10.35 14.95 12 16.05C13.65 14.95 15.85 14.75 17.9 15.35V6.85C15.85 6.25 13.65 6.45 12 7.5Z" fill="${color}"/>
+      <path d="M12 7.5V16.05" stroke="#7c5f42" stroke-width="1.15" stroke-linecap="round"/>
+      <path d="M7.7 9.25C8.8 9.05 9.85 9.15 10.65 9.55M7.7 11.45C8.8 11.25 9.85 11.35 10.65 11.75M16.3 9.25C15.2 9.05 14.15 9.15 13.35 9.55M16.3 11.45C15.2 11.25 14.15 11.35 13.35 11.75" stroke="#7c5f42" stroke-width="0.95" stroke-linecap="round" opacity="0.65"/>
+    `,
+  },
+  brilliant: {
+    key: 'brilliant',
+    label: 'Brilliant',
+    color: '#1baca6',
+    shade: '#127c78',
+    textColor: '#2dd4bf',
+    glyph: (color) => `
+      <path d="M8.05 5.45H10.55L10.05 12.85H8.55L8.05 5.45Z" fill="${color}"/>
+      <circle cx="9.3" cy="15.85" r="1.35" fill="${color}"/>
+      <path d="M13.45 5.45H15.95L15.45 12.85H13.95L13.45 5.45Z" fill="${color}"/>
+      <circle cx="14.7" cy="15.85" r="1.35" fill="${color}"/>
+    `,
+  },
+  best: {
+    key: 'best',
+    label: 'Best',
+    color: '#81b64c',
+    shade: '#5c8a31',
+    textColor: '#96cc5c',
+    glyph: (color) => `
+      <path d="M12 4.75L13.98 8.76L18.4 9.4L15.2 12.52L15.96 16.92L12 14.84L8.04 16.92L8.8 12.52L5.6 9.4L10.02 8.76L12 4.75Z" fill="${color}" stroke="${color}" stroke-width="0.6" stroke-linejoin="round"/>
+    `,
+  },
+  good: {
+    key: 'good',
+    label: 'Good',
+    color: '#95b37c',
+    shade: '#6e8a57',
+    textColor: '#a8c68e',
+    glyph: (color) => `
+      <path d="M6.85 11.75L10.25 15.15L17.25 8.05" fill="none" stroke="${color}" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+  },
+  inaccuracy: {
+    key: 'inaccuracy',
+    label: 'Inaccuracy',
+    color: '#e5a922',
+    shade: '#b17e10',
+    textColor: '#f5be3e',
+    glyph: (color) => `
+      <path d="M5.85 8.2C5.85 6.55 7.2 5.45 9.05 5.45C10.9 5.45 12.1 6.5 12.1 8.0C12.1 9.15 11.35 9.85 10.35 10.45C9.65 10.85 9.25 11.25 9.25 12.1V12.55" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="9.25" cy="15.6" r="1.25" fill="${color}"/>
+      <path d="M14.95 5.55H17.25L16.78 12.6H15.42L14.95 5.55Z" fill="${color}"/>
+      <circle cx="16.1" cy="15.6" r="1.25" fill="${color}"/>
+    `,
+  },
+  mistake: {
+    key: 'mistake',
+    label: 'Mistake',
+    color: '#e58f2a',
+    shade: '#b36814',
+    textColor: '#f4a340',
+    glyph: (color) => `
+      <path d="M8.55 8.25C8.55 6.4 10.05 5.25 12.05 5.25C14.1 5.25 15.55 6.4 15.55 8.15C15.55 9.45 14.7 10.25 13.45 10.95C12.6 11.42 12.05 11.9 12.05 12.85V13.3" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="12.05" cy="16.45" r="1.4" fill="${color}"/>
+    `,
+  },
+  blunder: {
+    key: 'blunder',
+    label: 'Blunder',
+    color: '#ca3431',
+    shade: '#961f1d',
+    textColor: '#ef5350',
+    glyph: (color) => `
+      <path d="M5.45 8.35C5.45 6.75 6.7 5.65 8.4 5.65C10.05 5.65 11.15 6.65 11.15 8.05C11.15 9.15 10.45 9.8 9.55 10.35C8.9 10.75 8.55 11.15 8.55 11.95V12.35" fill="none" stroke="${color}" stroke-width="2.15" stroke-linecap="round"/>
+      <circle cx="8.55" cy="15.4" r="1.2" fill="${color}"/>
+      <path d="M12.85 8.35C12.85 6.75 14.1 5.65 15.8 5.65C17.45 5.65 18.55 6.65 18.55 8.05C18.55 9.15 17.85 9.8 16.95 10.35C16.3 10.75 15.95 11.15 15.95 11.95V12.35" fill="none" stroke="${color}" stroke-width="2.15" stroke-linecap="round"/>
+      <circle cx="15.95" cy="15.4" r="1.2" fill="${color}"/>
+    `,
+  },
+};
+
+export const GRADE_ORDER = ['book', 'brilliant', 'best', 'good', 'inaccuracy', 'mistake', 'blunder'];
+
+/**
+ * Render a crisp, dimensional circular SVG medallion for a move classification key.
+ */
+export function renderGradeIconSvg(gradeKey, size = 24) {
+  const spec = GRADE_MEDALLIONS[gradeKey] || GRADE_MEDALLIONS.good;
+  return `
+    <span class="cv-grade-icon" style="width:${size}px;height:${size}px;" title="${escapeHtml(spec.label)}" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12.65" r="10.65" fill="${spec.shade}"/>
+        <circle cx="12" cy="11.35" r="10.55" fill="${spec.color}"/>
+        <path d="M4.1 8.15A9.3 9.3 0 0 1 19.9 8.15A10.4 10.4 0 0 0 4.1 8.15Z" fill="#ffffff" opacity="0.22"/>
+        <g transform="translate(0, 0.7)" opacity="0.26">${spec.glyph('#0b0f14')}</g>
+        <g>${spec.glyph('#ffffff')}</g>
+      </svg>
+    </span>
+  `;
+}
+
+/**
+ * Render a compact, realistic White or Black player side crest (minimal King silhouette tile).
+ */
+function renderSidePieceBadge(sideColor) {
+  const isWhite = sideColor === 'w';
+  const bg = isWhite ? '#f2efe9' : '#26292e';
+  const border = isWhite ? '#d5cfc4' : '#434852';
+  const fg = isWhite ? '#22262b' : '#ebe8e0';
+  return `
+    <span class="cv-side-king" style="background:${bg};border-color:${border};" aria-hidden="true">
+      <svg viewBox="0 0 20 20" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 3.2V6.3M8.4 4.75H11.6" stroke="${fg}" stroke-width="1.45" stroke-linecap="round"/>
+        <path d="M6.4 14.3H13.6L14.5 9.1C14.65 8.15 13.85 7.35 12.9 7.55C11.95 7.75 11.15 8.4 10 8.4C8.85 8.4 8.05 7.75 7.1 7.55C6.15 7.35 5.35 8.15 5.5 9.1L6.4 14.3Z" fill="${fg}"/>
+        <rect x="5.4" y="15.2" width="9.2" height="1.75" rx="0.85" fill="${fg}"/>
+      </svg>
+    </span>
+  `;
+}
+
+/**
  * Original Cavalier Knight Crest medallion for Coach debrief & move coaching.
  */
 export function renderCavalierCoachCrest(size = 44) {
@@ -38,26 +168,25 @@ export function renderCavalierCoachCrest(size = 44) {
       <svg viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="${bgId}" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#1e293b"/>
-            <stop offset="55%" stop-color="#0f172a"/>
-            <stop offset="100%" stop-color="#020617"/>
+            <stop offset="0%" stop-color="#272c34"/>
+            <stop offset="55%" stop-color="#181c22"/>
+            <stop offset="100%" stop-color="#0e1116"/>
           </linearGradient>
           <linearGradient id="${fillId}" x1="15" y1="10" x2="34" y2="38" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#f8fafc"/>
-            <stop offset="60%" stop-color="#cbd5e1"/>
-            <stop offset="100%" stop-color="#94a3b8"/>
+            <stop offset="65%" stop-color="#d6d9df"/>
+            <stop offset="100%" stop-color="#a1a8b3"/>
           </linearGradient>
           <linearGradient id="${rimId}" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.72"/>
-            <stop offset="50%" stop-color="#ffffff" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="#818cf8" stop-opacity="0.58"/>
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#81b64c" stop-opacity="0.48"/>
           </linearGradient>
         </defs>
-        <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#${bgId})" stroke="url(#${rimId})" stroke-width="1.5"/>
+        <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#${bgId})" stroke="url(#${rimId})" stroke-width="1.4"/>
         <path d="M16 36.5H33.5V33.2H16V36.5Z" fill="url(#${fillId})"/>
         <path d="M18 32C18.4 27 21.8 25.4 23.2 22.8C20.9 23.5 18.6 24.7 16.4 24.3C14.7 24 13.7 22.4 14.3 20.6C15.1 18.2 18.2 14.3 20.2 12.6L19.6 9.8C21.5 9.8 23.2 10.9 24.1 12.1C28.8 12.8 33.4 17.5 33 27.6L32.8 32H18Z" fill="url(#${fillId})"/>
-        <circle cx="20.4" cy="16.5" r="1.35" fill="#0f172a"/>
-        <path d="M25.5 14.5C28.4 15.8 30.5 19.2 30.6 25.4" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+        <circle cx="20.4" cy="16.5" r="1.35" fill="#11151b"/>
+        <path d="M25.5 14.5C28.4 15.8 30.5 19.2 30.6 25.4" stroke="#81b64c" stroke-width="1.35" stroke-linecap="round" opacity="0.82"/>
       </svg>
     </span>
   `;
@@ -117,46 +246,8 @@ export function computeSideAcpl(moves, color) {
 }
 
 /**
- * Render an original circular SVG precision ring for White or Black accuracy.
- */
-function renderPrecisionRingHtml({ label, rating, acc, acpl, isUser, accentColor, sideColor }) {
-  const pct = Number.isFinite(acc) ? Math.max(0, Math.min(100, acc)) : 0;
-  const radius = 32;
-  const circ = 2 * Math.PI * radius;
-  const dashOffset = circ * (1 - pct / 100);
-  const accText = Number.isFinite(acc) ? `${acc.toFixed(1)}%` : '—';
-  const swatchCls = sideColor === 'w' ? 'white' : 'black';
-
-  return `
-    <div class="cv-ring-card${isUser ? ' is-you' : ''}">
-      <div class="cv-ring-top">
-        <span class="cv-side-swatch ${swatchCls}" aria-hidden="true"></span>
-        <span class="cv-ring-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
-        ${isUser ? '<span class="cv-you-pill">YOU</span>' : ''}
-      </div>
-      ${rating ? `<div class="cv-ring-elo">${escapeHtml(rating)} Elo</div>` : '<div class="cv-ring-elo">&nbsp;</div>'}
-      <div class="cv-ring-visual">
-        <svg viewBox="0 0 80 80" class="cv-ring-svg" aria-hidden="true">
-          <circle cx="40" cy="40" r="${radius}" fill="none" stroke="color-mix(in srgb, var(--fg) 10%, transparent)" stroke-width="6.5"/>
-          <circle cx="40" cy="40" r="${radius}" fill="none" stroke="${accentColor}" stroke-width="6.5"
-            stroke-linecap="round"
-            stroke-dasharray="${circ.toFixed(1)}"
-            stroke-dashoffset="${dashOffset.toFixed(1)}"
-            transform="rotate(-90 40 40)"/>
-        </svg>
-        <div class="cv-ring-center">
-          <div class="cv-ring-pct">${escapeHtml(accText)}</div>
-          <div class="cv-ring-lbl">Accuracy</div>
-        </div>
-      </div>
-      <div class="cv-ring-acpl">ACPL <strong>${acpl !== null ? acpl : '—'}</strong></div>
-    </div>
-  `;
-}
-
-/**
- * Render the interactive Momentum Wave SVG graph (used both live during scan
- * and interactively inside the Match Report).
+ * Render the interactive White/Black Evaluation Advantage Graph (used both live
+ * during scan and interactively inside the Match Report).
  */
 export function renderMomentumWaveSvg({
   evals,
@@ -168,14 +259,14 @@ export function renderMomentumWaveSvg({
   svgId = 'cv-report-wave-svg',
 }) {
   const W = 520;
-  const H = 136;
+  const H = 128;
   const midY = H / 2;
   const n = Math.max(2, totalPlies + 1, evals.length);
   const stepX = W / (n - 1);
 
   const pts = evals.map((cp, i) => {
     const clamped = Math.max(-700, Math.min(700, Number(cp) || 0));
-    const y = midY - (clamped / 700) * (midY - 14);
+    const y = midY - (clamped / 700) * (midY - 12);
     const x = i * stepX;
     return { x, y, i, cp: clamped };
   });
@@ -194,26 +285,28 @@ export function renderMomentumWaveSvg({
   if (phases?.middlegamePly && phases.middlegamePly < n - 1) {
     const px = phases.middlegamePly * stepX;
     phaseLines.push(`
-      <line x1="${px.toFixed(1)}" y1="6" x2="${px.toFixed(1)}" y2="${H - 6}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="3,3" stroke-width="1"/>
-      <text x="${(px + 5).toFixed(1)}" y="15" fill="rgba(203,213,225,0.72)" font-size="9" font-weight="700" font-family="Inter,system-ui,sans-serif" letter-spacing="0.08em">MIDDLEGAME</text>
+      <line x1="${px.toFixed(1)}" y1="5" x2="${px.toFixed(1)}" y2="${H - 5}" stroke="rgba(161,168,179,0.34)" stroke-dasharray="3,3" stroke-width="1"/>
+      <text x="${(px + 5).toFixed(1)}" y="14" fill="rgba(226,232,240,0.68)" font-size="8.5" font-weight="700" font-family="Inter,system-ui,sans-serif" letter-spacing="0.08em">MIDDLEGAME</text>
     `);
   }
   if (phases?.endgamePly && phases.endgamePly < n - 1) {
     const px = phases.endgamePly * stepX;
     phaseLines.push(`
-      <line x1="${px.toFixed(1)}" y1="6" x2="${px.toFixed(1)}" y2="${H - 6}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="3,3" stroke-width="1"/>
-      <text x="${(px + 5).toFixed(1)}" y="15" fill="rgba(203,213,225,0.72)" font-size="9" font-weight="700" font-family="Inter,system-ui,sans-serif" letter-spacing="0.08em">ENDGAME</text>
+      <line x1="${px.toFixed(1)}" y1="5" x2="${px.toFixed(1)}" y2="${H - 5}" stroke="rgba(161,168,179,0.34)" stroke-dasharray="3,3" stroke-width="1"/>
+      <text x="${(px + 5).toFixed(1)}" y="14" fill="rgba(226,232,240,0.68)" font-size="8.5" font-weight="700" font-family="Inter,system-ui,sans-serif" letter-spacing="0.08em">ENDGAME</text>
     `);
   }
 
-  // Turning point markers
+  // Turning point markers using authentic medallion colors
   const markers = (moves || [])
     .filter((m) => m && ['blunder', 'mistake', 'brilliant'].includes(m.classification?.key))
     .map((m) => {
       const pt = pts[m.ply];
       if (!pt) return '';
-      const r = m.classification.key === 'blunder' ? 4.4 : 3.7;
-      return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}" fill="${m.classification.color}" stroke="#090d16" stroke-width="1.5"/>`;
+      const spec = GRADE_MEDALLIONS[m.classification.key];
+      const fill = spec ? spec.color : m.classification.color;
+      const r = m.classification.key === 'blunder' ? 4.3 : 3.6;
+      return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}" fill="${fill}" stroke="#16181c" stroke-width="1.5"/>`;
     })
     .join('');
 
@@ -223,27 +316,16 @@ export function renderMomentumWaveSvg({
 
   return `
     <svg viewBox="0 0 ${W} ${H}" class="cv-wave-svg${interactive ? ' interactive' : ''}" id="${svgId}" preserveAspectRatio="none" role="img" aria-label="Evaluation advantage graph">
-      <defs>
-        <linearGradient id="${svgId}-wfill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f8fafc" stop-opacity="0.24"/>
-          <stop offset="100%" stop-color="#f8fafc" stop-opacity="0.04"/>
-        </linearGradient>
-        <linearGradient id="${svgId}-stroke" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#38bdf8"/>
-          <stop offset="100%" stop-color="#818cf8"/>
-        </linearGradient>
-      </defs>
-      <rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="#090d16"/>
-      <rect x="0" y="0" width="${W}" height="${midY}" rx="0" fill="rgba(255,255,255,0.02)"/>
-      <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="3,4" stroke-width="1"/>
+      <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#1b1e23"/>
+      ${areaWhitePath ? `<path d="${areaWhitePath}" fill="#dcd7cd" opacity="0.9"/>` : ''}
+      <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="rgba(128,134,145,0.45)" stroke-dasharray="3,3" stroke-width="1"/>
       ${phaseLines.join('')}
-      ${areaWhitePath ? `<path d="${areaWhitePath}" fill="url(#${svgId}-wfill)"/>` : ''}
-      <path d="${linePath}" fill="none" stroke="url(#${svgId}-stroke)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${linePath}" fill="none" stroke="#9ea6b2" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
       ${markers}
       ${
         curPt
-          ? `<line x1="${curPt.x.toFixed(1)}" y1="4" x2="${curPt.x.toFixed(1)}" y2="${H - 4}" stroke="#38bdf8" stroke-width="1.5" opacity="0.85"/>
-             <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.6"/>`
+          ? `<line x1="${curPt.x.toFixed(1)}" y1="4" x2="${curPt.x.toFixed(1)}" y2="${H - 4}" stroke="#81b64c" stroke-width="1.5" opacity="0.9"/>
+             <circle cx="${curPt.x.toFixed(1)}" cy="${curPt.y.toFixed(1)}" r="4.2" fill="#81b64c" stroke="#ffffff" stroke-width="1.5"/>`
           : ''
       }
     </svg>
@@ -259,7 +341,6 @@ function buildMatchNarrative({ savedGame, reviewData, phases }) {
   const fullMoves = Math.ceil(reviewData.moves.length / 2);
   const userAcc = userColor === 'w' ? reviewData.whiteAcc : reviewData.blackAcc;
 
-  // Count critical issues by phase for the user's side
   const midStart = phases?.middlegamePly || 15;
   const endStart = phases?.endgamePly || 9999;
 
@@ -286,9 +367,9 @@ function buildMatchNarrative({ savedGame, reviewData, phases }) {
       ? `Tough defeat — ${totalBlunders + totalMistakes} turning point${totalBlunders + totalMistakes === 1 ? '' : 's'} decided the match.`
       : `Hard-fought defeat over ${fullMoves} moves despite solid play.`;
   } else if (outcome === 'draw') {
-    headline = `Balanced draw across ${fullMoves} moves${Number.isFinite(userAcc) ? ` (${userAcc.toFixed(1)}% precision)` : ''}.`;
+    headline = `Balanced draw across ${fullMoves} moves${Number.isFinite(userAcc) ? ` (${userAcc.toFixed(1)}% accuracy)` : ''}.`;
   } else {
-    headline = `Full ${fullMoves}-move engine audit complete.`;
+    headline = `Full ${fullMoves}-move Stockfish 19 review complete.`;
   }
 
   const phaseParts = [];
@@ -299,22 +380,21 @@ function buildMatchNarrative({ savedGame, reviewData, phases }) {
     const mi = arr.filter((m) => m.classification.key === 'mistake').length;
     const inacc = arr.filter((m) => m.classification.key === 'inaccuracy').length;
     const chips = [];
-    if (b) chips.push(`<span class="cv-inline-tag bad">${b} ??</span>`);
-    if (mi) chips.push(`<span class="cv-inline-tag warn">${mi} ?</span>`);
-    if (inacc) chips.push(`<span class="cv-inline-tag amber">${inacc} ?!</span>`);
-    phaseParts.push(`<span><strong>${label}:</strong> ${chips.join(' ')}</span>`);
+    if (b) chips.push(`<span class="cv-inline-stat">${renderGradeIconSvg('blunder', 15)}<span>${b}</span></span>`);
+    if (mi) chips.push(`<span class="cv-inline-stat">${renderGradeIconSvg('mistake', 15)}<span>${mi}</span></span>`);
+    if (inacc) chips.push(`<span class="cv-inline-stat">${renderGradeIconSvg('inaccuracy', 15)}<span>${inacc}</span></span>`);
+    phaseParts.push(`<span class="cv-phase-note"><strong>${label}:</strong> ${chips.join(' ')}</span>`);
   }
 
   let subHtml;
   if (phaseParts.length) {
     subHtml = phaseParts.join(' <span class="cv-sep">·</span> ');
   } else if (totalBrilliants > 0) {
-    subHtml = `Sparkling precision with <strong>${totalBrilliants}</strong> brilliant find${totalBrilliants === 1 ? '' : 's'} and zero major errors.`;
+    subHtml = `Sharp precision with <strong>${totalBrilliants}</strong> brilliant find${totalBrilliants === 1 ? '' : 's'} and zero major errors.`;
   } else {
-    subHtml = `Clean, disciplined chess across every phase. Step through the board to inspect top continuations.`;
+    subHtml = `Clean, disciplined chess across every phase. Step through the board to inspect top lines.`;
   }
 
-  // Pick up to 3 highest-impact turning points (prefer user's moves, fallback to all moves)
   const candidates = sideMoves.filter((m) => ['blunder', 'mistake', 'brilliant'].includes(m.classification?.key));
   const pool = candidates.length
     ? candidates
@@ -379,7 +459,7 @@ export function renderPlaybackScanHtml({
             <div class="cv-scan-bar-fill" id="cv-scan-bar-fill" style="width:4%;"></div>
           </div>
           <div class="cv-scan-foot" id="cv-scan-foot">
-            ${escapeHtml(footText || (isHighlightReplay ? 'Replaying match highlights & loading your Match Report…' : 'Initializing Stockfish 19 WASM…'))}
+            ${escapeHtml(footText || (isHighlightReplay ? 'Replaying match highlights & loading your Match Report…' : 'Initializing Stockfish 19…'))}
           </div>
         </div>
       </div>
@@ -491,15 +571,8 @@ export function renderMatchReportHtml({
     ['inaccuracy', 'mistake', 'blunder'].includes(m.classification?.key)
   );
 
-  const qualDefs = [
-    { key: 'book', symbol: 'B', label: 'Theory Book', color: '#8b5cf6' },
-    { key: 'brilliant', symbol: '!!', label: 'Brilliant', color: '#06b6d4' },
-    { key: 'best', symbol: '✓', label: 'Best', color: '#22c55e' },
-    { key: 'good', symbol: '+', label: 'Solid', color: '#3b82f6' },
-    { key: 'inaccuracy', symbol: '?!', label: 'Inaccuracy', color: '#f59e0b' },
-    { key: 'mistake', symbol: '?', label: 'Mistake', color: '#f97316' },
-    { key: 'blunder', symbol: '??', label: 'Blunder', color: '#ef4444' },
-  ];
+  const whiteAccText = Number.isFinite(reviewData.whiteAcc) ? reviewData.whiteAcc.toFixed(1) : '—';
+  const blackAccText = Number.isFinite(reviewData.blackAcc) ? reviewData.blackAcc.toFixed(1) : '—';
 
   const openingTitle = [savedGame?.openingEco, savedGame?.openingName].filter(Boolean).join(' · ');
   const engineId = reviewData?.engine || savedReviewMeta?.engine;
@@ -514,10 +587,10 @@ export function renderMatchReportHtml({
       <!-- Cavalier Coach Debrief Card -->
       <section class="cv-report-card cv-coach-debrief">
         <div class="cv-debrief-row">
-          ${renderCavalierCoachCrest(48)}
+          ${renderCavalierCoachCrest(44)}
           <div class="cv-debrief-body">
             <div class="cv-debrief-kicker">
-              <span>CAVALIER COACH</span>
+              <span>GAME REVIEW</span>
               ${openingTitle ? `<span class="cv-opening-chip">${escapeHtml(openingTitle)}</span>` : ''}
             </div>
             <h2 class="cv-debrief-head">${escapeHtml(narrative.headline)}</h2>
@@ -535,7 +608,7 @@ export function renderMatchReportHtml({
                     const dot = m.color === 'w' ? '.' : '...';
                     return `
                       <button type="button" class="cv-tp-chip" data-report-jump-ply="${m.ply}">
-                        <span class="cv-tp-dot" style="background:${m.classification.color};">${escapeHtml(m.classification.symbol)}</span>
+                        ${renderGradeIconSvg(m.classification.key, 18)}
                         <span class="an-mono">${mn}${dot} ${escapeHtml(m.san)}</span>
                       </button>
                     `;
@@ -546,11 +619,11 @@ export function renderMatchReportHtml({
         }
       </section>
 
-      <!-- Advantage Momentum Wave -->
+      <!-- Evaluation Advantage Graph -->
       <section class="cv-report-card cv-wave-card">
         <div class="cv-card-top">
-          <span class="cv-card-kicker">MOMENTUM WAVE</span>
-          <span class="cv-card-hint">Tap wave to inspect on board</span>
+          <span class="cv-card-kicker">EVALUATION GRAPH</span>
+          <span class="cv-card-hint">Tap to inspect position</span>
         </div>
         ${renderMomentumWaveSvg({
           evals: reviewData.evals,
@@ -563,60 +636,81 @@ export function renderMatchReportHtml({
         })}
       </section>
 
-      <!-- Dual Precision Rings -->
-      <section class="cv-rings-grid">
-        ${renderPrecisionRingHtml({
-          label: whiteName,
-          rating: whiteRating,
-          acc: reviewData.whiteAcc,
-          acpl: wAcpl,
-          isUser: userColor === 'w',
-          accentColor: '#38bdf8',
-          sideColor: 'w',
-        })}
-        ${renderPrecisionRingHtml({
-          label: blackName,
-          rating: blackRating,
-          acc: reviewData.blackAcc,
-          acpl: bAcpl,
-          isUser: userColor === 'b',
-          accentColor: '#818cf8',
-          sideColor: 'b',
-        })}
-      </section>
-
-      <!-- Symmetrical Move Breakdown Ledger -->
-      <section class="cv-report-card cv-ledger-card">
-        <div class="cv-card-top">
-          <span class="cv-card-kicker">MOVE BREAKDOWN</span>
-          <span class="cv-card-hint">${mainlineNodes.length} plies · ${escapeHtml(engineLabel)}</span>
+      <!-- Unified Realistic Scorecard: Players + Accuracy Pills + Aligned Move Breakdown -->
+      <section class="cv-report-card cv-scorecard">
+        <!-- Players Header aligned directly over White & Black columns -->
+        <div class="cv-sc-grid cv-sc-players">
+          <div class="cv-sc-col-title">Players</div>
+          <div class="cv-sc-player${userColor === 'w' ? ' is-you' : ''}">
+            ${renderSidePieceBadge('w')}
+            <div class="cv-sc-player-name" title="${escapeHtml(whiteName)}">${escapeHtml(whiteName)}</div>
+            <div class="cv-sc-player-meta">
+              ${whiteRating ? `<span>${escapeHtml(whiteRating)}</span>` : ''}
+              ${userColor === 'w' ? '<span class="cv-you-pill">YOU</span>' : ''}
+            </div>
+          </div>
+          <div class="cv-sc-vs" aria-hidden="true"></div>
+          <div class="cv-sc-player${userColor === 'b' ? ' is-you' : ''}">
+            ${renderSidePieceBadge('b')}
+            <div class="cv-sc-player-name" title="${escapeHtml(blackName)}">${escapeHtml(blackName)}</div>
+            <div class="cv-sc-player-meta">
+              ${blackRating ? `<span>${escapeHtml(blackRating)}</span>` : ''}
+              ${userColor === 'b' ? '<span class="cv-you-pill">YOU</span>' : ''}
+            </div>
+          </div>
         </div>
-        <div class="cv-ledger-rows">
-          ${qualDefs.map((q) => {
-            const wCount = reviewData.counts?.w?.[q.key] || 0;
-            const bCount = reviewData.counts?.b?.[q.key] || 0;
+
+        <!-- Accuracy Score Tiles Row -->
+        <div class="cv-sc-grid cv-sc-acc-row">
+          <div class="cv-sc-acc-label">Accuracy</div>
+          <div class="cv-sc-acc-cell">
+            <span class="cv-acc-tile white">${escapeHtml(whiteAccText)}</span>
+          </div>
+          <div class="cv-sc-spine" aria-hidden="true"></div>
+          <div class="cv-sc-acc-cell">
+            <span class="cv-acc-tile black">${escapeHtml(blackAccText)}</span>
+          </div>
+        </div>
+
+        <!-- Symmetrical Move Breakdown Rows (dead-straight vertical medallion spine) -->
+        <div class="cv-sc-ledger">
+          ${GRADE_ORDER.map((key) => {
+            const spec = GRADE_MEDALLIONS[key];
+            const wCount = reviewData.counts?.w?.[key] || 0;
+            const bCount = reviewData.counts?.b?.[key] || 0;
             return `
-              <div class="cv-ledger-row">
-                <span class="cv-ledger-num${wCount ? ' has-val' : ''}">${wCount}</span>
-                <span class="cv-ledger-mid">
-                  <span class="cv-tier-badge" style="background:${q.color};">${escapeHtml(q.symbol)}</span>
-                  <span class="cv-tier-lbl">${escapeHtml(q.label)}</span>
-                </span>
-                <span class="cv-ledger-num right${bCount ? ' has-val' : ''}">${bCount}</span>
+              <div class="cv-sc-grid cv-sc-row">
+                <span class="cv-sc-row-label">${escapeHtml(spec.label)}</span>
+                <span class="cv-sc-count${wCount ? ' has-val' : ''}"${wCount ? ` style="color:${spec.textColor};"` : ''}>${wCount}</span>
+                <span class="cv-sc-spine">${renderGradeIconSvg(key, 24)}</span>
+                <span class="cv-sc-count${bCount ? ' has-val' : ''}"${bCount ? ` style="color:${spec.textColor};"` : ''}>${bCount}</span>
               </div>
             `;
           }).join('')}
         </div>
+
+        <!-- Avg. Centipawn Loss & Engine Metadata Footer -->
+        <div class="cv-sc-grid cv-sc-acpl-row">
+          <span class="cv-sc-acpl-label">Avg. Loss (ACPL)</span>
+          <span class="cv-sc-acpl-val">${wAcpl !== null ? wAcpl : '—'}</span>
+          <span class="cv-sc-spine cv-sc-acpl-dot" aria-hidden="true">·</span>
+          <span class="cv-sc-acpl-val">${bAcpl !== null ? bAcpl : '—'}</span>
+        </div>
+
+        <div class="cv-sc-footnote">
+          <span>${mainlineNodes.length} plies · ${escapeHtml(engineLabel)}</span>
+          <span>Fixed-node deterministic</span>
+        </div>
       </section>
 
-      <!-- Floating Glass Action Dock -->
+      <!-- Clean Action Dock (in-flow so it never collides with mobile tab bar) -->
       <div class="cv-report-dock">
         <button type="button" class="cv-start-review-btn" id="cv-start-board-review">
           <span>Start Review</span>
           <span aria-hidden="true">→</span>
         </button>
         <div class="cv-dock-secondary">
-          <button type="button" class="cv-dock-link" id="cv-report-replay-anim">↻ Replay animation</button>
+          <button type="button" class="cv-dock-link" id="cv-report-replay-anim">↻ Replay scan</button>
           <button type="button" class="cv-dock-link" id="cv-report-rescan">Re-scan engine</button>
           ${
             allIssues.length

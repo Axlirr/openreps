@@ -20,6 +20,7 @@ let sfState = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
 let readyPromise = null;
 let activeJob = null;
 let stopWaiter = null;
+let readyWaiter = null;
 let jobChain = Promise.resolve();
 
 function uciToSanLine(fen, uciMoves) {
@@ -59,6 +60,11 @@ function resetWorker() {
     clearTimeout(stopWaiter.timer);
     stopWaiter.resolve();
     stopWaiter = null;
+  }
+  if (readyWaiter) {
+    clearTimeout(readyWaiter.timer);
+    readyWaiter.resolve();
+    readyWaiter = null;
   }
   readyPromise = null;
 }
@@ -112,9 +118,18 @@ export function warmStockfish({ retry = false } = {}) {
             }
             continue;
           }
-          if (line === 'readyok' && sfState === 'loading') {
-            finish(true);
-            continue;
+          if (line === 'readyok') {
+            if (sfState === 'loading') {
+              finish(true);
+              continue;
+            }
+            if (readyWaiter) {
+              const rw = readyWaiter;
+              readyWaiter = null;
+              clearTimeout(rw.timer);
+              rw.resolve();
+              continue;
+            }
           }
           if (stopWaiter && line.startsWith('bestmove ')) {
             const w = stopWaiter;
@@ -243,6 +258,25 @@ function stopActiveSearchCleanly() {
   });
 }
 
+function waitForReadyOk() {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (readyWaiter?.timer === timer) {
+        readyWaiter = null;
+        resolve();
+      }
+    }, 3000);
+    readyWaiter = { resolve, timer };
+    try {
+      sfWorker?.postMessage('isready');
+    } catch {
+      clearTimeout(timer);
+      readyWaiter = null;
+      resolve();
+    }
+  });
+}
+
 /**
  * Evaluate a single FEN using Stockfish 19.0.2 WASM.
  * Always waits for any previous search to emit `bestmove` before starting.
@@ -267,6 +301,8 @@ export function analyzeWithStockfish(fen, options = {}) {
 
   const multiPv = Math.max(1, Math.min(5, Number(options.multiPv) || 1));
   const sfDepth = Number(options.sfDepth) || 0;
+  const nodes = Number(options.nodes) > 0 ? Math.max(1000, Math.min(2000000, Math.trunc(Number(options.nodes)))) : 0;
+  const newGame = options.newGame === true;
   const timeLimitMs = Math.max(120, Math.min(3500, Number(options.timeLimitMs) || 750));
   const interruptActive = options.interruptActive === true;
 
@@ -280,12 +316,23 @@ export function analyzeWithStockfish(fen, options = {}) {
       throw new Error('Stockfish 19 WASM worker unavailable');
     }
 
+    if (newGame) {
+      try {
+        sfWorker.postMessage('ucinewgame');
+        sfWorker.postMessage('setoption name Clear Hash');
+      } catch { /* ignore */ }
+      await waitForReadyOk();
+    }
+
+    const stopBudgetMs = nodes > 0 ? 15000 : timeLimitMs + 100;
+    const hardBudgetMs = nodes > 0 ? 20000 : timeLimitMs + 3500;
+
     return new Promise((resolve, reject) => {
       const stopTimer = setTimeout(() => {
         if (activeJob?.stopTimer === stopTimer) {
           try { sfWorker?.postMessage('stop'); } catch { /* ignore */ }
         }
-      }, timeLimitMs + 100);
+      }, stopBudgetMs);
 
       // Hard watchdog: if WASM ever freezes, terminate cleanly so next call can reboot
       const hardTimer = setTimeout(() => {
@@ -297,7 +344,7 @@ export function analyzeWithStockfish(fen, options = {}) {
           resetWorker();
           wedged.reject(new Error('Stockfish 19 search timed out'));
         }
-      }, timeLimitMs + 3500);
+      }, hardBudgetMs);
 
       activeJob = {
         fen,
@@ -314,8 +361,9 @@ export function analyzeWithStockfish(fen, options = {}) {
       try {
         sfWorker.postMessage(`setoption name MultiPV value ${multiPv}`);
         sfWorker.postMessage(`position fen ${fen}`);
-        // Use clean `go depth N` with stopTimer capping max wall time so Stockfish 19 hits consistent depth
-        if (sfDepth > 0) {
+        if (nodes > 0) {
+          sfWorker.postMessage(`go nodes ${nodes}`);
+        } else if (sfDepth > 0) {
           sfWorker.postMessage(`go depth ${sfDepth}`);
         } else {
           sfWorker.postMessage(`go movetime ${timeLimitMs}`);

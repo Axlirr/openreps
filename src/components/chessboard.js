@@ -1379,13 +1379,26 @@ export class Chessboard {
         // Move quality badge
         const showBadges = readSettings().boardBadges !== false;
         const badge = showBadges ? this._badges.get(sq) : null;
-        const nextBadgeKey = badge ? `${badge.symbol}|${badge.color}|${badge.label || ''}` : '';
+        const nextBadgeKey = badge ? `${badge.key || ''}|${badge.symbol}|${badge.color}|${badge.label || ''}|${badge.svg ? 1 : 0}` : '';
         if (cell.badgeKey !== nextBadgeKey) {
           cell.badgeKey = nextBadgeKey;
           if (badge) {
-            cell.badgeEl.textContent = badge.symbol || '';
             cell.badgeEl.title = badge.label || badge.symbol || '';
-            cell.badgeEl.style.background = resolveColor(badge.color, 'var(--good)');
+            if (badge.svg) {
+              cell.badgeEl.innerHTML = badge.svg;
+              cell.badgeEl.style.background = 'transparent';
+              cell.badgeEl.style.padding = '0';
+              cell.badgeEl.style.border = 'none';
+              cell.badgeEl.style.boxShadow = 'none';
+              cell.badgeEl.classList.add('is-medallion');
+            } else {
+              cell.badgeEl.textContent = badge.symbol || '';
+              cell.badgeEl.style.background = resolveColor(badge.color, 'var(--good)');
+              cell.badgeEl.style.padding = '';
+              cell.badgeEl.style.border = '';
+              cell.badgeEl.style.boxShadow = '';
+              cell.badgeEl.classList.remove('is-medallion');
+            }
             cell.badgeEl.style.display = '';
           } else {
             cell.badgeEl.style.display = 'none';

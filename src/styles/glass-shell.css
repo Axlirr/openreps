@@ -1446,6 +1446,30 @@ label,
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36) !important;
 }
 
+.cb-badge.is-medallion {
+  top: -4% !important;
+  right: -4% !important;
+  width: 34% !important;
+  height: 34% !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  max-width: 26px !important;
+  max-height: 26px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.42));
+}
+
+.cb-badge.is-medallion .cv-grade-icon,
+.cb-badge.is-medallion svg {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
 /* Custom SVG brand logo alignment */
 .or-logo-svg {
   display: block;

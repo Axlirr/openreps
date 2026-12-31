@@ -252,8 +252,10 @@ export async function analyzeBatchFens(fens, options = {}) {
   const preset = analyzeOptions('scan');
   const wasmDepth = Number(options.sfDepth) || preset.sfDepth || 14;
   const wasmTime = Math.max(300, Math.min(2200, Number(options.timeLimitMs) || preset.timeLimitMs || 750));
-  const cloudDepth = Number(options.cloudSfDepth) || preset.cloudSfDepth || 18;
-  const cloudTime = Number(options.cloudTimeLimitMs) || preset.cloudTimeLimitMs || 1200;
+  const cloudDepth = Number(options.cloudSfDepth) || preset.cloudSfDepth || 16;
+  const cloudTime = Number(options.cloudTimeLimitMs) || preset.cloudTimeLimitMs || 520;
+  const cloudNodes = Number(options.cloudNodes) || preset.cloudNodes || 150000;
+  const wasmNodes = Number(options.wasmNodes) || preset.wasmNodes || 70000;
 
   const results = new Array(fens.length).fill(null);
   const delivered = new Set();
@@ -299,6 +301,7 @@ export async function analyzeBatchFens(fens, options = {}) {
         fens: pendingIdx.map((i) => fens[i]),
         sfDepth: cloudDepth,
         timeLimitMs: cloudTime,
+        nodes: cloudNodes,
         signal,
         onResult: (subIndex, result) => deliver(pendingIdx[subIndex], result),
       });
@@ -318,12 +321,15 @@ export async function analyzeBatchFens(fens, options = {}) {
   if (missing.length) {
     if (!enabled) onStatus?.('Stockfish 19 WASM evaluating…');
     await ensureStockfishReady({ retry: true });
-    for (const i of missing) {
+    for (let k = 0; k < missing.length; k++) {
+      const i = missing[k];
       throwIfAborted();
       const result = await analyzeWithStockfish(fens[i], {
         multiPv: 1,
         sfDepth: wasmDepth,
         timeLimitMs: wasmTime,
+        nodes: wasmNodes,
+        newGame: k === 0,
         interruptActive: false,
       });
       deliver(i, result);

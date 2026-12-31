@@ -210,13 +210,14 @@ export async function analyzeWithCloudStockfish(fen, options = {}) {
   const multiPv = Math.max(1, Math.min(4, Number(options.multiPv) || 1));
   const depth = Math.max(1, Math.min(22, Number(options.sfDepth) || 16));
   const movetimeMs = Math.max(50, Math.min(4000, Number(options.timeLimitMs) || 900));
+  const nodes = Number(options.nodes) > 0 ? Math.max(1000, Math.min(2000000, Math.trunc(Number(options.nodes)))) : 0;
 
   const linked = linkedSignal(options.signal, 5000);
   try {
     const res = await fetch(`${base}/analyze`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fen, depth, movetimeMs, multiPv }),
+      body: JSON.stringify(nodes > 0 ? { fen, depth, movetimeMs, nodes, multiPv } : { fen, depth, movetimeMs, multiPv }),
       signal: linked.signal,
     });
     if (!res.ok) throw new Error(`Cloud Stockfish answered ${res.status}`);
@@ -249,6 +250,7 @@ export async function streamCloudReviewBatch(options = {}) {
     fens,
     sfDepth,
     timeLimitMs,
+    nodes: rawNodes,
     onResult,
     signal,
   } = options;
@@ -257,9 +259,10 @@ export async function streamCloudReviewBatch(options = {}) {
 
   const depth = Math.max(1, Math.min(22, Number(sfDepth) || 16));
   const movetimeMs = Math.max(50, Math.min(4000, Number(timeLimitMs) || 750));
+  const nodes = Number(rawNodes) > 0 ? Math.max(1000, Math.min(2000000, Math.trunc(Number(rawNodes)))) : 0;
 
   const linked = linkedSignal(signal, 0);
-  // Wake budget: Render free tier cold-starts in ~1min after idle;
+  // Wake budget: covers a cold-starting container;
   // abort only if no response headers within 100s.
   let wakeTimer = setTimeout(() => linked.abort(new Error('Cloud Stockfish wake timeout')), 100000);
   let delivered = 0;
@@ -278,10 +281,12 @@ export async function streamCloudReviewBatch(options = {}) {
   };
 
   try {
+    const payload = { fens, depth, movetimeMs, multiPv: 1, stream: true };
+    if (nodes > 0) payload.nodes = nodes;
     const res = await fetch(`${base}/review-batch`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fens, depth, movetimeMs, multiPv: 1, stream: true }),
+      body: JSON.stringify(payload),
       signal: linked.signal,
     });
     clearTimeout(wakeTimer);

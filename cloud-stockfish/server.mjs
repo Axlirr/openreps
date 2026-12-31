@@ -151,11 +151,12 @@ function parseInfo(line) {
 }
 
 // One search. Caller must hold the queue (serialization).
-async function search(fen, { depth, movetimeMs, multiPv }, signal, newGame = false) {
+async function search(fen, { depth, movetimeMs, nodes = 0, multiPv }, signal, newGame = false) {
   await ensureEngine();
   if (signal.aborted) throw abortError();
   if (newGame) {
     send("ucinewgame");
+    send("setoption name Clear Hash");
     send("isready");
     await waitFor("readyok");
   }
@@ -164,6 +165,10 @@ async function search(fen, { depth, movetimeMs, multiPv }, signal, newGame = fal
   const byMultiPv = new Map(); // multipv -> deepest info with pv
   let terminalInfo = null; // scored info without pv (mate 0 / stalemate)
   let maxDepth = 0, maxNodes = 0;
+
+  const useFixedNodes = Number.isInteger(nodes) && nodes > 0;
+  const safetyStopMs = useFixedNodes ? Math.max(20000, movetimeMs + 18000) : movetimeMs + 15000;
+  const safetyKillMs = safetyStopMs + 10000;
 
   const result = await new Promise((resolve, reject) => {
     let settled = false;
@@ -179,12 +184,12 @@ async function search(fen, { depth, movetimeMs, multiPv }, signal, newGame = fal
     };
     const sendStop = () => { if (!stopSent) { stopSent = true; send("stop"); } };
     const onAbort = () => sendStop();
-    const timer = setTimeout(() => { sendStop(); }, movetimeMs + 15000);
+    const timer = setTimeout(() => { sendStop(); }, safetyStopMs);
     const killTimer = setTimeout(() => {
       // Engine ignored stop: kill it; next request respawns.
       try { proc?.kill("SIGKILL"); } catch {}
       finish(reject, new Error("engine timeout"));
-    }, movetimeMs + 25000);
+    }, safetyKillMs);
     const searchState = {
       reject: (e) => finish(reject, e),
       onInfo: (line) => {
@@ -206,7 +211,11 @@ async function search(fen, { depth, movetimeMs, multiPv }, signal, newGame = fal
     signal.onAbort = onAbort;
     if (signal.aborted) sendStop();
     send(`position fen ${fen.trim()}`);
-    send(`go depth ${depth} movetime ${movetimeMs}`);
+    if (useFixedNodes) {
+      send(`go nodes ${nodes}`);
+    } else {
+      send(`go depth ${depth} movetime ${movetimeMs}`);
+    }
   });
 
   const toEval = (info) => {
@@ -376,7 +385,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/health") {
       ensureEngine().catch(() => {});
-      return json(res, 200, { ok: true, engine: ENGINE_NAME, version: "19", threads: THREADS, hashMb: HASH_MB, host: HOST, port: PORT });
+      return json(res, 200, { ok: true, engine: ENGINE_NAME, version: "19", deterministic: true, threads: THREADS, hashMb: HASH_MB, host: HOST, port: PORT });
     }
     if (req.method === "POST" && url.pathname === "/analyze") {
       const body = await readJson(req);
@@ -384,6 +393,7 @@ const server = http.createServer(async (req, res) => {
       const opts = {
         depth: clampInt(body.depth, 16, 1, 22),
         movetimeMs: clampInt(body.movetimeMs, 900, 50, 4000),
+        nodes: body.nodes ? clampInt(body.nodes, 0, 1000, 2000000) : 0,
         multiPv: clampInt(body.multiPv, 3, 1, 4),
       };
       const signal = makeSignal(req, res);
@@ -401,6 +411,7 @@ const server = http.createServer(async (req, res) => {
       const opts = {
         depth: clampInt(body.depth, 16, 1, 22),
         movetimeMs: clampInt(body.movetimeMs, 750, 50, 4000),
+        nodes: body.nodes ? clampInt(body.nodes, 0, 1000, 2000000) : 0,
         multiPv: clampInt(body.multiPv, 1, 1, 4),
       };
       const stream = body.stream !== false;
