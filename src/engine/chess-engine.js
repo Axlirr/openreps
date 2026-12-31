@@ -551,7 +551,7 @@ export function moveWinAccuracy(winBefore, winAfter) {
   const wb = Number.isFinite(winBefore) ? winBefore : 50;
   const wa = Number.isFinite(winAfter) ? winAfter : 50;
   const drop = Math.max(0, wb - wa);
-  const acc = 103.1668 * Math.exp(-0.0485 * drop) - 3.1669;
+  const acc = 103.1668 * Math.exp(-0.058 * drop) - 3.1669;
   return Math.max(0, Math.min(100, acc));
 }
 

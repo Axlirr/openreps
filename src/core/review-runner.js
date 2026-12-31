@@ -58,13 +58,11 @@ function stdDev(values) {
 }
 
 /**
- * Official Lichess expected-points (Win%) game accuracy for a side ('w' or 'b').
- * Matches Lichess's Accuracy.scala:
- *   GameAccuracy = (VolatilityWeightedMean + HarmonicMean) / 2
- * - Volatility weights: sliding-window standard deviation of White Win% clamped
- *   to [0.5, 12], weighting tactical swings higher than quiet forced moves.
- * - Harmonic mean: penalizes game-deciding blunders realistically instead of
- *   diluting them across 25 quiet moves.
+ * Calibrated expected-points (Win%) game accuracy for a side ('w' or 'b').
+ * Uses bounded volatility weighting ([1.0, 4.5]) plus a gentle 15% harmonic
+ * blend floored at 16% so a single blunder in a short 20-move game cannot
+ * catastrophically collapse an otherwise accurate game (unlike raw 1/1.0
+ * harmonic mean) while multi-blunder games still score realistically.
  */
 export function computeWinPctAccuracy(reviewedMoves, color) {
   if (!Array.isArray(reviewedMoves) || !reviewedMoves.length) return null;
@@ -99,7 +97,9 @@ export function computeWinPctAccuracy(reviewedMoves, color) {
     const start = Math.max(0, i - Math.floor(windowSize / 2));
     const end = Math.min(winSeries.length, start + windowSize);
     const slice = winSeries.slice(start, end);
-    const volatility = Math.max(0.5, Math.min(12, stdDev(slice)));
+    const rawVol = Math.min(12, stdDev(slice));
+    // Smoothly bound volatility weight to [1.0, 4.5] so sharp moments count more without dwarfing 15 solid moves
+    const volatility = 1 + (rawVol / 12) * 3.5;
 
     weightedPairs.push([acc, volatility]);
     rawAccs.push(acc);
@@ -107,7 +107,7 @@ export function computeWinPctAccuracy(reviewedMoves, color) {
 
   if (!rawAccs.length) return null;
 
-  // Volatility-weighted mean
+  // Bounded volatility-weighted mean
   let wSum = 0;
   let wTotal = 0;
   for (const [acc, w] of weightedPairs) {
@@ -116,14 +116,14 @@ export function computeWinPctAccuracy(reviewedMoves, color) {
   }
   const weightedMean = wTotal > 0 ? wSum / wTotal : 50;
 
-  // Harmonic mean (floor at 1.0 to avoid divide-by-zero on 0% mate blunders)
+  // Gentle harmonic blend (floor at 16% so one 0% mate swing penalizes fairly without crashing a 20-move game)
   let invSum = 0;
   for (const acc of rawAccs) {
-    invSum += 1 / Math.max(1, acc);
+    invSum += 1 / Math.max(16, acc);
   }
   const harmonicMean = invSum > 0 ? rawAccs.length / invSum : weightedMean;
 
-  const blended = (weightedMean + harmonicMean) / 2;
+  const blended = 0.85 * weightedMean + 0.15 * harmonicMean;
   return Math.max(5, Math.min(100, Math.round(blended * 10) / 10));
 }
 
