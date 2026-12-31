@@ -9,18 +9,21 @@ import { exportBlunderPuzzles, importBlunderPuzzles } from './blunder-puzzles.js
 
 const STORAGE_KEY = 'openreps_state_v1';
 
-// Default cloud Stockfish server (Render free tier, Singapore). Shared by
-// defaults, migration and Settings reset so the URL lives in one place.
-export const DEFAULT_CLOUD_ENGINE_URL = 'https://cavalier-61cn.onrender.com';
+// Default cloud Stockfish 19 server (Google Cloud Run Starter Tier, Singapore).
+// Shared by defaults, migration and Settings reset so the URL lives in one place.
+export const DEFAULT_CLOUD_ENGINE_URL = 'https://cavalier-stockfish-154568005809.asia-southeast1.run.app';
 
-// Empty cloudEngineUrl means "not configured yet" (older saves/backups):
-// fill in the default unless the user opted out with WASM-only mode.
+const LEGACY_CLOUD_URLS = new Set([
+  'https://cavalier-stockfish.onrender.com',
+  'https://cavalier-61cn.onrender.com',
+]);
+
+// Empty or retired Render cloudEngineUrl upgrades automatically unless the user
+// opted out with WASM-only mode.
 function migrateSettings(settings) {
   const s = { ...settings };
-  const stored = String(s.cloudEngineUrl || '').trim();
-  // Empty = not configured yet; the retired API-only default also upgrades.
-  if ((!stored || stored === 'https://cavalier-stockfish.onrender.com')
-      && s.engineMode !== 'wasm-only') {
+  const stored = String(s.cloudEngineUrl || '').trim().replace(/\/+$/, '');
+  if ((!stored || LEGACY_CLOUD_URLS.has(stored)) && s.engineMode !== 'wasm-only') {
     s.cloudEngineUrl = DEFAULT_CLOUD_ENGINE_URL;
   }
   return s;

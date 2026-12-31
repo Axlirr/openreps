@@ -2,7 +2,7 @@
 // UCI over a single native Stockfish process, strictly serialized.
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,18 +14,19 @@ const envInt = (name, def, lo, hi) => {
   if (!Number.isFinite(n)) return def;
   return Math.min(hi, Math.max(lo, Math.trunc(n)));
 };
-// Render injects PORT; do not set it manually there. Default suits local/HF use.
-const PORT = envInt("PORT", 7860, 1, 65535);
+const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
+const BUNDLED_STOCKFISH = path.join(THIS_DIR, "bin", "stockfish");
+// Cloud Run & Render inject PORT; default 8080 when unset.
+const PORT = envInt("PORT", 8080, 1, 65535);
 const HOST = process.env.HOST || "0.0.0.0";
-const ENGINE_PATH = process.env.STOCKFISH_PATH || "/usr/local/bin/stockfish";
+const ENGINE_PATH = process.env.STOCKFISH_PATH
+  || (existsSync(BUNDLED_STOCKFISH) ? BUNDLED_STOCKFISH : "/usr/local/bin/stockfish");
 const ENGINE_NAME = "stockfish19-cloud";
-const THREADS = envInt("STOCKFISH_THREADS", 2, 1, 16);
-const HASH_MB = envInt("STOCKFISH_HASH_MB", 256, 16, 2048);
-// Static frontend root: in Docker the server sits beside index.html;
+const THREADS = envInt("STOCKFISH_THREADS", 1, 1, 16);
+const HASH_MB = envInt("STOCKFISH_HASH_MB", 64, 16, 2048);
+// Static frontend root: in Docker/Cloud Run the server sits beside index.html;
 // locally point STATIC_ROOT at the repo root. Defaults to this file's dir.
-const STATIC_ROOT = path.resolve(
-  process.env.STATIC_ROOT || path.dirname(fileURLToPath(import.meta.url))
-);
+const STATIC_ROOT = path.resolve(process.env.STATIC_ROOT || THIS_DIR);
 const MAX_BODY = 1024 * 1024;
 const MAX_QUEUE = 32;
 

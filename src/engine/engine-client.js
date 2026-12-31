@@ -85,16 +85,24 @@ export function getCloudEngineConfig() {
   try {
     const s = getSettings() || {};
     const mode = s.engineMode === 'wasm-only' ? 'wasm-only' : 'cloud-auto';
-    // On the Render mirror the engine is same-origin; prefer that over
-    // the stored absolute URL (which Pages uses cross-origin).
-    const sameOrigin = typeof location !== 'undefined'
-      && location.hostname.endsWith('.onrender.com') ? location.origin : '';
+    // On Cloud Run (.run.app / .cloud.run) or Render mirrors the engine is
+    // same-origin; prefer that over the stored absolute URL (Pages uses CORS).
+    const host = typeof location !== 'undefined' ? location.hostname : '';
+    const sameOrigin = (host.endsWith('.run.app') || host.endsWith('.cloud.run') || host.endsWith('.onrender.com'))
+      ? location.origin
+      : '';
     const url = mode === 'cloud-auto'
       ? (sameOrigin || normalizeCloudUrl(s.cloudEngineUrl)) : '';
     return { mode, url, enabled: !!url };
   } catch {
     return { mode: 'cloud-auto', url: '', enabled: false };
   }
+}
+
+export function warmCloudEngine() {
+  const { url, enabled } = getCloudEngineConfig();
+  if (!enabled || !url) return Promise.resolve({ ok: false });
+  return checkCloudHealth(url, 8000).catch(() => ({ ok: false }));
 }
 
 export function getActiveEngineLabel() {

@@ -21,22 +21,22 @@ import { getSettings } from './storage.js';
 
 export const ENGINE_PRESETS = {
   fast: {
-    analysis: { maxDepth: 2, sfDepth: 13, timeLimitMs: 420, multiPv: 2, cloudSfDepth: 14, cloudTimeLimitMs: 600 },
-    review: { maxDepth: 2, sfDepth: 12, timeLimitMs: 360, multiPv: 1, cloudSfDepth: 14, cloudTimeLimitMs: 600 },
-    trainer: { maxDepth: 2, sfDepth: 12, timeLimitMs: 320, multiPv: 1, cloudSfDepth: 14, cloudTimeLimitMs: 600 },
-    scan: { maxDepth: 2, sfDepth: 12, timeLimitMs: 420, multiPv: 1, cloudSfDepth: 14, cloudTimeLimitMs: 600 },
+    analysis: { maxDepth: 2, sfDepth: 13, timeLimitMs: 420, multiPv: 2, cloudSfDepth: 14, cloudTimeLimitMs: 320 },
+    review: { maxDepth: 2, sfDepth: 12, timeLimitMs: 360, multiPv: 1, cloudSfDepth: 14, cloudTimeLimitMs: 320 },
+    trainer: { maxDepth: 2, sfDepth: 12, timeLimitMs: 320, multiPv: 1, cloudSfDepth: 14, cloudTimeLimitMs: 320 },
+    scan: { maxDepth: 2, sfDepth: 12, timeLimitMs: 420, multiPv: 1, cloudSfDepth: 14, cloudTimeLimitMs: 320 },
   },
   balanced: {
-    analysis: { maxDepth: 3, sfDepth: 15, timeLimitMs: 750, multiPv: 3, cloudSfDepth: 18, cloudTimeLimitMs: 1000 },
-    review: { maxDepth: 2, sfDepth: 14, timeLimitMs: 650, multiPv: 1, cloudSfDepth: 18, cloudTimeLimitMs: 1200 },
-    trainer: { maxDepth: 3, sfDepth: 14, timeLimitMs: 550, multiPv: 1, cloudSfDepth: 18, cloudTimeLimitMs: 1200 },
-    scan: { maxDepth: 3, sfDepth: 14, timeLimitMs: 750, multiPv: 1, cloudSfDepth: 18, cloudTimeLimitMs: 1200 },
+    analysis: { maxDepth: 3, sfDepth: 15, timeLimitMs: 750, multiPv: 3, cloudSfDepth: 16, cloudTimeLimitMs: 650 },
+    review: { maxDepth: 2, sfDepth: 14, timeLimitMs: 650, multiPv: 1, cloudSfDepth: 16, cloudTimeLimitMs: 520 },
+    trainer: { maxDepth: 3, sfDepth: 14, timeLimitMs: 550, multiPv: 1, cloudSfDepth: 16, cloudTimeLimitMs: 520 },
+    scan: { maxDepth: 3, sfDepth: 14, timeLimitMs: 750, multiPv: 1, cloudSfDepth: 16, cloudTimeLimitMs: 520 },
   },
   deep: {
-    analysis: { maxDepth: 4, sfDepth: 17, timeLimitMs: 1400, multiPv: 3, cloudSfDepth: 20, cloudTimeLimitMs: 1500 },
-    review: { maxDepth: 3, sfDepth: 16, timeLimitMs: 1200, multiPv: 1, cloudSfDepth: 20, cloudTimeLimitMs: 2500 },
-    trainer: { maxDepth: 3, sfDepth: 16, timeLimitMs: 900, multiPv: 1, cloudSfDepth: 20, cloudTimeLimitMs: 2500 },
-    scan: { maxDepth: 4, sfDepth: 16, timeLimitMs: 1400, multiPv: 1, cloudSfDepth: 20, cloudTimeLimitMs: 2500 },
+    analysis: { maxDepth: 4, sfDepth: 17, timeLimitMs: 1400, multiPv: 3, cloudSfDepth: 18, cloudTimeLimitMs: 1200 },
+    review: { maxDepth: 3, sfDepth: 16, timeLimitMs: 1200, multiPv: 1, cloudSfDepth: 18, cloudTimeLimitMs: 1100 },
+    trainer: { maxDepth: 3, sfDepth: 16, timeLimitMs: 900, multiPv: 1, cloudSfDepth: 18, cloudTimeLimitMs: 1100 },
+    scan: { maxDepth: 4, sfDepth: 16, timeLimitMs: 1400, multiPv: 1, cloudSfDepth: 18, cloudTimeLimitMs: 1100 },
   },
 };
 

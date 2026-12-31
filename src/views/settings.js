@@ -356,7 +356,7 @@ export function renderSettings(containerEl) {
 
       <section class="set-card" aria-labelledby="set-h-engine">
         <h2 id="set-h-engine">Analysis Engine</h2>
-        <p class="set-card-sub">Cloud Stockfish 19 runs natively on a small cloud server for deeper reviews; after idle it can take about a minute to wake. When it cannot be reached, Cavalier silently uses self-hosted <strong>Stockfish 19.0.2 WASM</strong> in your browser. No shallow fallback either way.</p>
+        <p class="set-card-sub">Cloud Stockfish 19 runs natively on <strong>Google Cloud Run (Singapore)</strong> with the full 109&nbsp;MB neural net and ~1–2s wake-ups. When offline, Cavalier seamlessly uses self-hosted <strong>Stockfish 19.0.2 WASM</strong> in your browser.</p>
         <span class="set-group-label">Engine mode</span>
         ${segmented(
           'engineMode',
@@ -377,12 +377,12 @@ export function renderSettings(containerEl) {
               ]
             : [
                 { id: 'fast', label: 'Fast (Cloud D14)' },
-                { id: 'balanced', label: 'Balanced (Cloud D18)' },
-                { id: 'deep', label: 'Deep (Cloud D20)' },
+                { id: 'balanced', label: 'Balanced (Cloud D16)' },
+                { id: 'deep', label: 'Deep (Cloud D18)' },
               ],
           s.engineStrength || 'balanced'
         )}
-        <p class="set-hint">Cloud depths D14/D18/D20; WASM fallback depths D12/D14/D16.</p>
+        <p class="set-hint">Cloud Run native depths D14/D16/D18; WASM fallback depths D12/D14/D16.</p>
         <span class="set-group-label" id="set-lbl-cloud-url">Cloud Stockfish URL</span>
         <input type="url" class="set-input set-engine-url" id="set-cloud-url" autocomplete="off"
           autocapitalize="off" spellcheck="false" inputmode="url"
